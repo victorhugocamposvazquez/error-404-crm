@@ -113,7 +113,7 @@ function DocPage({ doc }: { doc: TrainingDoc }) {
             </Menu>
           </Prop>
           <Prop label="Actualizado">
-            <span className="px-1.5 text-[13px] text-ink-3">{formatDateES(doc.updatedAt)}</span>
+            <span className="px-2 text-[13.5px] text-ink-3">{formatDateES(doc.updatedAt)}</span>
           </Prop>
         </>
       }
@@ -123,14 +123,14 @@ function DocPage({ doc }: { doc: TrainingDoc }) {
         value={doc.title}
         placeholder="Título del documento"
         onCommit={(v) => set({ title: v.trim() })}
-        className="-ml-1.5 h-9 text-[20px] font-semibold"
+        className="-ml-2 h-12 text-[24px] font-semibold"
       />
       <Area
         label="Contenido"
         value={doc.body}
         placeholder="Escribe aquí el guion, las respuestas o la explicación."
         onCommit={(v) => set({ body: v })}
-        className="-ml-1.5 mt-3 min-h-[360px] text-[14px] leading-[1.7]"
+        className="-ml-2 mt-3 min-h-[360px] text-[14px] leading-[1.7]"
       />
     </DetailPage>
   );

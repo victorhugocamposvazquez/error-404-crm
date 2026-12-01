@@ -21,8 +21,8 @@ Interfaz **oscura por defecto, densa y casi monocroma**, en la línea de Linear 
   - Botón principal: `bg-btn text-btn-ink hover:bg-btn-hover` (invertido respecto al fondo).
   - **Prohibido** `bg-[#…]`, `text-[#…]`, `bg-white`, `text-white` y `bg-black/…`: se ven bien en un tema y rompen el otro. `pnpm test` lo comprueba. Única excepción: los puntos de estado.
 - **El color es para los estados**: `ok`, `warn`, `info`, `violet` y `danger`, cada uno con su `-soft`. No hay color de acento: lo seleccionado es `bg-hover` + `text-ink`.
-- **Tipografía**: Inter, una sola familia. Base `13.5px`; listas y navegación `13px`; metadatos `12–12.5px`; título de vista `16px`; título de ficha `20px`. `tabular-nums` en importes y contadores.
-- **Densidad**: filas de navegación de `30px`, controles de `32px` (`h-8`), radio `rounded-md`. Cabeceras bajas y divisores de `1px`. Sin sombras, salvo en lo que flota (modales, avisos, `⌘K`).
+- **Tipografía**: Inter, una sola familia. Base `14px`; filas de lista `14px`; navegación `13.5px`; metadatos `12.5–13px`; título de vista `14px`; título de ficha `24px`. `tabular-nums` en importes y contadores.
+- **Respiro** (lo pidió Hugo: nada apilado): filas de lista de `52px`, navegación de `36px`, cabeceras de `56px`, controles de `32px` (`h-8`). En las fichas, `64px` entre secciones y propiedades separadas. Radio `rounded-md`, divisores de `1px` y sin sombras salvo en lo que flota. Ante la duda, más aire.
 - **Teclado**: `C` crear, `⌘K` buscar, `/` filtrar, `J`/`K` o flechas para moverse, `Intro` abrir, `Esc` volver y `?` ver los atajos. `G` y después una letra cambia de vista: I Mi trabajo, M Bandeja, C Oportunidades, L Clientes, P Proyectos, F Formación, T Catálogo, E Equipo.
 - **Flujos** (los de Linear; lo pidió Hugo el 1 dic 2026):
   - **Lista → ficha.** Cada vista es una lista de filas de una línea, agrupadas por estado (`GroupedList`). Abrir un registro lleva a su ficha a página completa (`DetailPage`): contenido a la izquierda y propiedades a la derecha.

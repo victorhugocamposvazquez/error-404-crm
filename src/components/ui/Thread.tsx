@@ -41,7 +41,7 @@ export function Thread({
         onChange={setChannel}
         options={CHANNELS.map((c) => ({ ...c, count: all.filter((m) => m.channel === c.value).length }))}
       />
-      <div className="mt-3 space-y-4">
+      <div className="mt-6 space-y-7">
         {list.length === 0 && (
           <p className="text-[13px] text-ink-3">
             {channel === "interno"
@@ -51,15 +51,15 @@ export function Thread({
         )}
         {list.map((m) => (
           <div key={m.id}>
-            <p className="flex items-baseline gap-2 text-[13px]">
+            <p className="flex items-baseline gap-2.5 text-[13.5px]">
               <span className="font-medium text-ink">{m.senderName}</span>
               <span className="text-[12px] text-ink-4">{formatMessageTime(m.createdAt)}</span>
             </p>
-            <p className="mt-0.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink-2">{m.content}</p>
+            <p className="mt-1.5 whitespace-pre-wrap text-[14px] leading-[1.7] text-ink-2">{m.content}</p>
           </div>
         ))}
       </div>
-      <div className="mt-4 rounded-md border border-line bg-surface focus-within:border-line-strong">
+      <div className="mt-8 rounded-lg border border-line bg-surface focus-within:border-line-strong">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -69,12 +69,12 @@ export function Thread({
               send();
             }
           }}
-          rows={2}
+          rows={3}
           aria-label="Mensaje"
           placeholder={channel === "interno" ? "Escribe una nota interna…" : "Escribe al cliente…"}
-          className="block w-full resize-none bg-transparent px-3 py-2 text-[13.5px] text-ink placeholder:text-ink-4 focus:outline-none"
+          className="block w-full resize-none bg-transparent px-4 py-3.5 text-[14px] leading-relaxed text-ink placeholder:text-ink-4 focus:outline-none"
         />
-        <div className="flex items-center justify-end gap-2 px-2 pb-2">
+        <div className="flex items-center justify-end gap-3 px-3 pb-3">
           <span className="text-[11.5px] text-ink-4">
             <Kbd>⌘</Kbd> <Kbd>↵</Kbd> para enviar
           </span>

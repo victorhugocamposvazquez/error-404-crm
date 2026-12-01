@@ -52,7 +52,7 @@ const SPACE: NavItem[] = [
 ];
 
 const iconBtn =
-  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition hover:bg-hover hover:text-ink";
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition hover:bg-hover hover:text-ink";
 
 export function Sidebar() {
   const {
@@ -71,7 +71,15 @@ export function Sidebar() {
     signOut,
   } = useCrm();
 
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  // Divisiones desplegadas: la actual (o la primera al entrar); el resto, plegadas, para no apilar el lateral.
+  const [opened, setOpened] = useState<Set<string>>(new Set());
+  const autoOpened = React.useRef(false);
+  useEffect(() => {
+    const want = divisionId ?? (autoOpened.current ? undefined : divisions[0]?.id);
+    if (!want) return;
+    autoOpened.current = true;
+    setOpened((prev) => (prev.has(want) ? prev : new Set(prev).add(want)));
+  }, [divisionId, divisions]);
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
   const [theme, setTheme] = useState<Theme>("dark");
@@ -169,7 +177,7 @@ export function Sidebar() {
         onClick={() => setActiveView(item.id, division)}
         title={`G y después ${item.key}`}
         aria-current={isActive ? "page" : undefined}
-        className={`flex h-[30px] w-full items-center gap-2.5 rounded-md text-[13px] transition ${division ? "pl-7 pr-2" : "px-2"} ${
+        className={`flex h-9 w-full items-center gap-3 rounded-md text-[13.5px] transition ${division ? "pl-8 pr-2.5" : "px-2.5"} ${
           isActive ? "bg-hover font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
         }`}
       >
@@ -181,7 +189,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="flex h-screen w-[232px] shrink-0 flex-col border-r border-line bg-rail px-2.5 py-3">
+    <aside className="flex h-screen w-[256px] shrink-0 flex-col border-r border-line bg-rail px-3.5 py-5">
       {/* Espacio de trabajo */}
       <div className="flex items-center justify-between pl-1.5">
         <div className="flex min-w-0 items-center gap-2">
@@ -198,29 +206,29 @@ export function Sidebar() {
       {/* Buscador */}
       <button
         onClick={() => setCommandOpen(true)}
-        className="mt-3 flex h-8 w-full items-center gap-2 rounded-md border border-line bg-canvas px-2.5 text-[12.5px] text-ink-3 transition hover:border-line-strong hover:text-ink"
+        className="mt-5 flex h-9 w-full items-center gap-2.5 rounded-md border border-line bg-canvas px-3 text-[13px] text-ink-3 transition hover:border-line-strong hover:text-ink"
       >
         <Search className="h-3.5 w-3.5" />
         <span className="flex-1 text-left">Buscar</span>
         <kbd className="font-sans text-[11px] text-ink-4">⌘K</kbd>
       </button>
 
-      <nav className="mt-4 flex-1 overflow-y-auto">
-        <div className="space-y-0.5">{TOP.map((item) => renderItem(item))}</div>
+      <nav className="mt-6 flex-1 overflow-y-auto">
+        <div className="space-y-1">{TOP.map((item) => renderItem(item))}</div>
 
-        <div className="mb-1 mt-5 flex items-center justify-between pl-2">
-          <p className="text-[11.5px] font-medium text-ink-4">Divisiones</p>
+        <div className="mb-2 mt-9 flex items-center justify-between pl-2.5">
+          <p className="text-[12px] font-medium text-ink-4">Divisiones</p>
           <button onClick={() => setAdding(true)} title="Nueva división" aria-label="Nueva división" className={`${iconBtn} h-6 w-6`}>
             <Plus className="h-3.5 w-3.5" />
           </button>
         </div>
         {divisions.map((d) => {
-          const isClosed = closed.has(d.id);
+          const isClosed = !opened.has(d.id);
           return (
-            <div key={d.id} className="mb-1">
+            <div key={d.id} className={isClosed ? "mb-1" : "mb-5"}>
               <button
                 onClick={() =>
-                  setClosed((prev) => {
+                  setOpened((prev) => {
                     const next = new Set(prev);
                     if (next.has(d.id)) next.delete(d.id);
                     else next.add(d.id);
@@ -229,13 +237,13 @@ export function Sidebar() {
                 }
                 aria-expanded={!isClosed}
                 title={d.description || d.name}
-                className="flex h-[30px] w-full items-center gap-2 rounded-md px-2 text-[13px] font-medium text-ink transition hover:bg-hover"
+                className="flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium text-ink transition hover:bg-hover"
               >
                 <ChevronRight className={`h-3 w-3 shrink-0 text-ink-4 transition-transform ${isClosed ? "" : "rotate-90"}`} />
                 <Dot tone={d.tone} />
                 <span className="flex-1 truncate text-left">{d.name}</span>
               </button>
-              {!isClosed && <div className="space-y-0.5">{IN_DIVISION.map((item) => renderItem(item, d.id))}</div>}
+              {!isClosed && <div className="mt-1 space-y-1">{IN_DIVISION.map((item) => renderItem(item, d.id))}</div>}
             </div>
           );
         })}
@@ -254,7 +262,7 @@ export function Sidebar() {
             }}
             aria-label="Nombre de la división"
             placeholder="Nombre de la división"
-            className="mt-1 h-[30px] w-full rounded-md border border-line bg-canvas px-2 text-[13px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
+            className="mt-1 h-9 w-full rounded-md border border-line bg-canvas px-2.5 text-[13.5px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
           />
         )}
         {divisions.length === 0 && !adding && (
@@ -263,12 +271,12 @@ export function Sidebar() {
           </p>
         )}
 
-        <p className="mb-1 mt-5 px-2 text-[11.5px] font-medium text-ink-4">Espacio</p>
-        <div className="space-y-0.5">{SPACE.map((item) => renderItem(item))}</div>
+        <p className="mb-2 mt-9 px-2.5 text-[12px] font-medium text-ink-4">Espacio</p>
+        <div className="space-y-1">{SPACE.map((item) => renderItem(item))}</div>
       </nav>
 
       {/* Pie */}
-      <div className="space-y-2 border-t border-line-subtle pt-3">
+      <div className="space-y-3.5 border-t border-line-subtle pt-4">
         <div className="flex items-center gap-2 px-2 text-[12px] text-ink-3">
           <span
             className={`h-1.5 w-1.5 shrink-0 rounded-full ${isRemote ? "bg-[#16A34A]" : "bg-[#D97706]"}`}

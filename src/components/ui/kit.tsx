@@ -55,7 +55,7 @@ export function Btn({
       type="button"
       {...props}
       className={cx(
-        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
         BTN[variant],
         className
       )}
@@ -80,7 +80,7 @@ export function Kbd({ children, inverse }: { children: React.ReactNode; inverse?
 }
 
 export const iconBtn =
-  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition hover:bg-hover hover:text-ink";
+  "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition hover:bg-hover hover:text-ink";
 
 export function Tabs<T extends string>({
   value,
@@ -100,7 +100,7 @@ export function Tabs<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
           className={cx(
-            "flex h-7 items-center gap-1.5 rounded-md px-2 text-[12.5px] transition",
+            "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition",
             o.value === value ? "bg-hover font-medium text-ink" : "text-ink-3 hover:bg-hover hover:text-ink"
           )}
         >
@@ -126,14 +126,14 @@ export function ViewHeader({
   children?: React.ReactNode;
 }) {
   return (
-    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-5">
+    <header className="flex h-[56px] shrink-0 items-center gap-4 border-b border-line px-7">
       {scope && (
         <>
-          <span className="text-[13.5px] text-ink-3">{scope}</span>
+          <span className="text-[14px] text-ink-3">{scope}</span>
           <ChevronRight className="-mx-1.5 h-3 w-3 text-ink-4" />
         </>
       )}
-      <h1 className="text-[13.5px] font-medium text-ink">{title}</h1>
+      <h1 className="text-[14px] font-medium text-ink">{title}</h1>
       {left}
       <div className="ml-auto flex items-center gap-1.5">{children}</div>
     </header>
@@ -162,7 +162,7 @@ export function FilterInput({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <label className="flex h-7 w-[200px] items-center gap-1.5 rounded-md border border-line px-2 text-ink-3 focus-within:border-line-strong">
+    <label className="flex h-8 w-[220px] items-center gap-2 rounded-md border border-line px-2.5 text-ink-3 focus-within:border-line-strong">
       <Search className="h-3.5 w-3.5 shrink-0" />
       <input
         ref={ref}
@@ -171,7 +171,7 @@ export function FilterInput({
         onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLInputElement).blur()}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full bg-transparent text-[12.5px] text-ink placeholder:text-ink-4 focus:outline-none"
+        className="w-full bg-transparent text-[13px] text-ink placeholder:text-ink-4 focus:outline-none"
       />
       <Kbd>/</Kbd>
     </label>
@@ -180,7 +180,7 @@ export function FilterInput({
 
 export function Empty({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center text-[13px] text-ink-3">
+    <div className="flex flex-col items-center gap-4 px-6 py-24 text-center text-[14px] leading-relaxed text-ink-3">
       <p className="max-w-[380px]">{children}</p>
       {action}
     </div>
@@ -257,7 +257,7 @@ export interface Option<T extends string> {
 }
 
 export const propBtn =
-  "flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-[13px] text-ink transition hover:bg-hover";
+  "flex h-8 w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-[13.5px] text-ink transition hover:bg-hover";
 
 /** Botón que abre una lista de opciones. Flechas, Intro o el número de la opción para elegir. */
 export function Menu<T extends string>({
@@ -338,7 +338,7 @@ export function Menu<T extends string>({
           role="listbox"
           aria-label={label}
           className={cx(
-            "absolute z-40 mt-1 max-h-[280px] min-w-[200px] overflow-y-auto rounded-md border border-line bg-surface p-1 shadow-xl",
+            "absolute z-40 mt-1.5 max-h-[320px] min-w-[224px] overflow-y-auto rounded-lg border border-line bg-surface p-1.5 shadow-xl",
             align === "right" ? "right-0" : "left-0"
           )}
         >
@@ -354,7 +354,7 @@ export function Menu<T extends string>({
                 if (o.value !== value) onChange(o.value);
               }}
               className={cx(
-                "flex h-7 w-full items-center gap-2 rounded px-2 text-left text-[12.5px]",
+                "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px]",
                 i === idx ? "bg-hover text-ink" : "text-ink-2"
               )}
             >
@@ -445,7 +445,7 @@ export function GroupedList<T extends { id: string }>({
                   return next;
                 })
               }
-              className="sticky top-0 z-10 flex h-8 w-full items-center gap-2 border-b border-line-subtle bg-surface px-5 text-left text-[12.5px] font-medium text-ink"
+              className="sticky top-0 z-10 flex h-11 w-full items-center gap-2.5 border-b border-line-subtle bg-surface px-7 text-left text-[13px] font-medium text-ink"
             >
               <ChevronRight className={cx("h-3 w-3 text-ink-4 transition-transform", !isClosed && "rotate-90")} />
               {g.icon}
@@ -463,7 +463,7 @@ export function GroupedList<T extends { id: string }>({
                   data-on={focus === item.id}
                   onClick={() => onOpen(item)}
                   onMouseEnter={() => setFocus(item.id)}
-                  className="flex h-9 cursor-default items-center gap-3 border-b border-line-subtle px-5 text-[13px] data-[on=true]:bg-hover"
+                  className="flex h-[52px] cursor-default items-center gap-4 border-b border-line-subtle px-7 text-[14px] data-[on=true]:bg-hover"
                 >
                   {row(item)}
                 </div>
@@ -508,11 +508,11 @@ export function DetailPage({
 
   return (
     <div className="flex h-full min-w-0 flex-col bg-canvas">
-      <header className="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-3">
+      <header className="flex h-[56px] shrink-0 items-center gap-2 border-b border-line px-5">
         <button type="button" onClick={onBack} title="Volver (Esc)" aria-label="Volver" className={iconBtn}>
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <nav aria-label="Ruta" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+        <nav aria-label="Ruta" className="flex min-w-0 items-center gap-2 text-[14px]">
           {crumbs.map((c, i) => (
             <React.Fragment key={i}>
               {i > 0 && <ChevronRight className="h-3 w-3 shrink-0 text-ink-4" />}
@@ -530,9 +530,9 @@ export function DetailPage({
       </header>
       <div className="flex min-h-0 flex-1">
         <div className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[780px] px-10 pb-16 pt-8">{children}</div>
+          <div className="mx-auto w-full max-w-[800px] px-14 pb-28 pt-14">{children}</div>
         </div>
-        <aside aria-label="Propiedades" className="w-[292px] shrink-0 space-y-0.5 overflow-y-auto border-l border-line px-3 py-4">
+        <aside aria-label="Propiedades" className="w-[328px] shrink-0 space-y-2 overflow-y-auto border-l border-line px-6 py-8">
           {aside}
         </aside>
       </div>
@@ -542,15 +542,15 @@ export function DetailPage({
 
 export function Prop({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-8 items-center gap-1">
-      <span className="w-[96px] shrink-0 pl-1.5 text-[12.5px] text-ink-3">{label}</span>
+    <div className="flex min-h-9 items-center gap-2">
+      <span className="w-[104px] shrink-0 pl-2 text-[13px] text-ink-3">{label}</span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
 
 export function PropDivider() {
-  return <div className="!my-3 border-t border-line-subtle" />;
+  return <div className="!my-6 border-t border-line-subtle" />;
 }
 
 export function Section({
@@ -565,9 +565,9 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-9">
-      <div className="mb-2 flex h-8 items-center gap-2 border-b border-line-subtle">
-        <h2 className="text-[13px] font-medium text-ink">{title}</h2>
+    <section className="mt-16">
+      <div className="mb-5 flex h-10 items-center gap-2.5 border-b border-line-subtle">
+        <h2 className="text-[14px] font-medium text-ink">{title}</h2>
         {meta !== undefined && <span className="text-[12.5px] tabular-nums text-ink-4">{meta}</span>}
         <div className="ml-auto flex items-center gap-1">{action}</div>
       </div>
@@ -579,7 +579,7 @@ export function Section({
 /* ── Campos que guardan al salir ─────────────────────────────────────────── */
 
 const quiet =
-  "w-full rounded-md border border-transparent bg-transparent px-1.5 text-ink placeholder:text-ink-4 transition hover:bg-hover focus:border-line focus:bg-surface focus:outline-none";
+  "w-full rounded-md border border-transparent bg-transparent px-2 text-ink placeholder:text-ink-4 transition hover:bg-hover focus:border-line focus:bg-surface focus:outline-none";
 
 /** Campo de una línea. Guarda al salir o con Intro; Esc deshace. Las fechas guardan al elegir. */
 export function Field({
@@ -615,7 +615,7 @@ export function Field({
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") setV(value);
       }}
-      className={cx(quiet, "h-7 text-[13px]", className)}
+      className={cx(quiet, "h-8 text-[13.5px]", className)}
     />
   );
 }
@@ -652,7 +652,7 @@ export function Area({
       placeholder={placeholder}
       onChange={(e) => setV(e.target.value)}
       onBlur={() => v !== value && onCommit(v)}
-      className={cx(quiet, "resize-none py-1.5 text-[13.5px] leading-relaxed text-ink-2", className)}
+      className={cx(quiet, "resize-none py-2 text-[14px] leading-[1.75] text-ink-2", className)}
     />
   );
 }

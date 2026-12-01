@@ -12,9 +12,9 @@ import { LeadStageIcon, divisionOptions, leadStageOptions, memberOptions, servic
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 
 const chip =
-  "flex h-7 max-w-[190px] items-center gap-1.5 rounded-md border border-line px-2 text-[12.5px] text-ink-2 transition hover:bg-hover hover:text-ink";
+  "flex h-8 max-w-[200px] items-center gap-2 rounded-md border border-line px-2.5 text-[13px] text-ink-2 transition hover:bg-hover hover:text-ink";
 const chipInput =
-  "h-7 rounded-md border border-line bg-transparent px-2 text-[12.5px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none";
+  "h-8 rounded-md border border-line bg-transparent px-2.5 text-[13px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none";
 
 const COPY: Record<CreateKind, { tab: string; name: string; second: string; submit: string }> = {
   lead: { tab: "Oportunidad", name: "Empresa", second: "Qué necesita", submit: "Crear oportunidad" },
@@ -127,32 +127,32 @@ function CreateForm({ initial }: { initial: CreateState }) {
         }
       }}
     >
-      <div className="flex items-center px-3 pt-3">
+      <div className="flex items-center px-5 pt-5">
         <Tabs
           value={kind}
           onChange={setKind}
           options={(Object.keys(COPY) as CreateKind[]).map((k) => ({ value: k, label: COPY[k].tab }))}
         />
       </div>
-      <div className="px-4 pb-2 pt-3">
+      <div className="px-6 pb-4 pt-5">
         <input
           ref={nameRef}
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={copy.name}
           aria-label={copy.name}
-          className="w-full bg-transparent text-[17px] font-medium text-ink placeholder:text-ink-4 focus:outline-none"
+          className="w-full bg-transparent text-[19px] font-medium text-ink placeholder:text-ink-4 focus:outline-none"
         />
         <input
           value={second}
           onChange={(e) => setSecond(e.target.value)}
           placeholder={copy.second}
           aria-label={copy.second}
-          className="mt-2 w-full bg-transparent text-[13.5px] text-ink-2 placeholder:text-ink-4 focus:outline-none"
+          className="mt-3 w-full bg-transparent text-[14.5px] text-ink-2 placeholder:text-ink-4 focus:outline-none"
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5 px-4 pb-4 pt-2">
+      <div className="flex flex-wrap items-center gap-2.5 px-6 pb-6 pt-3">
         {divisions.length > 0 && kind !== "project" && (
           <Menu value={division} options={divisionOptions(divisions)} onChange={setDivision} label="División" className={chip}>
             {currentDivision && <Dot tone={currentDivision.tone} />}
@@ -188,7 +188,7 @@ function CreateForm({ initial }: { initial: CreateState }) {
               onChange={(e) => setAmount(e.target.value)}
               placeholder={kind === "lead" ? "Valor €" : "Presupuesto €"}
               aria-label={kind === "lead" ? "Valor estimado" : "Presupuesto"}
-              className={`${chipInput} w-[118px]`}
+              className={`${chipInput} w-[128px]`}
             />
             <input
               type="date"
@@ -196,13 +196,13 @@ function CreateForm({ initial }: { initial: CreateState }) {
               onChange={(e) => setDate(e.target.value)}
               aria-label={kind === "lead" ? "Fecha del próximo paso" : "Fecha de entrega"}
               title={kind === "lead" ? "Fecha del próximo paso" : "Fecha de entrega"}
-              className={`${chipInput} w-[136px]`}
+              className={`${chipInput} w-[146px]`}
             />
           </>
         )}
       </div>
 
-      <div className="flex items-center gap-3 border-t border-line px-4 py-2.5">
+      <div className="flex items-center gap-4 border-t border-line px-6 py-4">
         {kind === "project" && clientOptions.length === 0 && (
           <span className="text-[12.5px] text-ink-3">Crea antes un cliente en esta división.</span>
         )}

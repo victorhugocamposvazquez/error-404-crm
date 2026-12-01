@@ -104,7 +104,7 @@ export function InicioView() {
                 options={taskStatusOptions}
                 onChange={(s) => updateTaskStatus(t.id, s)}
                 label="Estado de la tarea"
-                className={cx(iconBtn, "-ml-1.5")}
+                className={cx(iconBtn, "-ml-2")}
               >
                 <TaskStatusIcon status={t.status} />
               </Menu>

@@ -171,7 +171,7 @@ function ClientPage({ client }: { client: Client }) {
           </Prop>
           <PropDivider />
           <Prop label="Cliente desde">
-            <span className="px-1.5 text-[13px] text-ink-3">{formatDateES(client.createdAt)}</span>
+            <span className="px-2 text-[13.5px] text-ink-3">{formatDateES(client.createdAt)}</span>
           </Prop>
         </>
       }
@@ -180,14 +180,14 @@ function ClientPage({ client }: { client: Client }) {
         label="Empresa"
         value={client.companyName}
         onCommit={(v) => v.trim() && set({ companyName: v.trim() })}
-        className="-ml-1.5 h-9 text-[20px] font-semibold"
+        className="-ml-2 h-12 text-[24px] font-semibold"
       />
       <Area
         label="Notas del cliente"
         value={client.notes}
         placeholder="Notas sobre el cliente"
         onCommit={(v) => set({ notes: v })}
-        className="-ml-1.5 mt-1"
+        className="-ml-2 mt-3"
       />
 
       <Section
@@ -206,7 +206,7 @@ function ClientPage({ client }: { client: Client }) {
             key={p.id}
             type="button"
             onClick={() => openDetail("proyectos", p.id)}
-            className="-ml-1.5 flex h-9 w-full items-center gap-2.5 rounded-md px-1.5 text-left text-[13px] hover:bg-hover"
+            className="-ml-2 flex h-12 w-full items-center gap-3 rounded-md px-2 text-left text-[14px] hover:bg-hover"
           >
             <ProjectStatusIcon status={p.status} />
             <span className="min-w-0 flex-1 truncate font-medium text-ink">{p.name}</span>

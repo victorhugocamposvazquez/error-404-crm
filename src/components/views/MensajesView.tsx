@@ -50,23 +50,23 @@ export function MensajesView() {
         </Empty>
       ) : (
         <div className="flex min-h-0 flex-1">
-          <div className="w-[340px] shrink-0 overflow-y-auto border-r border-line bg-master">
+          <div className="w-[372px] shrink-0 overflow-y-auto border-r border-line bg-master">
             {threads.map((t) => (
               <button
                 key={`${t.entityType}:${t.entityId}:${t.channel}`}
                 type="button"
                 onClick={() => setSelectedChatTarget({ entityType: t.entityType, entityId: t.entityId, channel: t.channel })}
                 className={cx(
-                  "block w-full border-b border-line-subtle px-4 py-2.5 text-left hover:bg-hover",
+                  "block w-full border-b border-line-subtle px-6 py-4 text-left hover:bg-hover",
                   same(t, current) && "bg-hover"
                 )}
               >
                 <span className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-ink">{nameOf(t)}</span>
+                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{nameOf(t)}</span>
                   <span className="shrink-0 text-[11.5px] text-ink-4">{formatMessageTime(t.last.createdAt)}</span>
                 </span>
-                <span className="mt-0.5 flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-3">
+                <span className="mt-1.5 flex items-baseline gap-2">
+                  <span className="min-w-0 flex-1 truncate text-[13px] text-ink-3">
                     {t.last.senderName.split(" ")[0]}: {t.last.content}
                   </span>
                   <span className="shrink-0 text-[11.5px] text-ink-4">
@@ -77,8 +77,8 @@ export function MensajesView() {
             ))}
           </div>
           <div className="min-w-0 flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-[720px] px-8 py-6">
-              <div className="mb-5 flex items-center gap-3">
+            <div className="mx-auto w-full max-w-[720px] px-12 py-12">
+              <div className="mb-8 flex items-center gap-3">
                 <h2 className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink">{nameOf(current)}</h2>
                 <Btn
                   variant="outline"

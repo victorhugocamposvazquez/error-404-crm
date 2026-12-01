@@ -94,7 +94,7 @@ function LeadList() {
 
   const row = (l: Lead) => (
     <>
-      <Menu value={l.stage} options={leadStageOptions} onChange={(s) => setStage(l, s)} label="Etapa" className={cx(iconBtn, "-ml-1.5")}>
+      <Menu value={l.stage} options={leadStageOptions} onChange={(s) => setStage(l, s)} label="Etapa" className={cx(iconBtn, "-ml-2")}>
         <LeadStageIcon stage={l.stage} />
       </Menu>
       <span className="max-w-[38%] shrink-0 truncate font-medium text-ink">{l.companyName}</span>
@@ -147,7 +147,7 @@ function LeadList() {
       </ViewHeader>
 
       {board ? (
-        <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto bg-master p-4">
+        <div className="flex min-h-0 flex-1 gap-5 overflow-x-auto bg-master p-7">
           {groups.map((g) => (
             <div
               key={g.key}
@@ -156,26 +156,26 @@ function LeadList() {
                 const lead = leads.find((x) => x.id === e.dataTransfer.getData("text/plain"));
                 if (lead && lead.stage !== g.key) setStage(lead, g.key as LeadStage);
               }}
-              className="flex w-[272px] shrink-0 flex-col rounded-md bg-surface"
+              className="flex w-[296px] shrink-0 flex-col rounded-lg bg-surface"
             >
-              <div className="flex h-9 shrink-0 items-center gap-2 px-3 text-[12.5px] font-medium text-ink">
+              <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 text-[13px] font-medium text-ink">
                 {g.icon}
                 {g.label}
                 <span className="font-normal tabular-nums text-ink-4">{g.items.length}</span>
                 <span className="ml-auto font-normal tabular-nums text-ink-3">{g.meta}</span>
               </div>
-              <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-1.5 pb-1.5">
+              <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-2.5 pb-2.5">
                 {g.items.map((l) => (
                   <div
                     key={l.id}
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("text/plain", l.id)}
                     onClick={() => open(l)}
-                    className="cursor-default rounded-md border border-line bg-canvas px-2.5 py-2 hover:border-line-strong"
+                    className="cursor-default rounded-md border border-line bg-canvas px-4 py-3.5 hover:border-line-strong"
                   >
-                    <p className="truncate text-[13px] font-medium text-ink">{l.companyName}</p>
-                    <p className="truncate text-[12.5px] text-ink-3">{l.title}</p>
-                    <div className="mt-2 flex items-center gap-2 text-[12px] tabular-nums text-ink-2">
+                    <p className="truncate text-[14px] font-medium text-ink">{l.companyName}</p>
+                    <p className="mt-0.5 truncate text-[13px] text-ink-3">{l.title}</p>
+                    <div className="mt-3.5 flex items-center gap-2 text-[12.5px] tabular-nums text-ink-2">
                       <span>{formatCurrency(l.estimatedValue)}</span>
                       <span className={cx("ml-auto", isDue(l) ? "text-warn" : "text-ink-3")}>
                         {l.nextFollowUp && formatDateES(l.nextFollowUp)}
@@ -295,7 +295,7 @@ function LeadPage({ lead }: { lead: Lead }) {
           </Prop>
           <PropDivider />
           <Prop label="Alta">
-            <span className="px-1.5 text-[13px] text-ink-3">{formatDateES(lead.createdAt)}</span>
+            <span className="px-2 text-[13.5px] text-ink-3">{formatDateES(lead.createdAt)}</span>
           </Prop>
         </>
       }
@@ -304,34 +304,34 @@ function LeadPage({ lead }: { lead: Lead }) {
         label="Empresa"
         value={lead.companyName}
         onCommit={(v) => v.trim() && set({ companyName: v.trim() })}
-        className="-ml-1.5 h-9 text-[20px] font-semibold"
+        className="-ml-2 h-12 text-[24px] font-semibold"
       />
       <Field
         label="Qué necesita"
         value={lead.title}
         placeholder="Qué necesita"
         onCommit={(v) => set({ title: v })}
-        className="-ml-1.5 mt-1 text-[14px] text-ink-2"
+        className="-ml-2 mt-2 text-[15px] text-ink-2"
       />
 
       <Section
         title="Próximo paso"
         action={isOpen && <Btn onClick={() => completeLeadFollowUp(lead.id, 3)}>Hecho, repetir en 3 días</Btn>}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4">
           <Field
             label="Próximo paso"
             value={lead.nextAction}
             placeholder="Qué toca hacer ahora"
             onCommit={(v) => set({ nextAction: v })}
-            className="-ml-1.5"
+            className="-ml-2"
           />
           <Field
             label="Fecha del próximo paso"
             type="date"
             value={lead.nextFollowUp}
             onCommit={(v) => set({ nextFollowUp: v })}
-            className="w-[140px] shrink-0"
+            className="!w-[150px] shrink-0"
           />
         </div>
       </Section>
@@ -342,7 +342,7 @@ function LeadPage({ lead }: { lead: Lead }) {
           value={lead.notes}
           placeholder="Contexto, necesidades y lo hablado en cada llamada"
           onCommit={(v) => set({ notes: v })}
-          className="-ml-1.5"
+          className="-ml-2"
         />
       </Section>
 
@@ -353,7 +353,7 @@ function LeadPage({ lead }: { lead: Lead }) {
               key={d.id}
               type="button"
               onClick={() => openDetail("formacion", d.id)}
-              className="-ml-1.5 flex h-8 w-full items-center gap-2 rounded-md px-1.5 text-left text-[13px] text-ink-2 hover:bg-hover hover:text-ink"
+              className="-ml-2 flex h-11 w-full items-center gap-3 rounded-md px-2 text-left text-[14px] text-ink-2 hover:bg-hover hover:text-ink"
             >
               <FileText className="h-3.5 w-3.5 shrink-0 text-ink-3" />
               <span className="truncate">{d.title || "Sin título"}</span>
@@ -369,7 +369,7 @@ function LeadPage({ lead }: { lead: Lead }) {
         {lead.stage === "ganado" ? (
           <p className="text-[13px] text-ink-3">Ganada. El cliente y el proyecto ya están creados.</p>
         ) : (
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-4">
             <Btn variant="primary" onClick={() => convertLeadToClientAndProject(lead.id)}>
               Convertir en cliente y proyecto
             </Btn>

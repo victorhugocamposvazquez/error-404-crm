@@ -127,7 +127,7 @@ function ProjectList() {
                 options={projectStatusOptions}
                 onChange={(s) => updateProject(p.id, { status: s })}
                 label="Estado"
-                className={cx(iconBtn, "-ml-1.5")}
+                className={cx(iconBtn, "-ml-2")}
               >
                 <ProjectStatusIcon status={p.status} />
               </Menu>
@@ -157,7 +157,7 @@ function ProjectList() {
 function TaskRow({ task }: { task: Task }) {
   const { updateTask, updateTaskStatus, deleteTask, team, getMember } = useCrm();
   return (
-    <div className="group -mx-1.5 flex h-9 items-center gap-1 rounded-md px-1.5 hover:bg-hover">
+    <div className="group -mx-2 flex h-12 items-center gap-2 rounded-md px-2 hover:bg-hover">
       <Menu value={task.status} options={taskStatusOptions} onChange={(s) => updateTaskStatus(task.id, s)} label="Estado de la tarea" className={iconBtn}>
         <TaskStatusIcon status={task.status} />
       </Menu>
@@ -175,7 +175,7 @@ function TaskRow({ task }: { task: Task }) {
         type="date"
         value={task.dueDate}
         onCommit={(v) => updateTask(task.id, { dueDate: v })}
-        className="!w-[124px] shrink-0 text-[12px] text-ink-3"
+        className="!w-[132px] shrink-0 text-[12.5px] text-ink-3"
       />
       <Menu
         value={task.assigneeId}
@@ -280,7 +280,7 @@ function ProjectPage({ project }: { project: Project }) {
           </Prop>
           <PropDivider />
           <Prop label="Avance">
-            <span className="px-1.5">
+            <span className="px-2">
               <Progress done={done} total={own.length} />
             </span>
           </Prop>
@@ -291,25 +291,25 @@ function ProjectPage({ project }: { project: Project }) {
         label="Nombre del proyecto"
         value={project.name}
         onCommit={(v) => v.trim() && set({ name: v.trim() })}
-        className="-ml-1.5 h-9 text-[20px] font-semibold"
+        className="-ml-2 h-12 text-[24px] font-semibold"
       />
       <Area
         label="Resumen"
         value={project.summary}
         placeholder="Qué se va a entregar"
         onCommit={(v) => set({ summary: v })}
-        className="-ml-1.5 mt-1"
+        className="-ml-2 mt-3"
       />
 
       <Section title="Tareas" meta={own.length ? `${done}/${own.length}` : undefined}>
-        <div className="mb-1 flex items-center gap-2">
+        <div className="mb-4 flex items-center gap-3">
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && add()}
             aria-label="Nueva tarea"
             placeholder="Añadir tarea y pulsar Intro"
-            className="h-8 w-full rounded-md border border-line bg-transparent px-2.5 text-[13px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
+            className="h-10 w-full rounded-md border border-line bg-transparent px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
           />
           <Btn variant="outline" onClick={add} disabled={!draft.trim()}>
             <Plus className="h-3.5 w-3.5" />

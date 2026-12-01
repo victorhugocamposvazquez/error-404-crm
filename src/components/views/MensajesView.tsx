@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Building2, FolderKanban, Lock, Send, Users } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
+import { formatMessageTime } from "@/lib/format";
 import { ChatChannel, ChatEntityType } from "@/types/crm";
 
 export function MensajesView() {
@@ -218,7 +219,7 @@ export function MensajesView() {
                     {msg.senderRole}
                   </span>
                   <span className="ml-auto text-[13px] text-[#A1A1AA]">
-                    {msg.createdAt}
+                    {formatMessageTime(msg.createdAt)}
                   </span>
                 </div>
                 <p className="text-[16px] leading-relaxed text-[#3F3F46]">

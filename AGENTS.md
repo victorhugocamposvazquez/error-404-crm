@@ -7,7 +7,7 @@ Este documento define las reglas compartidas de arquitectura, diseño y flujo de
 - **Base de datos / Backend**: Supabase (Postgres + Auth + Realtime).
   - Esquema y políticas RLS: `supabase/migrations/` (fuente de verdad). Pruebas de permisos: `supabase/tests/`.
   - Clientes Supabase: `src/lib/supabase/client.ts` y `src/lib/supabase/server.ts`.
-  - Estado actual con persistencia local de respaldo cuando no hay `.env.local`: `src/context/CrmContext.tsx`.
+  - Estado de la app: `src/context/CrmContext.tsx`. Sin `.env.local` trabaja en local con datos de ejemplo; con Supabase, `src/components/auth/AuthGate.tsx` gestiona el acceso y `src/lib/data/` carga, guarda y escucha cambios.
 - **Vistas principales**:
   - `src/components/views/InicioView.tsx`
   - `src/components/views/CaptacionView.tsx`
@@ -65,3 +65,11 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Ediciones quirúrgicas; no reescribir ni reformatear archivos enteros sin motivo.
 - Sin informes largos: el commit explica el cambio.
 - Un `pnpm build` por rama antes de mezclar; no repetirlo sin cambios.
+
+## 7. Datos (convenciones)
+- **Las acciones de `CrmContext` solo cambian el estado local.** `src/lib/data/sync.ts` compara ese estado con el servidor y guarda las diferencias; no hace falta llamar a Supabase en cada acción nueva.
+- **Campo nuevo en una entidad** = migración nueva + `src/types/crm.ts` + `toRow`/`fromRow` en `src/lib/data/rows.ts`. Si falta en `rows.ts`, no se guarda.
+- IDs: siempre `newId()` de `@/lib/id` (UUID). Nunca `x-${Date.now()}`.
+- Fechas: guardar ISO (`isoDay()` para días, `new Date().toISOString()` para instantes) y formatear al pintar con `@/lib/format`.
+- Personas: nunca ids fijos ni posiciones del equipo (`team[1]`); usar `currentUser.id` o el miembro elegido.
+- Pruebas: `pnpm test` (motor de guardado), `supabase/tests/local-pg.sh` (permisos) y `tests/e2e/remote.py` (acceso y guardado de punta a punta).

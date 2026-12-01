@@ -18,13 +18,36 @@ export function formatCurrency(amount: number): string {
 
 export function formatDateES(dateStr: string): string {
   if (!dateStr) return "Sin fecha";
-  const [year, month, day] = dateStr.split("-").map(Number);
-  if (!year || !month || !day) return dateStr;
-  const date = new Date(year, month - 1, day);
+  let date: Date;
+  if (dateStr.includes("T")) {
+    date = new Date(dateStr);
+    if (Number.isNaN(date.getTime())) return dateStr;
+  } else {
+    const [year, month, day] = dateStr.split("-").map(Number);
+    if (!year || !month || !day) return dateStr;
+    date = new Date(year, month - 1, day);
+  }
   return new Intl.DateTimeFormat("es-ES", {
     day: "numeric",
     month: "short",
   }).format(date);
+}
+
+/**
+ * Hora de un mensaje a partir de su instante ISO: "Hoy · 12:30", "Ayer · 09:10"
+ * o "3 dic · 18:02". Los textos que ya vienen formateados se devuelven tal cual.
+ */
+export function formatMessageTime(value: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T/.test(value)) return value;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const time = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" }).format(date);
+  const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(new Date()) - startOf(date)) / 86_400_000);
+  if (days === 0) return `Hoy · ${time}`;
+  if (days === 1) return `Ayer · ${time}`;
+  const dayLabel = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(date);
+  return `${dayLabel} · ${time}`;
 }
 
 export const SERVICE_TYPE_META: Record<

@@ -1,0 +1,182 @@
+// Pruebas del motor de sincronización. Ejecutar con: pnpm test
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Collections, Row, fromRow, toRow } from "./rows";
+import { SyncClient, createSync } from "./sync";
+import type { Client, Lead, Project, Task } from "../../types/crm";
+
+const WS = "00000000-0000-0000-0000-0000000000aa";
+
+type Op = { table: string; kind: "insert" | "upsert" | "delete"; ids: string[] };
+
+function fakeClient(failOn?: string) {
+  const ops: Op[] = [];
+  const result = (table: string) =>
+    Promise.resolve({ error: table === failOn ? { message: "boom" } : null });
+  const client: SyncClient = {
+    from: (table) => ({
+      insert: (rows: Row[]) => {
+        ops.push({ table, kind: "insert", ids: rows.map((r) => String(r.id)) });
+        return result(table);
+      },
+      upsert: (rows: Row[]) => {
+        ops.push({ table, kind: "upsert", ids: rows.map((r) => String(r.id)) });
+        return result(table);
+      },
+      delete: () => ({
+        in: (_col: string, ids: string[]) => {
+          ops.push({ table, kind: "delete", ids });
+          return result(table);
+        },
+      }),
+    }),
+  };
+  return { client, ops };
+}
+
+const empty = (): Collections => ({
+  clients: [],
+  leads: [],
+  templates: [],
+  projects: [],
+  tasks: [],
+  messages: [],
+});
+
+const client1: Client = {
+  id: "c1",
+  companyName: "Acme",
+  contactName: "Pepe",
+  email: "p@acme.es",
+  phone: "",
+  sector: "",
+  status: "onboarding",
+  health: "excelente",
+  ownerId: "m1",
+  notes: "",
+  createdAt: "2026-12-01",
+};
+const project1: Project = {
+  id: "p1",
+  clientId: "c1",
+  name: "CRM Acme",
+  serviceType: "crm_medida",
+  status: "planificacion",
+  budget: 9000,
+  startDate: "2026-12-01",
+  targetDate: "",
+  ownerId: "m1",
+  summary: "",
+};
+const task1: Task = {
+  id: "t1",
+  projectId: "p1",
+  title: "Kick-off",
+  description: "",
+  status: "pendiente",
+  priority: "alta",
+  assigneeId: "m1",
+  dueDate: "2026-12-02",
+};
+const lead1: Lead = {
+  id: "l1",
+  title: "CRM a medida",
+  companyName: "Beta",
+  contactName: "Lola",
+  email: "l@beta.es",
+  phone: "",
+  serviceType: "crm_medida",
+  stage: "nuevo",
+  estimatedValue: 1200.5,
+  source: "Web",
+  ownerId: "m1",
+  nextFollowUp: "",
+  nextAction: "",
+  notes: "",
+  createdAt: "2026-12-01T10:00:00.000Z",
+};
+
+test("sin cambios no escribe nada", async () => {
+  const { client, ops } = fakeClient();
+  const sync = createSync(client, WS);
+  const data = { ...empty(), leads: [lead1] };
+  sync.seed(data);
+  await sync.flush(data);
+  assert.deepEqual(ops, []);
+});
+
+test("las altas respetan el orden de claves foráneas", async () => {
+  const { client, ops } = fakeClient();
+  const sync = createSync(client, WS);
+  sync.seed(empty());
+  await sync.flush({ ...empty(), tasks: [task1], projects: [project1], clients: [client1] });
+  assert.deepEqual(
+    ops.map((o) => `${o.kind} ${o.table}`),
+    ["insert clients", "insert projects", "insert tasks"]
+  );
+});
+
+test("un cambio escribe solo el registro tocado y no se repite", async () => {
+  const { client, ops } = fakeClient();
+  const sync = createSync(client, WS);
+  const lead2 = { ...lead1, id: "l2" };
+  sync.seed({ ...empty(), leads: [lead1, lead2] });
+  const next = { ...empty(), leads: [{ ...lead1, stage: "contactado" as const }, lead2] };
+  await sync.flush(next);
+  await sync.flush(next);
+  assert.deepEqual(ops, [{ table: "leads", kind: "upsert", ids: ["l1"] }]);
+});
+
+test("borra solo lo que conoce del servidor, hijos antes que padres", async () => {
+  const { client, ops } = fakeClient();
+  const sync = createSync(client, WS);
+  sync.seed({ ...empty(), clients: [client1], projects: [project1], tasks: [task1] });
+  await sync.flush(empty());
+  assert.deepEqual(
+    ops.map((o) => `${o.kind} ${o.table}`),
+    ["delete tasks", "delete projects", "delete clients"]
+  );
+});
+
+test("un fallo deja el registro pendiente para el siguiente intento", async () => {
+  const { client, ops } = fakeClient("leads");
+  const sync = createSync(client, WS);
+  sync.seed(empty());
+  const data = { ...empty(), leads: [lead1] };
+  await assert.rejects(sync.flush(data), /insert leads: boom/);
+  await assert.rejects(sync.flush(data), /insert leads: boom/);
+  assert.equal(ops.filter((o) => o.kind === "insert").length, 2);
+});
+
+test("cambios en vivo: ignora el eco, aplica lo ajeno y respeta la edición local", () => {
+  const { client } = fakeClient();
+  const sync = createSync(client, WS);
+  sync.seed({ ...empty(), leads: [lead1] });
+
+  assert.equal(sync.acceptRemote("leads", lead1, lead1), false, "eco");
+
+  const remote = { ...lead1, stage: "propuesta" as const };
+  assert.equal(sync.acceptRemote("leads", remote, lead1), true, "cambio de otra persona");
+  assert.equal(sync.acceptRemote("leads", remote, remote), false, "ya aplicado");
+
+  const localEdit = { ...remote, notes: "sin guardar" };
+  const remote2 = { ...remote, stage: "ganado" as const };
+  assert.equal(sync.acceptRemote("leads", remote2, localEdit), false, "gana la edición local");
+
+  const nuevo = { ...lead1, id: "l9" };
+  assert.equal(sync.acceptRemote("leads", nuevo, undefined), true, "alta de otra persona");
+  assert.equal(sync.acceptRemoteDelete("leads", "l9"), true);
+  assert.equal(sync.acceptRemoteDelete("leads", "l9"), false);
+});
+
+test("la forma canónica es estable tras pasar por Postgres", () => {
+  const sent = toRow("leads", lead1, WS);
+  // Así devuelve Postgres las fechas y los vacíos:
+  const stored: Row = { ...sent, created_at: "2026-12-01T10:00:00+00:00", next_follow_up: null };
+  assert.deepEqual(toRow("leads", fromRow("leads", stored), WS), sent);
+
+  const sentProject = toRow("projects", project1, WS);
+  assert.equal(sentProject.target_date, null);
+  assert.equal(sentProject.template_id, null);
+  assert.deepEqual(toRow("projects", fromRow("projects", { ...sentProject }), WS), sentProject);
+});

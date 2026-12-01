@@ -34,6 +34,7 @@ export function CaptacionView() {
     updateLead,
     moveLeadStage,
     convertLeadToClientAndProject,
+    currentUser,
   } = useCrm();
 
   const [viewMode, setViewMode] = useState<"maestro" | "tablero">("maestro");
@@ -55,7 +56,7 @@ export function CaptacionView() {
   const [serviceType, setServiceType] = useState<ServiceType>("crm_medida");
   const [estimatedValue, setEstimatedValue] = useState("12000");
   const [source, setSource] = useState("LinkedIn");
-  const [ownerId, setOwnerId] = useState(team[1]?.id || team[0].id);
+  const [ownerId, setOwnerId] = useState(currentUser.id);
   const [nextFollowUp, setNextFollowUp] = useState("2026-12-03");
   const [nextAction, setNextAction] = useState("Llamada de descubrimiento");
   const [notes, setNotes] = useState("");

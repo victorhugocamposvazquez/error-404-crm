@@ -11,24 +11,26 @@ import { ClientesView } from "@/components/views/ClientesView";
 import { ProyectosView } from "@/components/views/ProyectosView";
 import { MensajesView } from "@/components/views/MensajesView";
 import { CatalogoView } from "@/components/views/CatalogoView";
+import { AuthGate } from "@/components/auth/AuthGate";
+import { FullScreenNote } from "@/components/auth/AuthScreens";
 
 function WorkspaceInner() {
-  const { activeView, toastMessage } = useCrm();
+  const { activeView, toastMessage, dataReady } = useCrm();
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#FDFDFC] text-[#18181B]">
-      <Sidebar />
+      {dataReady ? <Sidebar /> : <FullScreenNote>Cargando tu espacio…</FullScreenNote>}
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        {activeView === "inicio" && <InicioView />}
-        {activeView === "captacion" && <CaptacionView />}
-        {activeView === "clientes" && <ClientesView />}
-        {activeView === "proyectos" && <ProyectosView />}
-        {activeView === "mensajes" && <MensajesView />}
-        {activeView === "catalogo" && <CatalogoView />}
+        {dataReady && activeView === "inicio" && <InicioView />}
+        {dataReady && activeView === "captacion" && <CaptacionView />}
+        {dataReady && activeView === "clientes" && <ClientesView />}
+        {dataReady && activeView === "proyectos" && <ProyectosView />}
+        {dataReady && activeView === "mensajes" && <MensajesView />}
+        {dataReady && activeView === "catalogo" && <CatalogoView />}
       </main>
 
-      <CommandPalette />
+      {dataReady && <CommandPalette />}
 
       {toastMessage && (
         <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border border-[#27272A] bg-[#18181B] px-4 py-3 text-[14.5px] font-medium text-white shadow-lg">
@@ -42,8 +44,12 @@ function WorkspaceInner() {
 
 export function CrmWorkspace() {
   return (
-    <CrmProvider>
-      <WorkspaceInner />
-    </CrmProvider>
+    <AuthGate>
+      {(remote) => (
+        <CrmProvider remote={remote} key={remote?.workspaceId ?? "local"}>
+          <WorkspaceInner />
+        </CrmProvider>
+      )}
+    </AuthGate>
   );
 }

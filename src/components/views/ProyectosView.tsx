@@ -17,6 +17,7 @@ import {
   formatCurrency,
   formatDateES,
   PROJECT_STATUS_META,
+  formatMessageTime,
 } from "@/lib/format";
 import {
   ChatChannel,
@@ -49,6 +50,7 @@ export function ProyectosView() {
     toggleTaskDone,
     updateTaskStatus,
     sendMessage,
+    currentUser,
   } = useCrm();
 
   const [serviceFilter, setServiceFilter] = useState<ServiceType | "todos">(
@@ -61,7 +63,7 @@ export function ProyectosView() {
   // Inline add task
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskPriority, setNewTaskPriority] = useState<TaskPriority>("media");
-  const [newTaskAssignee, setNewTaskAssignee] = useState(team[0].id);
+  const [newTaskAssignee, setNewTaskAssignee] = useState(currentUser.id);
 
   // Create project modal
   const [createOpen, setCreateOpen] = useState(false);
@@ -116,7 +118,7 @@ export function ProyectosView() {
       budget: Number(projBudget) || 0,
       startDate: new Date().toISOString().slice(0, 10),
       targetDate: projTargetDate,
-      ownerId: team[2]?.id || team[0].id,
+      ownerId: currentUser.id,
       summary: projSummary.trim() || "Proyecto gestionado en Error 404.",
     });
     setProjName("");
@@ -490,7 +492,7 @@ export function ProyectosView() {
                     {msg.senderName}
                   </span>
                   <span className="text-[12.5px] text-[#71717A]">
-                    {msg.createdAt}
+                    {formatMessageTime(msg.createdAt)}
                   </span>
                 </div>
                 <p className="text-[15px] leading-relaxed text-[#3F3F46]">

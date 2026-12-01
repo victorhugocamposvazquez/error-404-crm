@@ -11,6 +11,7 @@ import {
   PanelLeftOpen,
   Search,
   Sun,
+  LogOut,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { ActiveView } from "@/types/crm";
@@ -40,7 +41,9 @@ export function Sidebar() {
     leads,
     projects,
     messages,
-    supabaseReady,
+    isRemote,
+    workspaceName,
+    signOut,
   } = useCrm();
 
   const openLeadsCount = leads.filter(
@@ -184,16 +187,18 @@ export function Sidebar() {
       <div className="mb-8 space-y-3 border-t border-[#E6E6E1] pt-4">
         <div className="flex items-center gap-2 px-2 text-[13px] text-[#71717A]">
           <span
-            className={`h-2 w-2 rounded-full ${
-              supabaseReady ? "bg-[#16A34A]" : "bg-[#D97706]"
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              isRemote ? "bg-[#16A34A]" : "bg-[#D97706]"
             }`}
           />
-          <span>{supabaseReady ? "Supabase activo" : "Local · SQL listo"}</span>
+          <span className="truncate">
+            {isRemote ? workspaceName || "Espacio de trabajo" : "Datos de ejemplo"}
+          </span>
         </div>
 
         <div className="flex items-center gap-2.5 px-2">
           <MemberAvatar member={currentUser} size="sm" />
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-medium text-[#18181B]">
               {currentUser.name}
             </p>
@@ -201,6 +206,17 @@ export function Sidebar() {
               {currentUser.roleLabel}
             </p>
           </div>
+          {signOut && (
+            <button
+              type="button"
+              onClick={signOut}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className="rounded-md p-1.5 text-[#71717A] transition hover:bg-[#EDEDE8] hover:text-[#18181B]"
+            >
+              <LogOut className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
     </aside>

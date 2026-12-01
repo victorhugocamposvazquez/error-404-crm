@@ -9,7 +9,7 @@ import {
   Search,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatMessageTime } from "@/lib/format";
 import { ChatChannel, Client } from "@/types/crm";
 import {
   ClientStatusText,
@@ -31,6 +31,7 @@ export function ClientesView() {
     updateClient,
     openProjectDetail,
     sendMessage,
+    currentUser,
   } = useCrm();
 
   const [search, setSearch] = useState("");
@@ -47,7 +48,7 @@ export function ClientesView() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [sector, setSector] = useState("");
-  const [ownerId, setOwnerId] = useState(team[1]?.id || team[0].id);
+  const [ownerId, setOwnerId] = useState(currentUser.id);
 
   const filteredClients = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -319,7 +320,7 @@ export function ClientesView() {
                         {msg.senderName}
                       </span>
                       <span className="text-[13px] text-[#71717A]">
-                        {msg.createdAt}
+                        {formatMessageTime(msg.createdAt)}
                       </span>
                     </div>
                     <p className="text-[15.5px] leading-relaxed text-[#3F3F46]">

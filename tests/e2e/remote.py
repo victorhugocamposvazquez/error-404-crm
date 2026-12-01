@@ -1,0 +1,204 @@
+# Prueba de extremo a extremo del modo Supabase SIN Supabase: intercepta /auth/v1 y /rest/v1
+# con un backend en memoria. Requiere Python + Playwright y Chrome.
+# Uso:  NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54400 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=test pnpm dev -p 3101
+#       python3 tests/e2e/remote.py http://localhost:3101
+import base64, json, sys, time, uuid
+from datetime import datetime, timezone
+from urllib.parse import urlparse, parse_qs
+from playwright.sync_api import sync_playwright, expect
+
+APP = sys.argv[1]
+TABLES = ["workspaces","workspace_members","workspace_invites","clients","leads","crm_templates","projects","tasks","messages"]
+DB = {t: [] for t in TABLES}
+USERS = {}
+LOG = []          # (operación, tabla, nº filas)
+FAIL = {"table": None}
+CORS = {"access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*"}
+now = lambda: datetime.now(timezone.utc).isoformat()
+b64 = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).decode().rstrip("=")
+
+def session(u):
+    exp = int(time.time()) + 3600
+    tok = f'{b64({"alg":"HS256","typ":"JWT"})}.{b64({"sub":u["id"],"role":"authenticated","email":u["email"],"exp":exp,"aud":"authenticated"})}.sig'
+    user = {"id": u["id"], "aud": "authenticated", "role": "authenticated", "email": u["email"], "email_confirmed_at": now(),
+            "user_metadata": u["meta"], "app_metadata": {"provider": "email"}, "created_at": now()}
+    return {"access_token": tok, "token_type": "bearer", "expires_in": 3600, "expires_at": exp, "refresh_token": "r-" + u["id"], "user": user}
+
+def uid_of(req):
+    tok = (req.headers.get("authorization") or "").replace("Bearer ", "")
+    try:
+        p = tok.split(".")[1]; return json.loads(base64.urlsafe_b64decode(p + "=" * (-len(p) % 4)))["sub"]
+    except Exception:
+        return None
+
+def match(row, q):
+    for k, vals in q.items():
+        if k in ("select", "order", "limit", "columns", "on_conflict"): continue
+        v = vals[0]
+        if v.startswith("eq.") and str(row.get(k)) != v[3:]: return False
+        if v.startswith("in.(") and str(row.get(k)) not in v[4:-1].replace('"', "").split(","): return False
+    return True
+
+def handle(route):
+    req = route.request; u = urlparse(req.url); path = u.path; q = parse_qs(u.query)
+    def out(status=200, body=None):
+        route.fulfill(status=status, headers={**CORS, "content-type": "application/json"}, body="" if body is None else json.dumps(body))
+    if req.method == "OPTIONS": return out(204)
+    body = None
+    if req.post_data:
+        try: body = json.loads(req.post_data)
+        except Exception: body = None
+    if path == "/auth/v1/signup":
+        if body["email"] in USERS: return out(422, {"msg": "User already registered"})
+        usr = {"id": str(uuid.uuid4()), "email": body["email"], "password": body["password"], "meta": body.get("data") or {}}
+        USERS[usr["email"]] = usr; return out(200, session(usr))
+    if path == "/auth/v1/token":
+        usr = USERS.get((body or {}).get("email"))
+        if q.get("grant_type") == ["password"] and usr and usr["password"] == body.get("password"): return out(200, session(usr))
+        return out(400, {"error": "invalid_grant", "error_description": "Invalid login credentials", "msg": "Invalid login credentials"})
+    if path.startswith("/auth/v1/"): return out(204)
+    me = uid_of(req); user = next((x for x in USERS.values() if x["id"] == me), None)
+    if path == "/rest/v1/rpc/accept_invites":
+        n = 0
+        for inv in [i for i in DB["workspace_invites"] if user and i["email"].lower() == user["email"].lower()]:
+            name = user["meta"].get("full_name") or user["email"].split("@")[0]
+            DB["workspace_members"].append({"id": str(uuid.uuid4()), "workspace_id": inv["workspace_id"], "user_id": me, "full_name": name, "email": user["email"],
+                                            "role": inv["role"], "avatar_initials": "".join(w[0] for w in name.split()[:2]).upper(), "role_label": "", "avatar_bg": "#EFEAE2", "created_at": now()})
+            DB["workspace_invites"].remove(inv); n += 1
+        return out(200, n)
+    if path == "/rest/v1/rpc/create_workspace":
+        ws = str(uuid.uuid4()); DB["workspaces"].append({"id": ws, "name": body["p_name"], "slug": "x", "created_at": now()})
+        DB["workspace_members"].append({"id": str(uuid.uuid4()), "workspace_id": ws, "user_id": me, "full_name": body["p_full_name"], "email": user["email"], "role": "admin",
+                                        "avatar_initials": "".join(w[0] for w in body["p_full_name"].split()[:2]).upper(), "role_label": "Dirección", "avatar_bg": "#EFEAE2", "created_at": now()})
+        return out(200, ws)
+    if path.startswith("/rest/v1/"):
+        table = path.split("/")[3]
+        if req.method == "GET":
+            rows = [r for r in DB[table] if match(r, q)]
+            if "order" in q:
+                col, _, direction = q["order"][0].partition(".")
+                rows.sort(key=lambda r: str(r.get(col) or ""), reverse=direction.startswith("desc"))
+            if "limit" in q: rows = rows[: int(q["limit"][0])]
+            if "vnd.pgrst.object" in (req.headers.get("accept") or ""): return out(200, rows[0]) if rows else out(406, {"message": "no rows"})
+            return out(200, rows)
+        if table == FAIL["table"]: return out(400, {"message": "fallo simulado"})
+        if req.method == "POST":
+            rows = body if isinstance(body, list) else [body]
+            upsert = "merge-duplicates" in (req.headers.get("prefer") or "")
+            for r in rows:
+                old = next((x for x in DB[table] if x["id"] == r["id"]), None)
+                if old and not upsert: return out(409, {"message": "duplicate key"})
+                if old: old.update(r)
+                else: DB[table].append({"created_at": now(), **r})
+            LOG.append(("upsert" if upsert else "insert", table, len(rows))); return out(201)
+        if req.method == "DELETE":
+            before = len(DB[table]); DB[table][:] = [r for r in DB[table] if not match(r, q)]
+            LOG.append(("delete", table, before - len(DB[table]))); return out(204)
+    out(404, {"message": "ruta no simulada: " + path})
+
+def ok(label, cond, extra=""):
+    print(("ok   " if cond else "FALLO ") + label + (f"  → {extra}" if extra and not cond else ""))
+    if not cond: RESULT["fail"] += 1
+RESULT = {"fail": 0}
+
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+    def new_ctx():
+        c = b.new_context(viewport={"width": 1440, "height": 900}, locale="es-ES")
+        c.route("**/auth/v1/**", handle); c.route("**/rest/v1/**", handle)
+        pg = c.new_page(); errs = []
+        pg.on("pageerror", lambda e: errs.append(str(e)))
+        return c, pg, errs
+    ctx, pg, errs = new_ctx()
+    nav = lambda name: (pg.locator("aside nav").get_by_text(name, exact=True).first.click(), pg.wait_for_timeout(300))
+
+    pg.goto(APP, wait_until="networkidle")
+    expect(pg.get_by_role("heading", name="Entra en tu espacio")).to_be_visible(timeout=20000)
+    pg.screenshot(path="/tmp/crm-e2e.png")
+    pg.get_by_role("button", name="Crear cuenta").click()
+    pg.get_by_label("Nombre y apellidos").fill("Ana Admin")
+    pg.get_by_label("Correo").fill("ana@error404.test")
+    pg.get_by_label("Contraseña").fill("secreto-123")
+    pg.locator("form button[type=submit]").click()
+    expect(pg.get_by_role("heading", name="Crea el espacio de tu empresa")).to_be_visible()
+    ok("el nombre viene del registro", pg.get_by_label("Tu nombre").input_value() == "Ana Admin")
+    pg.get_by_label("Nombre de la empresa").fill("Error 404 Studio")
+    pg.locator("form button[type=submit]").click()
+    expect(pg.locator("aside").get_by_text("Ana Admin")).to_be_visible()
+    pg.wait_for_timeout(800)
+    ok("entra al CRM con su espacio", pg.locator("aside").get_by_text("Error 404 Studio").count() == 1)
+    ok("no sube datos de ejemplo al servidor", LOG == [], str(LOG))
+    ok("empieza vacío", all(len(DB[t]) == 0 for t in ["leads", "clients", "projects", "tasks", "messages"]))
+    for v in ["Captación", "Clientes", "Proyectos", "Mensajes", "Catálogo", "Inicio"]: nav(v)
+    ok("todas las vistas aguantan sin datos", errs == [], str(errs[:3]))
+    pg.screenshot(path="/tmp/crm-e2e.png")
+    member = DB["workspace_members"][0]["id"]
+
+    nav("Captación")
+    pg.get_by_role("button", name="Nueva oportunidad").first.click()
+    pg.get_by_placeholder("Ej. Clínica Sol").fill("Clínica Sol")
+    pg.get_by_placeholder("Ej. Marta León").fill("Marta León")
+    pg.get_by_placeholder("Ej. CRM a medida para equipo comercial").fill("CRM de pacientes")
+    pg.locator("form button[type=submit]").click(); pg.wait_for_timeout(700)
+    lead = DB["leads"][0] if DB["leads"] else {}
+    ok("alta de oportunidad guardada", len(DB["leads"]) == 1 and LOG[-1] == ("insert", "leads", 1), str(LOG))
+    ok("responsable = quien la crea, con id real", lead.get("owner_id") == member, str(lead.get("owner_id")))
+    ok("fecha de alta en ISO", str(lead.get("created_at", "")).endswith("Z"), str(lead.get("created_at")))
+
+    pg.get_by_role("button", name="Contactado", exact=True).click(); pg.wait_for_timeout(700)
+    ok("cambio de etapa: una sola escritura", LOG[-1] == ("upsert", "leads", 1) and lead.get("stage") == "contactado", str(LOG[-2:]))
+
+    n = len(LOG)
+    pg.get_by_role("button", name="Convertir en cliente y proyecto").click(); pg.wait_for_timeout(900)
+    ok("conversión: cliente → proyecto → tarea, y lead ganado",
+       [x[:2] for x in LOG[n:]] == [("insert", "clients"), ("upsert", "leads"), ("insert", "projects"), ("insert", "tasks")]
+       and lead.get("stage") == "ganado" and DB["projects"][0]["client_id"] == DB["clients"][0]["id"]
+       and DB["projects"][0]["owner_id"] == member and DB["tasks"][0]["assignee_id"] == member, str(LOG[n:]))
+
+    nav("Mensajes")
+    box = pg.locator("main textarea, main input[placeholder]").last
+    box.fill("Primer mensaje real"); pg.get_by_role("button", name="Enviar").click(); pg.wait_for_timeout(700)
+    msg = DB["messages"][0] if DB["messages"] else {}
+    ok("mensaje guardado con autor real", msg.get("sender_id") == member and msg.get("content") == "Primer mensaje real", str(LOG[-1]))
+    ok("hora del mensaje legible", pg.get_by_text("Hoy · ").count() >= 1)
+
+    n = len(LOG)
+    pg.reload(wait_until="networkidle"); expect(pg.locator("aside").get_by_text("Ana Admin")).to_be_visible(); pg.wait_for_timeout(800)
+    nav("Clientes")
+    ok("tras recargar sigue dentro y con sus datos", pg.get_by_text("Clínica Sol").count() >= 1)
+    ok("recargar no escribe nada", LOG[n:] == [], str(LOG[n:]))
+
+    nav("Proyectos")
+    FAIL["table"] = "tasks"
+    pg.locator("main").get_by_text("Kick-off y bienvenida").first.wait_for()
+    pg.locator("main button").filter(has=pg.locator("svg")).first  # no-op: asegura render
+    toggled = pg.evaluate("""() => { const el = [...document.querySelectorAll('main button, main [role=checkbox]')].find(b => b.closest('li, div')?.innerText?.includes('Kick-off') && b.innerText.trim() === ''); if (el) { el.click(); return true } return false }""")
+    pg.wait_for_timeout(1200)
+    if toggled:
+        ok("fallo al guardar: avisa y recupera lo guardado", pg.get_by_text("No se pudo guardar").count() >= 1 and DB["tasks"][0]["status"] == "pendiente")
+    else:
+        print("omit  fallo al guardar (no se localizó el check de la tarea)")
+    FAIL["table"] = None
+
+    pg.get_by_role("button", name="Cerrar sesión").click()
+    expect(pg.get_by_role("heading", name="Entra en tu espacio")).to_be_visible()
+    pg.get_by_label("Correo").fill("ana@error404.test"); pg.get_by_label("Contraseña").fill("mala")
+    pg.locator("form button[type=submit]").click()
+    expect(pg.get_by_text("Correo o contraseña incorrectos.")).to_be_visible()
+    pg.get_by_label("Contraseña").fill("secreto-123"); pg.locator("form button[type=submit]").click()
+    expect(pg.locator("aside").get_by_text("Ana Admin")).to_be_visible()
+    ok("cerrar sesión, error de contraseña y volver a entrar", True)
+    ctx.close()
+
+    DB["workspace_invites"].append({"id": str(uuid.uuid4()), "workspace_id": DB["workspaces"][0]["id"], "email": "Berto@error404.test", "role": "comercial"})
+    ctx, pg, errs2 = new_ctx()
+    pg.goto(APP, wait_until="networkidle")
+    pg.get_by_role("button", name="Crear cuenta").click()
+    pg.get_by_label("Nombre y apellidos").fill("Berto Comercial"); pg.get_by_label("Correo").fill("berto@error404.test"); pg.get_by_label("Contraseña").fill("secreto-456")
+    pg.locator("form button[type=submit]").click()
+    expect(pg.locator("aside").get_by_text("Berto Comercial")).to_be_visible()
+    pg.locator("aside nav").get_by_text("Clientes", exact=True).first.click(); pg.wait_for_timeout(400)
+    ok("invitado entra directo al espacio y ve los datos del equipo", pg.get_by_text("Clínica Sol").count() >= 1 and len(DB["workspace_members"]) == 2)
+    ok("sin errores de página", errs == [] and errs2 == [], str((errs + errs2)[:3]))
+    b.close()
+print("RESULTADO:", "TODO OK" if RESULT["fail"] == 0 else f'{RESULT["fail"]} FALLOS')

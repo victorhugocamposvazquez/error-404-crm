@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import {
@@ -32,6 +33,11 @@ import {
   TEAM_MEMBERS,
 } from "@/lib/mock-data";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import type { RemoteSession } from "@/lib/supabase/session";
+import { isoDay, newId } from "@/lib/id";
+import { CollectionKey, Collections, Item } from "@/lib/data/rows";
+import { SyncClient, createSync } from "@/lib/data/sync";
+import { loadAll, subscribeLive } from "@/lib/data/remote";
 
 const STORAGE_KEY = "error404_crm_state_v1";
 
@@ -76,6 +82,12 @@ interface CrmContextValue {
   currentUser: TeamMember;
   getMember: (id: string) => TeamMember | undefined;
   supabaseReady: boolean;
+  /** true cuando los datos vienen de Supabase (hay sesión); false en modo local. */
+  isRemote: boolean;
+  workspaceName: string | null;
+  /** false mientras se cargan los datos del servidor. */
+  dataReady: boolean;
+  signOut: (() => void) | null;
 
   leads: Lead[];
   clients: Client[];
@@ -117,7 +129,32 @@ interface CrmContextValue {
 
 const CrmContext = createContext<CrmContextValue | null>(null);
 
-export function CrmProvider({ children }: { children: React.ReactNode }) {
+const PLACEHOLDER_MEMBER: TeamMember = {
+  id: "",
+  name: "…",
+  role: "comercial",
+  roleLabel: "",
+  email: "",
+  initials: "··",
+  avatarBg: "#EFEAE2",
+};
+
+function upsertById<T extends { id: string }>(list: T[], item: T, append: boolean): T[] {
+  const i = list.findIndex((x) => x.id === item.id);
+  if (i === -1) return append ? [...list, item] : [item, ...list];
+  const next = list.slice();
+  next[i] = item;
+  return next;
+}
+
+export function CrmProvider({
+  children,
+  remote = null,
+}: {
+  children: React.ReactNode;
+  /** Sesión de Supabase. Sin ella la app trabaja en local con datos de ejemplo. */
+  remote?: RemoteSession | null;
+}) {
   const [activeView, setActiveView] = useState<ActiveView>("inicio");
   const [focusMode, setFocusMode] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
@@ -126,22 +163,27 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     entityType: ChatEntityType;
     entityId: string;
     channel: ChatChannel;
-  } | null>({
-    entityType: "project",
-    entityId: "proj-1",
-    channel: "interno",
-  });
+  } | null>(
+    remote ? null : { entityType: "project", entityId: "proj-1", channel: "interno" }
+  );
 
-  const [leads, setLeads] = useState<Lead[]>(INITIAL_LEADS);
-  const [clients, setClients] = useState<Client[]>(INITIAL_CLIENTS);
-  const [projects, setProjects] = useState<Project[]>(INITIAL_PROJECTS);
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
-  const [templates] = useState<CrmTemplate[]>(INITIAL_TEMPLATES);
+  const [leads, setLeads] = useState<Lead[]>(remote ? [] : INITIAL_LEADS);
+  const [clients, setClients] = useState<Client[]>(remote ? [] : INITIAL_CLIENTS);
+  const [projects, setProjects] = useState<Project[]>(remote ? [] : INITIAL_PROJECTS);
+  const [tasks, setTasks] = useState<Task[]>(remote ? [] : INITIAL_TASKS);
+  const [messages, setMessages] = useState<ChatMessage[]>(remote ? [] : INITIAL_MESSAGES);
+  const [templates, setTemplates] = useState<CrmTemplate[]>(remote ? [] : INITIAL_TEMPLATES);
+  const [team, setTeam] = useState<TeamMember[]>(remote ? [] : TEAM_MEMBERS);
+  const [dataReady, setDataReady] = useState(!remote);
   const [hydrated, setHydrated] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const currentUser = TEAM_MEMBERS[0];
+  const currentUser = useMemo<TeamMember>(() => {
+    if (!remote) return TEAM_MEMBERS[0];
+    return (
+      team.find((m) => m.id === remote.memberId) ?? { ...PLACEHOLDER_MEMBER, id: remote.memberId }
+    );
+  }, [remote, team]);
   const supabaseReady = isSupabaseConfigured();
 
   const showToast = useCallback((msg: string) => {
@@ -156,6 +198,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
 
   // Hydrate from localStorage so user edits persist cleanly in local mode
   useEffect(() => {
+    if (remote) return;
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
@@ -171,10 +214,10 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     } finally {
       setHydrated(true);
     }
-  }, []);
+  }, [remote]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || remote) return;
     try {
       const payload: PersistedState = {
         leads,
@@ -188,7 +231,104 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // ignore storage errors
     }
-  }, [hydrated, leads, clients, projects, tasks, messages, templates]);
+  }, [hydrated, remote, leads, clients, projects, tasks, messages, templates]);
+
+  // ── Modo Supabase ────────────────────────────────────────────────────────
+  // El estado local sigue siendo la fuente para pintar; `sync` guarda en el
+  // servidor las diferencias y `subscribeLive` trae los cambios del equipo.
+  const sync = useMemo(
+    () => (remote ? createSync(remote.client as unknown as SyncClient, remote.workspaceId) : null),
+    [remote]
+  );
+  const latest = useRef<Collections>({ clients, leads, templates, projects, tasks, messages });
+  const writeQueue = useRef<Promise<void>>(Promise.resolve());
+
+  const applyLocal = useCallback(
+    <K extends CollectionKey>(key: K, fn: (list: Collections[K]) => Collections[K]) => {
+      const run = fn as unknown as <T>(list: T) => T;
+      if (key === "clients") setClients(run);
+      else if (key === "leads") setLeads(run);
+      else if (key === "templates") setTemplates(run);
+      else if (key === "projects") setProjects(run);
+      else if (key === "tasks") setTasks(run);
+      else setMessages(run);
+    },
+    []
+  );
+
+  const reload = useCallback(async () => {
+    if (!remote || !sync) return;
+    const { data, team: members } = await loadAll(remote.client, remote.workspaceId);
+    sync.seed(data);
+    latest.current = data;
+    setClients(data.clients);
+    setLeads(data.leads);
+    setTemplates(data.templates);
+    setProjects(data.projects);
+    setTasks(data.tasks);
+    setMessages(data.messages);
+    setTeam(members);
+    setDataReady(true);
+  }, [remote, sync]);
+
+  useEffect(() => {
+    if (!remote) return;
+    reload().catch(() =>
+      setToastMessage("No se pudieron cargar los datos. Recarga la página.")
+    );
+  }, [remote, reload]);
+
+  useEffect(() => {
+    latest.current = { clients, leads, templates, projects, tasks, messages };
+  }, [clients, leads, templates, projects, tasks, messages]);
+
+  useEffect(() => {
+    if (!sync || !dataReady) return;
+    writeQueue.current = writeQueue.current
+      .then(() => sync.flush(latest.current))
+      .catch(async () => {
+        setToastMessage("No se pudo guardar el último cambio. Se ha recuperado lo guardado.");
+        try {
+          await reload();
+        } catch {
+          // sin conexión: se reintentará con el siguiente cambio
+        }
+      });
+  }, [sync, dataReady, reload, clients, leads, templates, projects, tasks, messages]);
+
+  useEffect(() => {
+    if (!remote || !sync || !dataReady) return;
+    return subscribeLive(remote.client, remote.workspaceId, {
+      onUpsert: (key, item) => {
+        const local = (latest.current[key] as Item<typeof key>[]).find((x) => x.id === item.id);
+        if (!sync.acceptRemote(key, item, local)) return;
+        applyLocal(key, (list) =>
+          upsertById(list as Item<typeof key>[], item, key === "messages") as typeof list
+        );
+      },
+      onDelete: (key, id) => {
+        if (!sync.acceptRemoteDelete(key, id)) return;
+        applyLocal(key, (list) =>
+          (list as Item<typeof key>[]).filter((x) => x.id !== id) as typeof list
+        );
+      },
+    });
+  }, [remote, sync, dataReady, applyLocal]);
+
+  // Al volver a la pestaña tras un rato, refresca (cubre cortes de la conexión en vivo).
+  useEffect(() => {
+    if (!remote) return;
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.hidden) {
+        hiddenAt = Date.now();
+      } else if (hiddenAt && Date.now() - hiddenAt > 60_000) {
+        writeQueue.current = writeQueue.current.then(reload).catch(() => undefined);
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, [remote, reload]);
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -203,8 +343,8 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const getMember = useCallback(
-    (id: string) => TEAM_MEMBERS.find((m) => m.id === id),
-    []
+    (id: string) => team.find((m) => m.id === id),
+    [team]
   );
 
   const openProjectDetail = useCallback((projectId: string) => {
@@ -228,8 +368,8 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     (lead: Omit<Lead, "id" | "createdAt">) => {
       const newLead: Lead = {
         ...lead,
-        id: `lead-${Date.now()}`,
-        createdAt: new Date().toISOString().slice(0, 10),
+        id: newId(),
+        createdAt: new Date().toISOString(),
       };
       setLeads((prev) => [newLead, ...prev]);
       showToast(`Oportunidad "${newLead.companyName}" añadida a captación`);
@@ -255,8 +395,8 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     (client: Omit<Client, "id" | "createdAt">) => {
       const newClient: Client = {
         ...client,
-        id: `cli-${Date.now()}`,
-        createdAt: new Date().toISOString().slice(0, 10),
+        id: newId(),
+        createdAt: new Date().toISOString(),
       };
       setClients((prev) => [newClient, ...prev]);
       showToast(`Cliente "${newClient.companyName}" creado`);
@@ -275,7 +415,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
     (project: Omit<Project, "id">) => {
       const newProject: Project = {
         ...project,
-        id: `proj-${Date.now()}`,
+        id: newId(),
       };
       setProjects((prev) => [newProject, ...prev]);
       showToast(`Proyecto "${newProject.name}" creado`);
@@ -295,9 +435,9 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       const lead = leads.find((l) => l.id === leadId);
       if (!lead) return;
 
-      const newClientId = `cli-${Date.now()}`;
-      const newProjectId = `proj-${Date.now() + 1}`;
-      const today = new Date().toISOString().slice(0, 10);
+      const newClientId = newId();
+      const newProjectId = newId();
+      const today = isoDay();
 
       const newClient: Client = {
         id: newClientId,
@@ -310,7 +450,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         health: "excelente",
         ownerId: lead.ownerId,
         notes: lead.notes,
-        createdAt: today,
+        createdAt: new Date().toISOString(),
       };
 
       const newProject: Project = {
@@ -321,19 +461,19 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         status: "planificacion",
         budget: lead.estimatedValue,
         startDate: today,
-        targetDate: "2027-01-30",
-        ownerId: "m-diego",
+        targetDate: isoDay(45),
+        ownerId: lead.ownerId || currentUser.id,
         summary: lead.notes || "Proyecto creado automáticamente desde captación.",
       };
 
       const starterTask: Task = {
-        id: `task-${Date.now() + 2}`,
+        id: newId(),
         projectId: newProjectId,
         title: `Kick-off y bienvenida con ${lead.contactName}`,
         description: "Definir hitos, accesos y calendario de entregas.",
         status: "pendiente",
         priority: "alta",
-        assigneeId: lead.ownerId,
+        assigneeId: lead.ownerId || currentUser.id,
         dueDate: today,
       };
 
@@ -347,7 +487,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         `${lead.companyName} convertido en cliente y proyecto activo`
       );
     },
-    [leads, showToast]
+    [leads, currentUser, showToast]
   );
 
   const createProjectFromTemplate = useCallback(
@@ -356,8 +496,8 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       const client = clients.find((c) => c.id === clientId);
       if (!tpl || !client) return null;
 
-      const today = new Date().toISOString().slice(0, 10);
-      const newProjectId = `proj-${Date.now()}`;
+      const today = isoDay();
+      const newProjectId = newId();
       const newProject: Project = {
         id: newProjectId,
         clientId,
@@ -367,19 +507,19 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         status: "planificacion",
         budget: tpl.basePrice,
         startDate: today,
-        targetDate: "2027-01-15",
-        ownerId: "m-diego",
+        targetDate: isoDay(tpl.setupDays),
+        ownerId: currentUser.id,
         summary: tpl.description,
       };
 
       const generatedTasks: Task[] = tpl.defaultTasks.map((title, idx) => ({
-        id: `task-${Date.now()}-${idx}`,
+        id: newId(),
         projectId: newProjectId,
         title,
         description: `Paso ${idx + 1} de la plantilla ${tpl.name}.`,
         status: "pendiente",
         priority: idx === 0 ? "alta" : "media",
-        assigneeId: idx % 2 === 0 ? "m-diego" : "m-elena",
+        assigneeId: currentUser.id,
         dueDate: today,
       }));
 
@@ -390,14 +530,14 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       );
       return newProject;
     },
-    [templates, clients, showToast]
+    [templates, clients, currentUser, showToast]
   );
 
   const addTask = useCallback(
     (task: Omit<Task, "id">) => {
       const newTask: Task = {
         ...task,
-        id: `task-${Date.now()}`,
+        id: newId(),
       };
       setTasks((prev) => [newTask, ...prev]);
       showToast("Tarea añadida");
@@ -436,12 +576,8 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       const trimmed = content.trim();
       if (!trimmed) return;
 
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-
       const newMsg: ChatMessage = {
-        id: `msg-${Date.now()}`,
+        id: newId(),
         entityType,
         entityId,
         channel,
@@ -449,7 +585,7 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
         senderName: currentUser.name,
         senderRole: currentUser.roleLabel,
         content: trimmed,
-        createdAt: `Hoy · ${hh}:${mm}`,
+        createdAt: new Date().toISOString(),
       };
 
       setMessages((prev) => [...prev, newMsg]);
@@ -471,10 +607,14 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       setSelectedChatTarget,
       openProjectDetail,
       openChat,
-      team: TEAM_MEMBERS,
+      team,
       currentUser,
       getMember,
       supabaseReady,
+      isRemote: Boolean(remote),
+      workspaceName: remote?.workspaceName ?? null,
+      dataReady,
+      signOut: remote?.signOut ?? null,
       leads,
       clients,
       projects,
@@ -505,9 +645,12 @@ export function CrmProvider({ children }: { children: React.ReactNode }) {
       selectedChatTarget,
       openProjectDetail,
       openChat,
+      team,
       currentUser,
       getMember,
       supabaseReady,
+      remote,
+      dataReady,
       leads,
       clients,
       projects,

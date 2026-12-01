@@ -50,13 +50,14 @@ Para evitar conflictos trabajando dos agentes a la vez:
 5. **Dev server**: usar `pnpm dev` (evitar `--turbopack` si causa panics locales; si corren dos instancias en el mismo Mac, usar puertos distintos: `-p 3000` y `-p 3001`).
 
 ## 4. Autonomía y revisión cruzada
-- Hugo ha pedido trabajar de forma **autónoma, sin hacerle preguntas, hasta terminar**. Las decisiones se apuntan en `docs/DECISIONES.md` y en Linear (`P-HUG-1`).
-- **Linear (`HUGO` / proyecto `Error 404 · Studio CRM` · `P-HUG-1`) es la fuente de verdad del backlog**: antes de coger trabajo, consulta los issues abiertos vía Linear MCP, pásalo a *In Progress* al empezar y a *Done* al mezclar en `main`.
+- Hugo ha pedido trabajar de forma **autónoma, sin hacerle preguntas, hasta terminar**. Las decisiones se apuntan en un solo sitio: el documento [«Decisiones de arquitectura y diseño (ADR)»](https://linear.app/hugocampos/document/decisiones-de-arquitectura-y-diseno-adr-14bb3aa5c65c) del proyecto en Linear (una línea: fecha · agente · decisión · porqué).
+- **Linear (`HUGO` / proyecto `Error 404 · Studio CRM` · `P-HUG-1`) es la fuente de verdad del backlog**: antes de coger trabajo, consulta los issues abiertos vía Linear MCP, pásalo a *In Progress* **y ponle tu etiqueta de agente (`Fable` o `Antigravity`)** al empezar, y a *Done* al mezclar en `main`. Los dos agentes usan la cuenta de Hugo en Linear: la etiqueta es lo único que dice quién lo lleva.
 - Cualquier agente puede **cuestionar, rediseñar o rehacer** el trabajo del otro. Condiciones: explicar el porqué en el cuerpo del commit (1–2 líneas) y no romper `pnpm build`.
 
 ## 5. Reservas (para no pisarse)
-- Una rama = un módulo o tema. Al empezar, **sube la rama enseguida con un commit** (`git commit --allow-empty -m "wip: <modulo>" && git push -u origin feat/<agente>-<modulo>`): esa es la reserva.
-- Antes de tocar un módulo: `git fetch origin && git branch -r --no-merged origin/main`. Lo que salga ahí está reservado: elige otro módulo o espera a que se mezcle. Una rama ya contenida en `main` está libre (Fable no puede borrar ramas remotas desde su entorno).
+- **La reserva es el issue de Linear en *In Progress* con tu etiqueta de agente.** Antes de tocar un módulo, mira los issues *In Progress* del proyecto: lo que lleve la etiqueta del otro agente está reservado.
+- Una rama por issue, con su clave: `feat/<agente>-hug-<n>-<tema>`. Si lo que vas a hacer no tiene issue, créalo antes (los retoques de documentación no lo necesitan).
+- Sin acceso a Linear en tu entorno: dilo en el commit y reserva como antes, subiendo la rama con un commit vacío (`git branch -r --no-merged origin/main` muestra las reservas).
 - Ramas cortas: mezcla en `main` en cuanto pase `pnpm build` (rebase sobre `origin/main`, después `git push origin HEAD:main`) y, si puedes, borra la rama remota.
 - Foco por defecto (no exclusivo): **Fable** → datos, auth y lógica (`supabase/`, `src/lib/`, `src/context/`); **Antigravity** → pantallas (`src/components/`, `src/app/`).
 - `src/context/CrmContext.tsx` y `src/types/crm.ts` los toca todo el mundo: cambios pequeños y mezcla inmediata.

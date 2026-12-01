@@ -86,20 +86,20 @@ export function CommandPalette() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-6 pt-[12vh]">
       <div
-        className="fixed inset-0 bg-[#18181B]/30 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-btn/30 backdrop-blur-[1px]"
         onClick={() => setCommandOpen(false)}
       />
-      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-xl border border-[#E4E4E0] bg-white shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-[#EAEAE6] px-5 py-4">
-          <Search className="h-4 w-4 text-[#71717A]" />
+      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-line px-4 py-2.5">
+          <Search className="h-4 w-4 text-ink-3" />
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Ir a un proyecto, cliente, lead o chat..."
-            className="w-full bg-transparent text-[15.5px] text-[#18181B] placeholder-[#A1A1AA] focus:outline-none"
+            className="w-full bg-transparent text-[13.5px] text-ink placeholder-ink-4 focus:outline-none"
           />
-          <kbd className="rounded border border-[#E4E4E0] bg-[#FAFAFA] px-2 py-0.5 text-[12px] text-[#71717A]">
+          <kbd className="rounded border border-line bg-canvas px-2 py-0.5 text-[11.5px] text-ink-3">
             Esc
           </kbd>
         </div>
@@ -107,7 +107,7 @@ export function CommandPalette() {
         <div className="max-h-[60vh] overflow-y-auto p-2 space-y-4">
           {results.matchedProjects.length > 0 && (
             <div>
-              <p className="px-3 pb-1.5 pt-2 text-[12.5px] font-medium uppercase tracking-wider text-[#71717A]">
+              <p className="px-3 pb-1.5 pt-2 text-[12px] font-medium uppercase tracking-wider text-ink-3">
                 Proyectos
               </p>
               {results.matchedProjects.map((project) => (
@@ -117,15 +117,15 @@ export function CommandPalette() {
                     openProjectDetail(project.id);
                     setCommandOpen(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-[#F7F7F4]"
+                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition hover:bg-rail"
                 >
                   <span className="flex items-center gap-3">
-                    <FolderKanban className="h-4 w-4 text-[#71717A]" />
-                    <span className="text-[15px] font-medium text-[#18181B]">
+                    <FolderKanban className="h-4 w-4 text-ink-3" />
+                    <span className="text-[13.5px] font-medium text-ink">
                       {project.name}
                     </span>
                   </span>
-                  <ArrowRight className="h-4 w-4 text-[#A1A1AA]" />
+                  <ArrowRight className="h-4 w-4 text-ink-4" />
                 </button>
               ))}
             </div>
@@ -133,13 +133,13 @@ export function CommandPalette() {
 
           {results.matchedClients.length > 0 && (
             <div>
-              <p className="px-3 pb-1.5 text-[12.5px] font-medium uppercase tracking-wider text-[#71717A]">
+              <p className="px-3 pb-1.5 text-[12px] font-medium uppercase tracking-wider text-ink-3">
                 Clientes
               </p>
               {results.matchedClients.map((client) => (
                 <div
                   key={client.id}
-                  className="flex items-center justify-between rounded-lg px-3 py-2.5 transition hover:bg-[#F7F7F4]"
+                  className="flex items-center justify-between rounded-md px-3 py-1.5 transition hover:bg-rail"
                 >
                   <button
                     onClick={() => {
@@ -148,12 +148,12 @@ export function CommandPalette() {
                     }}
                     className="flex flex-1 items-center gap-3 text-left"
                   >
-                    <Building2 className="h-4 w-4 text-[#71717A]" />
+                    <Building2 className="h-4 w-4 text-ink-3" />
                     <div>
-                      <p className="text-[15px] font-medium text-[#18181B]">
+                      <p className="text-[13.5px] font-medium text-ink">
                         {client.companyName}
                       </p>
-                      <p className="text-[13px] text-[#71717A]">
+                      <p className="text-[12px] text-ink-3">
                         {client.contactName}
                       </p>
                     </div>
@@ -163,7 +163,7 @@ export function CommandPalette() {
                       openChat("client", client.id, "cliente");
                       setCommandOpen(false);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#E4E4E0] bg-white px-2.5 py-1 text-[13px] font-medium text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:border-ink hover:text-ink"
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     Chat
@@ -175,7 +175,7 @@ export function CommandPalette() {
 
           {results.matchedLeads.length > 0 && (
             <div>
-              <p className="px-3 pb-1.5 text-[12.5px] font-medium uppercase tracking-wider text-[#71717A]">
+              <p className="px-3 pb-1.5 text-[12px] font-medium uppercase tracking-wider text-ink-3">
                 Captación
               </p>
               {results.matchedLeads.map((lead) => (
@@ -185,20 +185,20 @@ export function CommandPalette() {
                     setActiveView("captacion");
                     setCommandOpen(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-[#F7F7F4]"
+                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition hover:bg-rail"
                 >
                   <span className="flex items-center gap-3">
-                    <Compass className="h-4 w-4 text-[#71717A]" />
+                    <Compass className="h-4 w-4 text-ink-3" />
                     <span>
-                      <span className="block text-[15px] font-medium text-[#18181B]">
+                      <span className="block text-[13.5px] font-medium text-ink">
                         {lead.companyName}
                       </span>
-                      <span className="block text-[13px] text-[#71717A]">
+                      <span className="block text-[12px] text-ink-3">
                         {lead.title}
                       </span>
                     </span>
                   </span>
-                  <ArrowRight className="h-4 w-4 text-[#A1A1AA]" />
+                  <ArrowRight className="h-4 w-4 text-ink-4" />
                 </button>
               ))}
             </div>
@@ -206,7 +206,7 @@ export function CommandPalette() {
 
           {results.matchedTeam.length > 0 && (
             <div>
-              <p className="px-3 pb-1.5 text-[12.5px] font-medium uppercase tracking-wider text-[#71717A]">
+              <p className="px-3 pb-1.5 text-[12px] font-medium uppercase tracking-wider text-ink-3">
                 Equipo
               </p>
               {results.matchedTeam.map((member) => (
@@ -216,20 +216,20 @@ export function CommandPalette() {
                     setActiveView("equipo");
                     setCommandOpen(false);
                   }}
-                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-[#F7F7F4]"
+                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition hover:bg-rail"
                 >
                   <span className="flex items-center gap-3">
-                    <Users className="h-4 w-4 text-[#71717A]" />
+                    <Users className="h-4 w-4 text-ink-3" />
                     <span>
-                      <span className="block text-[15px] font-medium text-[#18181B]">
+                      <span className="block text-[13.5px] font-medium text-ink">
                         {member.name}
                       </span>
-                      <span className="block text-[13px] text-[#71717A]">
+                      <span className="block text-[12px] text-ink-3">
                         {member.roleLabel} · {member.email}
                       </span>
                     </span>
                   </span>
-                  <ArrowRight className="h-4 w-4 text-[#A1A1AA]" />
+                  <ArrowRight className="h-4 w-4 text-ink-4" />
                 </button>
               ))}
             </div>

@@ -135,7 +135,7 @@ export function AuthGate({
             <button
               type="button"
               onClick={() => void resolve(lastUser.current)}
-              className="font-medium text-[#18181B] underline decoration-[#D4D4D0] underline-offset-4"
+              className="font-medium text-ink underline decoration-line-strong underline-offset-4"
             >
               Reintentar
             </button>

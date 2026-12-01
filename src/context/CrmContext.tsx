@@ -341,11 +341,37 @@ export function CrmProvider({
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
+    const GO: Record<string, ActiveView> = {
+      i: "inicio",
+      c: "captacion",
+      l: "clientes",
+      p: "proyectos",
+      m: "mensajes",
+      t: "catalogo",
+      e: "equipo",
+    };
+    let pendingG = 0;
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandOpen((prev) => !prev);
+        return;
       }
+      // «G» y después una letra cambia de vista, salvo que se esté escribiendo.
+      const el = e.target as HTMLElement | null;
+      const typing =
+        !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key === "g") {
+        pendingG = Date.now();
+        return;
+      }
+      if (pendingG && Date.now() - pendingG < 1200 && GO[key]) {
+        e.preventDefault();
+        setActiveView(GO[key]);
+      }
+      pendingG = 0;
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

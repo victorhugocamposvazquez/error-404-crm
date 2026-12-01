@@ -1,19 +1,120 @@
 @import "tailwindcss";
 
-@theme inline {
-  --color-canvas: #FDFDFC;
-  --color-rail: #F7F7F4;
-  --color-master: #FAF9F7;
-  --color-surface: #FFFFFF;
-  --color-hairline: #EAEAE6;
-  --color-hairline-subtle: #F1F1ED;
+/*
+  Sistema visual: oscuro por defecto, casi monocromo, denso.
+  Todos los colores de la interfaz salen de estas variables. En los componentes
+  se usan como utilidades (bg-canvas, text-ink-2, border-line…), nunca hex fijos.
+  El color se reserva para los estados (ok, warn, info, violet, danger).
+*/
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
 
-  --color-ink: #18181B;
-  --color-ink-secondary: #52525B;
-  --color-ink-muted: #71717A;
+  --canvas: #0f1012; /* fondo del contenido */
+  --rail: #0b0c0d; /* barra lateral */
+  --master: #0f1012; /* listas maestro */
+  --surface: #17181b; /* campos, fila seleccionada, paneles */
+  --hover: #1d1e22; /* relleno al pasar o seleccionar */
+  --line: #26272b;
+  --line-subtle: #1b1c1f;
+  --line-strong: #3a3b41;
+
+  --ink: #eeeef0;
+  --ink-2: #b4b5bb;
+  --ink-3: #8a8b92;
+  --ink-4: #5e5f66;
+
+  /* botón principal: invertido respecto al fondo */
+  --btn: #eeeef0;
+  --btn-hover: #ffffff;
+  --btn-ink: #0f1012;
+
+  --ok: #5fcb9a;
+  --ok-soft: #13231d;
+  --ok-line: #1f3a30;
+  --warn: #e0a458;
+  --warn-soft: #2a2013;
+  --warn-line: #45341c;
+  --info: #8fa2f5;
+  --info-soft: #171c30;
+  --info-line: #283056;
+  --violet: #b79cf7;
+  --violet-soft: #201a33;
+  --danger: #f07575;
+  --danger-soft: #2c1717;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #fdfdfc;
+  --rail: #f7f7f4;
+  --master: #faf9f7;
+  --surface: #ffffff;
+  --hover: #f1f1ed;
+  --line: #e4e4e0;
+  --line-subtle: #f0f0ec;
+  --line-strong: #d4d4ce;
+
+  --ink: #18181b;
+  --ink-2: #52525b;
+  --ink-3: #71717a;
+  --ink-4: #a1a1aa;
+
+  --btn: #18181b;
+  --btn-hover: #27272a;
+  --btn-ink: #ffffff;
+
+  --ok: #255a4c;
+  --ok-soft: #ecf5f2;
+  --ok-line: #d0e6de;
+  --warn: #9a5b13;
+  --warn-soft: #fdf4e7;
+  --warn-line: #f5e0c2;
+  --info: #3b4a9c;
+  --info-soft: #eef1fb;
+  --info-line: #dce2f6;
+  --violet: #6d28d9;
+  --violet-soft: #f5f3ff;
+  --danger: #b42318;
+  --danger-soft: #fef2f2;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-rail: var(--rail);
+  --color-master: var(--master);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-subtle: var(--line-subtle);
+  --color-line-strong: var(--line-strong);
+
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+
+  --color-btn: var(--btn);
+  --color-btn-hover: var(--btn-hover);
+  --color-btn-ink: var(--btn-ink);
+
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-ok-line: var(--ok-line);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-line: var(--info-line);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  --font-display: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
 }
 
 @layer base {
@@ -21,28 +122,50 @@
     font-size: 16px;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: #FDFDFC;
-    color: #18181B;
+    background-color: var(--canvas);
+    color: var(--ink);
   }
 
   body {
-    background-color: #FDFDFC;
-    color: #18181B;
+    background-color: var(--canvas);
+    color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 15.5px;
-    line-height: 1.6;
+    font-size: 13.5px;
+    line-height: 1.5;
+    letter-spacing: -0.003em;
+    font-feature-settings: "cv11", "calt";
   }
 
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.012em;
+  }
+
+  /* Foco visible con teclado; el ratón no lo dispara */
+  :focus-visible {
+    outline: 2px solid var(--ink-3);
+    outline-offset: 1px;
+  }
+
+  ::selection {
+    background-color: color-mix(in srgb, var(--ink) 22%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 }
 
-/* Quiet native scrollbars */
+/* Barras de desplazamiento discretas */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -50,10 +173,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #DFDFDA;
+  background: var(--line);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #C7C7C0;
+  background: var(--line-strong);
 }

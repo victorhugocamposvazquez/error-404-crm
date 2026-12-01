@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx --test src/lib/data/*.test.ts"
+    "test": "tsx --test src/lib/*.test.ts src/lib/data/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.6.1",

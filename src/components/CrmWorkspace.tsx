@@ -19,7 +19,7 @@ function WorkspaceInner() {
   const { activeView, toastMessage, dataReady } = useCrm();
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#FDFDFC] text-[#18181B]">
+    <div className="flex h-screen overflow-hidden bg-canvas text-ink">
       {dataReady ? <Sidebar /> : <FullScreenNote>Cargando tu espacio…</FullScreenNote>}
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -35,7 +35,7 @@ function WorkspaceInner() {
       {dataReady && <CommandPalette />}
 
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-lg border border-[#27272A] bg-[#18181B] px-4 py-3 text-[14.5px] font-medium text-white shadow-lg">
+        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-md border border-btn-hover bg-btn px-3 py-2 text-[13px] font-medium text-btn-ink shadow-lg">
           <Check className="h-4 w-4 text-[#4ADE80]" />
           <span>{toastMessage}</span>
         </div>

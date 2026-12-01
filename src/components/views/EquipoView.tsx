@@ -13,7 +13,7 @@ const ROLES: { value: MemberRole; label: string }[] = [
 ];
 
 const selectCls =
-  "rounded-lg border border-[#E4E4E0] bg-white px-3 py-2 text-[15px] text-[#18181B] focus:border-[#18181B] focus:outline-none";
+  "rounded-md border border-line bg-surface px-3 py-1.5 text-[13.5px] text-ink focus:border-ink focus:outline-none";
 
 export function EquipoView() {
   const { team, currentUser, isRemote, remoteSession, reloadData, showToast } = useCrm();
@@ -87,30 +87,30 @@ export function EquipoView() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-[#FDFDFC]">
-      <header className="border-b border-[#EAEAE6] bg-white px-8 py-5">
-        <h1 className="text-[22px] font-semibold tracking-tight text-[#18181B]">Equipo</h1>
-        <p className="mt-0.5 text-[15px] text-[#71717A]">
+    <div className="flex h-full flex-col overflow-y-auto bg-canvas">
+      <header className="border-b border-line bg-surface px-6 py-3">
+        <h1 className="text-[16px] font-semibold tracking-tight text-ink">Equipo</h1>
+        <p className="mt-0.5 text-[13.5px] text-ink-3">
           Quién trabaja en este espacio y con qué rol.
         </p>
       </header>
 
-      <div className="w-full max-w-[760px] px-8 py-8">
-        <h2 className="text-[16px] font-semibold text-[#18181B]">
-          Personas <span className="ml-1 font-normal tabular-nums text-[#71717A]">{team.length}</span>
+      <div className="w-full max-w-[760px] px-6 py-6">
+        <h2 className="text-[14px] font-semibold text-ink">
+          Personas <span className="ml-1 font-normal tabular-nums text-ink-3">{team.length}</span>
         </h2>
-        <ul className="mt-3 divide-y divide-[#EAEAE6] border-y border-[#EAEAE6]">
+        <ul className="mt-3 divide-y divide-line border-y border-line">
           {team.map((m) => (
-            <li key={m.id} className="flex items-center gap-3.5 py-4">
+            <li key={m.id} className="flex items-center gap-3.5 py-2.5">
               <MemberAvatar member={m} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[15.5px] font-medium text-[#18181B]">
+                <p className="truncate text-[13.5px] font-medium text-ink">
                   {m.name}
                   {m.id === currentUser.id && (
-                    <span className="ml-2 text-[14px] font-normal text-[#71717A]">tú</span>
+                    <span className="ml-2 text-[13px] font-normal text-ink-3">tú</span>
                   )}
                 </p>
-                <p className="truncate text-[14.5px] text-[#71717A]">{m.email}</p>
+                <p className="truncate text-[13px] text-ink-3">{m.email}</p>
               </div>
               {canManage && m.id !== currentUser.id ? (
                 <select
@@ -126,24 +126,24 @@ export function EquipoView() {
                   ))}
                 </select>
               ) : (
-                <span className="text-[15px] text-[#52525B]">{m.roleLabel}</span>
+                <span className="text-[13.5px] text-ink-2">{m.roleLabel}</span>
               )}
             </li>
           ))}
         </ul>
 
-        <h2 className="mt-10 text-[16px] font-semibold text-[#18181B]">Invitar</h2>
+        <h2 className="mt-10 text-[14px] font-semibold text-ink">Invitar</h2>
         {!isRemote ? (
-          <p className="mt-2 text-[15px] text-[#71717A]">
+          <p className="mt-2 text-[13.5px] text-ink-3">
             Estás viendo datos de ejemplo. Las invitaciones se activan al conectar la base de datos.
           </p>
         ) : !isAdmin ? (
-          <p className="mt-2 text-[15px] text-[#71717A]">
+          <p className="mt-2 text-[13.5px] text-ink-3">
             Solo Dirección puede invitar a más personas.
           </p>
         ) : (
           <>
-            <p className="mt-2 text-[15px] text-[#71717A]">
+            <p className="mt-2 text-[13.5px] text-ink-3">
               La persona crea su cuenta con ese mismo correo y entra directamente en este espacio.
             </p>
             <form onSubmit={invite} className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -154,7 +154,7 @@ export function EquipoView() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="correo@empresa.com"
                 aria-label="Correo de la persona"
-                className="min-w-[240px] flex-1 rounded-lg border border-[#E4E4E0] bg-white px-3.5 py-2 text-[15px] focus:border-[#18181B] focus:outline-none"
+                className="min-w-[240px] flex-1 rounded-md border border-line bg-surface px-3 py-1.5 text-[13.5px] focus:border-ink focus:outline-none"
               />
               <select
                 aria-label="Rol"
@@ -171,31 +171,31 @@ export function EquipoView() {
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-lg bg-[#18181B] px-4 py-2 text-[15px] font-medium text-white transition hover:bg-[#27272A] disabled:opacity-50"
+                className="rounded-md bg-btn px-3 py-1.5 text-[13.5px] font-medium text-btn-ink transition hover:bg-btn-hover disabled:opacity-50"
               >
                 Invitar
               </button>
             </form>
             {error && (
-              <p role="alert" className="mt-2 text-[14.5px] text-[#B42318]">
+              <p role="alert" className="mt-2 text-[13px] text-danger">
                 {error}
               </p>
             )}
 
             {invites.length > 0 && (
-              <ul className="mt-6 divide-y divide-[#EAEAE6] border-y border-[#EAEAE6]">
+              <ul className="mt-6 divide-y divide-line border-y border-line">
                 {invites.map((inv) => (
-                  <li key={inv.id} className="flex items-center gap-3 py-3.5">
+                  <li key={inv.id} className="flex items-center gap-3 py-2.5">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-[15.5px] text-[#18181B]">{inv.email}</p>
-                      <p className="text-[14.5px] text-[#71717A]">
+                      <p className="truncate text-[13.5px] text-ink">{inv.email}</p>
+                      <p className="text-[13px] text-ink-3">
                         Pendiente · {ROLES.find((r) => r.value === inv.role)?.label}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => void revoke(inv)}
-                      className="text-[14.5px] text-[#71717A] underline decoration-[#D4D4D0] underline-offset-4 transition hover:text-[#18181B]"
+                      className="text-[13px] text-ink-3 underline decoration-line-strong underline-offset-4 transition hover:text-ink"
                     >
                       Retirar
                     </button>

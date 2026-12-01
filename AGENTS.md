@@ -18,26 +18,24 @@ Este documento define las reglas compartidas de arquitectura, diseño y flujo de
 - **Primitivas UI**: `src/components/ui/CalmPrimitives.tsx`.
 
 ## 2. Sistema de Diseño (OBLIGATORIO — No romper)
-La identidad visual sigue una **Base Editorial Nativa (estilo Things 3 / Campsite)** combinada con **Precisión Suiza (Mercury / Stripe)** y **Workspace Operativo (Superthread)**:
+Interfaz **oscura por defecto, densa y casi monocroma**, en la línea de Linear y con identidad propia; el tema claro está a un clic. Lo pidió Hugo el 1 dic 2026 y sustituye al estilo editorial claro anterior.
 
-- **Paleta**:
-  - Lienzo principal: `#FDFDFC`
-  - Sidebar / rail: `#F7F7F4`
-  - Lista maestro (izquierda): `#FAF9F7`
-  - Superficies activas: `#FFFFFF`
-  - Divisores finos (`1px`): `#EAEAE6` / `#F0F0EC`
-  - Tinta principal: `#18181B` · Secundaria: `#52525B` · Muted: `#71717A`
-- **Tipografía y legibilidad**:
-  - Tamaño base cómodo **`15.5px–16px`** (prohibido usar texto diminuto `11px–12px` para contenido principal).
-  - Usar `tabular-nums` en importes, porcentajes y contadores.
-  - Filas holgadas, nunca listados apilados.
-- **Anti-patrones prohibidos ("aspecto IA")**:
-  - ❌ NO envolver listas o KPIs en cajas flotantes `rounded-2xl`/`rounded-3xl` con sombras artificiales.
-  - ❌ NO usar múltiples *pills* redondeadas de colores pastel por fila; usar puntos discretos de estado (`StageDot`, `ProjectStatusDot`, `PriorityDot`) + texto limpio.
-  - ❌ NO abrir modales/drawers innecesarios cuando la vista ya tiene panel **Maestro-Detalle** a la derecha.
-- **Patrones clave**:
-  - **Maestro-Detalle** en Captación, Clientes, Proyectos y Mensajes.
-  - **Edición en línea** y **Chat contextual acoplado plegable** (*Interno* vs *Con cliente*) en Proyectos.
+- **Colores: solo tokens.** Se definen para los dos temas en `src/app/globals.css` y se usan como utilidades:
+  - Fondos: `bg-canvas` (contenido), `bg-rail` (lateral), `bg-master` (listas), `bg-surface` (campos, fila seleccionada), `bg-hover` (al pasar o seleccionar).
+  - Bordes: `border-line`, `border-line-subtle`, `border-line-strong`.
+  - Texto: `text-ink`, `text-ink-2`, `text-ink-3`, `text-ink-4` (de más a menos peso).
+  - Botón principal: `bg-btn text-btn-ink hover:bg-btn-hover` (invertido respecto al fondo).
+  - **Prohibido** `bg-[#…]`, `text-[#…]`, `bg-white`, `text-white` y `bg-black/…`: se ven bien en un tema y rompen el otro. `pnpm test` lo comprueba. Única excepción: los puntos de estado.
+- **El color es para los estados**: `ok`, `warn`, `info`, `violet` y `danger`, cada uno con su `-soft`. No hay color de acento: lo seleccionado es `bg-hover` + `text-ink`.
+- **Tipografía**: Inter, una sola familia. Base `13.5px`; listas y navegación `13px`; metadatos `12–12.5px`; título de vista `16px`; título de ficha `20px`. `tabular-nums` en importes y contadores.
+- **Densidad**: filas de navegación de `30px`, controles de `32px` (`h-8`), radio `rounded-md`. Cabeceras bajas y divisores de `1px`. Sin sombras, salvo en lo que flota (modales, avisos, `⌘K`).
+- **Teclado**: `⌘K` abre el buscador; `G` y después una letra cambia de vista (I Inicio, C Captación, L Clientes, P Proyectos, M Mensajes, T Catálogo, E Equipo).
+- **Anti-patrones prohibidos**:
+  - ❌ NO envolver listas o KPIs en cajas flotantes redondeadas con sombra.
+  - ❌ NO usar varias *pills* de colores por fila; usar puntos de estado (`StageDot`, `ProjectStatusDot`, `PriorityDot`) + texto.
+  - ❌ NO abrir modales o cajones cuando la vista ya tiene panel **Maestro-Detalle**.
+- **Patrones clave**: Maestro-Detalle en Captación, Clientes, Proyectos y Mensajes; edición en línea; chat acoplado y plegable (*Interno* / *Con cliente*) en Proyectos.
+- `src/app/design-lab` es un laboratorio anterior y no sigue este sistema.
 
 ## 3. Protocolo de Trabajo en Paralelo (Git)
 Para evitar conflictos trabajando dos agentes a la vez:

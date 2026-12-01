@@ -7,11 +7,11 @@ import React, { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const fieldCls =
-  "h-11 w-full rounded-lg border border-[#EAEAE6] bg-white px-3.5 text-[15.5px] text-[#18181B] outline-none transition placeholder:text-[#A1A1AA] focus:border-[#18181B]";
+  "h-8 w-full rounded-md border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-4 focus:border-ink";
 const primaryCls =
-  "h-11 w-full rounded-lg bg-[#18181B] text-[15.5px] font-medium text-white transition hover:bg-[#27272A] disabled:cursor-not-allowed disabled:opacity-50";
+  "h-8 w-full rounded-md bg-btn text-[13.5px] font-medium text-btn-ink transition hover:bg-btn-hover disabled:cursor-not-allowed disabled:opacity-50";
 const linkCls =
-  "font-medium text-[#18181B] underline decoration-[#D4D4D0] underline-offset-4 transition hover:decoration-[#18181B]";
+  "font-medium text-ink underline decoration-line-strong underline-offset-4 transition hover:decoration-ink";
 
 function authError(message: string): string {
   const m = message.toLowerCase();
@@ -38,13 +38,13 @@ function Shell({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FDFDFC] px-6 py-12 text-[#18181B]">
+    <div className="flex min-h-screen items-center justify-center bg-canvas px-6 py-10 text-ink">
       <div className="w-full max-w-[360px]">
-        <p className="text-[14px] font-medium tracking-wide text-[#71717A]">Error 404 · CRM</p>
-        <h1 className="mt-6 text-[27px] font-semibold leading-tight">{title}</h1>
-        <p className="mt-2 text-[15.5px] text-[#52525B]">{subtitle}</p>
+        <p className="text-[13px] font-medium tracking-wide text-ink-3">Error 404 · CRM</p>
+        <h1 className="mt-6 text-[22px] font-semibold leading-tight">{title}</h1>
+        <p className="mt-2 text-[13.5px] text-ink-2">{subtitle}</p>
         <div className="mt-8">{children}</div>
-        {footer && <div className="mt-6 text-[14.5px] text-[#52525B]">{footer}</div>}
+        {footer && <div className="mt-6 text-[13px] text-ink-2">{footer}</div>}
       </div>
     </div>
   );
@@ -59,7 +59,7 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[14px] font-medium text-[#52525B]">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-medium text-ink-2">{label}</span>
       {children}
     </label>
   );
@@ -68,11 +68,11 @@ function Field({
 function Feedback({ error, notice }: { error: string | null; notice?: string | null }) {
   if (error)
     return (
-      <p role="alert" className="text-[14.5px] text-[#B42318]">
+      <p role="alert" className="text-[13px] text-danger">
         {error}
       </p>
     );
-  if (notice) return <p className="text-[14.5px] text-[#166534]">{notice}</p>;
+  if (notice) return <p className="text-[13px] text-ok">{notice}</p>;
   return null;
 }
 
@@ -84,7 +84,7 @@ export function FullScreenNote({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen flex-1 flex-col items-center justify-center gap-4 bg-[#FDFDFC] px-6 text-center text-[15.5px] text-[#71717A]">
+    <div className="flex h-screen flex-1 flex-col items-center justify-center gap-4 bg-canvas px-6 text-center text-[13.5px] text-ink-3">
       <p>{children}</p>
       {action}
     </div>
@@ -217,7 +217,7 @@ export function LoginScreen({ client }: { client: SupabaseClient }) {
           <button
             type="button"
             onClick={recover}
-            className="block text-[14.5px] text-[#71717A] transition hover:text-[#18181B]"
+            className="block text-[13px] text-ink-3 transition hover:text-ink"
           >
             He olvidado la contraseña
           </button>
@@ -310,7 +310,7 @@ export function WorkspaceSetup({
       footer={
         <>
           ¿Esperabas una invitación? Pide a tu administrador que invite a{" "}
-          <span className="font-medium text-[#18181B]">{email}</span> y vuelve a entrar.{" "}
+          <span className="font-medium text-ink">{email}</span> y vuelve a entrar.{" "}
           <button type="button" className={linkCls} onClick={onSignOut}>
             Cerrar sesión
           </button>

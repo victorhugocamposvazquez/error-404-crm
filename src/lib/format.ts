@@ -58,23 +58,23 @@ export const SERVICE_TYPE_META: Record<
   crm_medida: {
     label: "CRM a medida",
     shortLabel: "CRM a medida",
-    bg: "bg-[#EEF1FB]",
-    text: "text-[#3B4A9C]",
-    border: "border-[#DCE2F6]",
+    bg: "bg-info-soft",
+    text: "text-info",
+    border: "border-info-line",
   },
   crm_producto: {
     label: "CRM ya creado",
     shortLabel: "CRM pre-creado",
-    bg: "bg-[#ECF5F2]",
-    text: "text-[#255A4C]",
-    border: "border-[#D0E6DE]",
+    bg: "bg-ok-soft",
+    text: "text-ok",
+    border: "border-ok-line",
   },
   proyecto_digital: {
     label: "Proyecto digital",
     shortLabel: "Proyecto digital",
-    bg: "bg-[#FDF4E7]",
-    text: "text-[#9A5B13]",
-    border: "border-[#F5E0C2]",
+    bg: "bg-warn-soft",
+    text: "text-warn",
+    border: "border-warn-line",
   },
 };
 
@@ -85,38 +85,38 @@ export const LEAD_STAGE_META: Record<
   nuevo: {
     label: "Nuevo lead",
     dot: "bg-[#78716C]",
-    bg: "bg-[#F3F1EC]",
-    text: "text-[#44403C]",
+    bg: "bg-hover",
+    text: "text-ink-2",
   },
   contactado: {
     label: "Contactado",
     dot: "bg-[#3B82F6]",
-    bg: "bg-[#EFF6FF]",
-    text: "text-[#1D4ED8]",
+    bg: "bg-info-soft",
+    text: "text-info",
   },
   discovery: {
     label: "Discovery",
     dot: "bg-[#8B5CF6]",
-    bg: "bg-[#F5F3FF]",
-    text: "text-[#6D28D9]",
+    bg: "bg-violet-soft",
+    text: "text-violet",
   },
   propuesta: {
     label: "Propuesta enviada",
     dot: "bg-[#D97706]",
-    bg: "bg-[#FEF6E7]",
-    text: "text-[#B45309]",
+    bg: "bg-warn-soft",
+    text: "text-warn",
   },
   ganado: {
     label: "Ganado",
     dot: "bg-[#2F6F5E]",
-    bg: "bg-[#ECF5F2]",
-    text: "text-[#255A4C]",
+    bg: "bg-ok-soft",
+    text: "text-ok",
   },
   perdido: {
     label: "Descartado",
     dot: "bg-[#A8A29E]",
-    bg: "bg-[#F5F5F4]",
-    text: "text-[#78716C]",
+    bg: "bg-hover",
+    text: "text-ink-3",
   },
 };
 
@@ -134,32 +134,32 @@ export const PROJECT_STATUS_META: Record<
 > = {
   planificacion: {
     label: "Planificación",
-    bg: "bg-[#F3F1EC]",
-    text: "text-[#57534E]",
+    bg: "bg-hover",
+    text: "text-ink-2",
     dot: "bg-[#8A847C]",
   },
   en_curso: {
     label: "En curso",
-    bg: "bg-[#ECF5F2]",
-    text: "text-[#255A4C]",
+    bg: "bg-ok-soft",
+    text: "text-ok",
     dot: "bg-[#2F6F5E]",
   },
   revision: {
     label: "En revisión",
-    bg: "bg-[#FDF4E7]",
-    text: "text-[#9A5B13]",
+    bg: "bg-warn-soft",
+    text: "text-warn",
     dot: "bg-[#D97706]",
   },
   entregado: {
     label: "Entregado",
-    bg: "bg-[#EEF1FB]",
-    text: "text-[#3B4A9C]",
+    bg: "bg-info-soft",
+    text: "text-info",
     dot: "bg-[#4F46E5]",
   },
   pausado: {
     label: "Pausado",
-    bg: "bg-[#F5F5F4]",
-    text: "text-[#78716C]",
+    bg: "bg-hover",
+    text: "text-ink-3",
     dot: "bg-[#A8A29E]",
   },
 };
@@ -168,35 +168,35 @@ export const TASK_STATUS_META: Record<
   TaskStatus,
   { label: string; bg: string; text: string }
 > = {
-  pendiente: { label: "Pendiente", bg: "bg-[#F3F1EC]", text: "text-[#57534E]" },
-  en_progreso: { label: "En progreso", bg: "bg-[#ECF5F2]", text: "text-[#255A4C]" },
-  en_revision: { label: "En revisión", bg: "bg-[#FDF4E7]", text: "text-[#9A5B13]" },
-  hecho: { label: "Completada", bg: "bg-[#EEF5F0]", text: "text-[#256D49]" },
+  pendiente: { label: "Pendiente", bg: "bg-hover", text: "text-ink-2" },
+  en_progreso: { label: "En progreso", bg: "bg-ok-soft", text: "text-ok" },
+  en_revision: { label: "En revisión", bg: "bg-warn-soft", text: "text-warn" },
+  hecho: { label: "Completada", bg: "bg-ok-soft", text: "text-ok" },
 };
 
 export const TASK_PRIORITY_META: Record<
   TaskPriority,
   { label: string; bg: string; text: string }
 > = {
-  baja: { label: "Baja", bg: "bg-[#F5F4F0]", text: "text-[#78716C]" },
-  media: { label: "Media", bg: "bg-[#FDF4E7]", text: "text-[#9A5B13]" },
-  alta: { label: "Alta", bg: "bg-[#FDEEEE]", text: "text-[#B43C3C]" },
+  baja: { label: "Baja", bg: "bg-hover", text: "text-ink-3" },
+  media: { label: "Media", bg: "bg-warn-soft", text: "text-warn" },
+  alta: { label: "Alta", bg: "bg-danger-soft", text: "text-danger" },
 };
 
 export const CLIENT_STATUS_META: Record<
   ClientStatus,
   { label: string; bg: string; text: string }
 > = {
-  activo: { label: "Activo", bg: "bg-[#ECF5F2]", text: "text-[#255A4C]" },
-  onboarding: { label: "Onboarding", bg: "bg-[#EEF1FB]", text: "text-[#3B4A9C]" },
-  pausado: { label: "Pausado", bg: "bg-[#F3F1EC]", text: "text-[#78716C]" },
+  activo: { label: "Activo", bg: "bg-ok-soft", text: "text-ok" },
+  onboarding: { label: "Onboarding", bg: "bg-info-soft", text: "text-info" },
+  pausado: { label: "Pausado", bg: "bg-hover", text: "text-ink-3" },
 };
 
 export const CLIENT_HEALTH_META: Record<
   ClientHealth,
   { label: string; dot: string; text: string }
 > = {
-  excelente: { label: "Relación excelente", dot: "bg-[#2F6F5E]", text: "text-[#255A4C]" },
-  atencion: { label: "Requiere atención", dot: "bg-[#D97706]", text: "text-[#9A5B13]" },
-  riesgo: { label: "En riesgo", dot: "bg-[#C24141]", text: "text-[#B43C3C]" },
+  excelente: { label: "Relación excelente", dot: "bg-[#2F6F5E]", text: "text-ok" },
+  atencion: { label: "Requiere atención", dot: "bg-[#D97706]", text: "text-warn" },
+  riesgo: { label: "En riesgo", dot: "bg-[#C24141]", text: "text-danger" },
 };

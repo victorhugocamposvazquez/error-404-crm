@@ -50,7 +50,8 @@ Para evitar conflictos trabajando dos agentes a la vez:
 5. **Dev server**: usar `pnpm dev` (evitar `--turbopack` si causa panics locales; si corren dos instancias en el mismo Mac, usar puertos distintos: `-p 3000` y `-p 3001`).
 
 ## 4. Autonomía y revisión cruzada
-- Hugo ha pedido trabajar de forma **autónoma, sin hacerle preguntas, hasta terminar**. Las decisiones se toman y se apuntan en `docs/DECISIONES.md` (una línea: fecha · agente · decisión · porqué).
+- Hugo ha pedido trabajar de forma **autónoma, sin hacerle preguntas, hasta terminar**. Las decisiones se apuntan en `docs/DECISIONES.md` y en Linear (`P-HUG-1`).
+- **Linear (`HUGO` / proyecto `Error 404 · Studio CRM` · `P-HUG-1`) es la fuente de verdad del backlog**: antes de coger trabajo, consulta los issues abiertos vía Linear MCP, pásalo a *In Progress* al empezar y a *Done* al mezclar en `main`.
 - Cualquier agente puede **cuestionar, rediseñar o rehacer** el trabajo del otro. Condiciones: explicar el porqué en el cuerpo del commit (1–2 líneas) y no romper `pnpm build`.
 
 ## 5. Reservas (para no pisarse)

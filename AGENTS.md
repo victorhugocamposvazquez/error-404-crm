@@ -54,9 +54,9 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Cualquier agente puede **cuestionar, rediseñar o rehacer** el trabajo del otro. Condiciones: explicar el porqué en el cuerpo del commit (1–2 líneas) y no romper `pnpm build`.
 
 ## 5. Reservas (para no pisarse)
-- Una rama = un módulo o tema. Al empezar, **sube la rama enseguida** (`git push -u origin feat/<agente>-<modulo>`): esa es la reserva.
-- Antes de tocar un módulo: `git fetch origin && git branch -r`. Si el otro agente tiene una rama abierta sobre ese módulo, elige otro o espera a que se mezcle.
-- Ramas cortas: mezcla en `main` en cuanto pase `pnpm build` (rebase sobre `origin/main`, después `git push origin HEAD:main`) y borra la rama remota.
+- Una rama = un módulo o tema. Al empezar, **sube la rama enseguida con un commit** (`git commit --allow-empty -m "wip: <modulo>" && git push -u origin feat/<agente>-<modulo>`): esa es la reserva.
+- Antes de tocar un módulo: `git fetch origin && git branch -r --no-merged origin/main`. Lo que salga ahí está reservado: elige otro módulo o espera a que se mezcle. Una rama ya contenida en `main` está libre (Fable no puede borrar ramas remotas desde su entorno).
+- Ramas cortas: mezcla en `main` en cuanto pase `pnpm build` (rebase sobre `origin/main`, después `git push origin HEAD:main`) y, si puedes, borra la rama remota.
 - Foco por defecto (no exclusivo): **Fable** → datos, auth y lógica (`supabase/`, `src/lib/`, `src/context/`); **Antigravity** → pantallas (`src/components/`, `src/app/`).
 - `src/context/CrmContext.tsx` y `src/types/crm.ts` los toca todo el mundo: cambios pequeños y mezcla inmediata.
 

@@ -86,11 +86,16 @@ def handle(route):
             rows = body if isinstance(body, list) else [body]
             upsert = "merge-duplicates" in (req.headers.get("prefer") or "")
             for r in rows:
+                r.setdefault("id", str(uuid.uuid4()))
                 old = next((x for x in DB[table] if x["id"] == r["id"]), None)
                 if old and not upsert: return out(409, {"message": "duplicate key"})
                 if old: old.update(r)
                 else: DB[table].append({"created_at": now(), **r})
             LOG.append(("upsert" if upsert else "insert", table, len(rows))); return out(201)
+        if req.method == "PATCH":
+            hit = [r for r in DB[table] if match(r, q)]
+            for r in hit: r.update(body)
+            LOG.append(("patch", table, len(hit))); return out(204)
         if req.method == "DELETE":
             before = len(DB[table]); DB[table][:] = [r for r in DB[table] if not match(r, q)]
             LOG.append(("delete", table, before - len(DB[table]))); return out(204)
@@ -188,9 +193,16 @@ with sync_playwright() as p:
     pg.get_by_label("Contraseña").fill("secreto-123"); pg.locator("form button[type=submit]").click()
     expect(pg.locator("aside").get_by_text("Ana Admin")).to_be_visible()
     ok("cerrar sesión, error de contraseña y volver a entrar", True)
-    ctx.close()
 
-    DB["workspace_invites"].append({"id": str(uuid.uuid4()), "workspace_id": DB["workspaces"][0]["id"], "email": "Berto@error404.test", "role": "comercial"})
+    nav("Equipo")
+    pg.get_by_label("Correo de la persona").fill("Berto@error404.test")
+    pg.get_by_role("button", name="Invitar").click(); pg.wait_for_timeout(600)
+    ok("Dirección invita desde Equipo", len(DB["workspace_invites"]) == 1 and DB["workspace_invites"][0]["email"] == "berto@error404.test"
+       and pg.get_by_text("Pendiente · Captación y cuentas").count() == 1)
+    pg.get_by_label("Correo de la persona").fill("berto@error404.test")
+    pg.get_by_role("button", name="Invitar").click(); pg.wait_for_timeout(300)
+    ok("no duplica invitaciones", len(DB["workspace_invites"]) == 1 and pg.get_by_text("ya tiene una invitación pendiente").count() == 1)
+    ctx.close()
     ctx, pg, errs2 = new_ctx()
     pg.goto(APP, wait_until="networkidle")
     pg.get_by_role("button", name="Crear cuenta").click()
@@ -199,6 +211,9 @@ with sync_playwright() as p:
     expect(pg.locator("aside").get_by_text("Berto Comercial")).to_be_visible()
     pg.locator("aside nav").get_by_text("Clientes", exact=True).first.click(); pg.wait_for_timeout(400)
     ok("invitado entra directo al espacio y ve los datos del equipo", pg.get_by_text("Clínica Sol").count() >= 1 and len(DB["workspace_members"]) == 2)
+    pg.locator("aside nav").get_by_text("Equipo", exact=True).first.click(); pg.wait_for_timeout(400)
+    ok("quien no es Dirección no puede invitar", pg.get_by_text("Solo Dirección puede invitar").count() == 1 and pg.get_by_role("button", name="Invitar").count() == 0)
+    pg.screenshot(path="/tmp/crm-equipo.png")
     ok("sin errores de página", errs == [] and errs2 == [], str((errs + errs2)[:3]))
     b.close()
 print("RESULTADO:", "TODO OK" if RESULT["fail"] == 0 else f'{RESULT["fail"]} FALLOS')

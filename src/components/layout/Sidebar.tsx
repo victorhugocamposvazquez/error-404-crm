@@ -12,6 +12,7 @@ import {
   Search,
   Sun,
   LogOut,
+  Users,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { ActiveView } from "@/types/crm";
@@ -28,6 +29,7 @@ const NAV_ITEMS: {
   { id: "proyectos", label: "Proyectos", icon: FolderKanban },
   { id: "mensajes", label: "Mensajes", icon: MessageSquare },
   { id: "catalogo", label: "Catálogo", icon: Layers },
+  { id: "equipo", label: "Equipo", icon: Users },
 ];
 
 export function Sidebar() {

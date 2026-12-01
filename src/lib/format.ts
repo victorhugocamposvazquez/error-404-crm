@@ -13,6 +13,7 @@ export function formatCurrency(amount: number): string {
     style: "currency",
     currency: "EUR",
     maximumFractionDigits: 0,
+    useGrouping: "always",
   }).format(amount);
 }
 

@@ -26,6 +26,13 @@ export type ChatChannel = "interno" | "cliente";
 
 export type MemberRole = "admin" | "comercial" | "pm" | "dev";
 
+/** Invitación pendiente a un espacio de trabajo (solo la ve Dirección). */
+export interface Invite {
+  id: string;
+  email: string;
+  role: MemberRole;
+}
+
 export interface TeamMember {
   id: string;
   name: string;
@@ -124,4 +131,5 @@ export type ActiveView =
   | "clientes"
   | "proyectos"
   | "mensajes"
-  | "catalogo";
+  | "catalogo"
+  | "equipo";

@@ -88,6 +88,10 @@ interface CrmContextValue {
   /** false mientras se cargan los datos del servidor. */
   dataReady: boolean;
   signOut: (() => void) | null;
+  /** Sesión de Supabase, para lo que no pasa por el guardado automático (p. ej. equipo). */
+  remoteSession: RemoteSession | null;
+  /** Vuelve a cargar todo del servidor (no hace nada en modo local). */
+  reloadData: () => Promise<void>;
 
   leads: Lead[];
   clients: Client[];
@@ -615,6 +619,8 @@ export function CrmProvider({
       workspaceName: remote?.workspaceName ?? null,
       dataReady,
       signOut: remote?.signOut ?? null,
+      remoteSession: remote,
+      reloadData: reload,
       leads,
       clients,
       projects,
@@ -650,6 +656,7 @@ export function CrmProvider({
       getMember,
       supabaseReady,
       remote,
+      reload,
       dataReady,
       leads,
       clients,

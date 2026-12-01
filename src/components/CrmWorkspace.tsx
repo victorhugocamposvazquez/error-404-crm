@@ -11,6 +11,7 @@ import { ClientesView } from "@/components/views/ClientesView";
 import { ProyectosView } from "@/components/views/ProyectosView";
 import { MensajesView } from "@/components/views/MensajesView";
 import { CatalogoView } from "@/components/views/CatalogoView";
+import { EquipoView } from "@/components/views/EquipoView";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { FullScreenNote } from "@/components/auth/AuthScreens";
 
@@ -28,6 +29,7 @@ function WorkspaceInner() {
         {dataReady && activeView === "proyectos" && <ProyectosView />}
         {dataReady && activeView === "mensajes" && <MensajesView />}
         {dataReady && activeView === "catalogo" && <CatalogoView />}
+        {dataReady && activeView === "equipo" && <EquipoView />}
       </main>
 
       {dataReady && <CommandPalette />}

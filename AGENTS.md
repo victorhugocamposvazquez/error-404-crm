@@ -1,0 +1,50 @@
+# Error 404 · Studio CRM — Guía de Colaboración para Agentes (Antigravity & Fable/Claude)
+
+Este documento define las reglas compartidas de arquitectura, diseño y flujo de Git para que varios agentes puedan trabajar en paralelo sobre `error-404-crm` sin conflictos ni pérdida de coherencia visual.
+
+## 1. Stack y Estructura
+- **Framework**: Next.js 15 (App Router, React 19, TypeScript, Tailwind CSS v4).
+- **Base de datos / Backend**: Supabase (Postgres + Auth + Realtime).
+  - Esquema maestro y políticas RLS: `supabase/schema.sql`.
+  - Clientes Supabase: `src/lib/supabase/client.ts` y `src/lib/supabase/server.ts`.
+  - Estado actual con persistencia local de respaldo cuando no hay `.env.local`: `src/context/CrmContext.tsx`.
+- **Vistas principales**:
+  - `src/components/views/InicioView.tsx`
+  - `src/components/views/CaptacionView.tsx`
+  - `src/components/views/ClientesView.tsx`
+  - `src/components/views/ProyectosView.tsx`
+  - `src/components/views/MensajesView.tsx`
+  - `src/components/views/CatalogoView.tsx`
+- **Primitivas UI**: `src/components/ui/CalmPrimitives.tsx`.
+
+## 2. Sistema de Diseño (OBLIGATORIO — No romper)
+La identidad visual sigue una **Base Editorial Nativa (estilo Things 3 / Campsite)** combinada con **Precisión Suiza (Mercury / Stripe)** y **Workspace Operativo (Superthread)**:
+
+- **Paleta**:
+  - Lienzo principal: `#FDFDFC`
+  - Sidebar / rail: `#F7F7F4`
+  - Lista maestro (izquierda): `#FAF9F7`
+  - Superficies activas: `#FFFFFF`
+  - Divisores finos (`1px`): `#EAEAE6` / `#F0F0EC`
+  - Tinta principal: `#18181B` · Secundaria: `#52525B` · Muted: `#71717A`
+- **Tipografía y legibilidad**:
+  - Tamaño base cómodo **`15.5px–16px`** (prohibido usar texto diminuto `11px–12px` para contenido principal).
+  - Usar `tabular-nums` en importes, porcentajes y contadores.
+  - Filas holgadas, nunca listados apilados.
+- **Anti-patrones prohibidos ("aspecto IA")**:
+  - ❌ NO envolver listas o KPIs en cajas flotantes `rounded-2xl`/`rounded-3xl` con sombras artificiales.
+  - ❌ NO usar múltiples *pills* redondeadas de colores pastel por fila; usar puntos discretos de estado (`StageDot`, `ProjectStatusDot`, `PriorityDot`) + texto limpio.
+  - ❌ NO abrir modales/drawers innecesarios cuando la vista ya tiene panel **Maestro-Detalle** a la derecha.
+- **Patrones clave**:
+  - **Maestro-Detalle** en Captación, Clientes, Proyectos y Mensajes.
+  - **Edición en línea** y **Chat contextual acoplado plegable** (*Interno* vs *Con cliente*) en Proyectos.
+
+## 3. Protocolo de Trabajo en Paralelo (Git)
+Para evitar conflictos trabajando dos agentes a la vez:
+1. **Nunca editar directamente sobre `main` en paralelo**: crear siempre una rama por tarea/agente:
+   - Fable (Claude): `feat/fable-<modulo>` (ej. `feat/fable-supabase-auth`)
+   - Antigravity: `feat/agy-<modulo>` (ej. `feat/agy-realtime-chat`)
+2. **Antes de empezar una tarea**: ejecutar `git fetch origin && git pull --rebase origin main`.
+3. **Cambios en base de datos**: documentar siempre cualquier cambio de tablas o RLS en `supabase/schema.sql` (o en `supabase/migrations/`) con RLS habilitado y políticas explícitas `to authenticated`.
+4. **Verificación obligatoria antes de push**: ejecutar `pnpm build` para garantizar 0 errores de TypeScript/ESLint.
+5. **Dev server**: usar `pnpm dev` (evitar `--turbopack` si causa panics locales; si corren dos instancias en el mismo Mac, usar puertos distintos: `-p 3000` y `-p 3001`).

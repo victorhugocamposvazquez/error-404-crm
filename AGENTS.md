@@ -48,3 +48,20 @@ Para evitar conflictos trabajando dos agentes a la vez:
 3. **Cambios en base de datos**: documentar siempre cualquier cambio de tablas o RLS en `supabase/schema.sql` (o en `supabase/migrations/`) con RLS habilitado y políticas explícitas `to authenticated`.
 4. **Verificación obligatoria antes de push**: ejecutar `pnpm build` para garantizar 0 errores de TypeScript/ESLint.
 5. **Dev server**: usar `pnpm dev` (evitar `--turbopack` si causa panics locales; si corren dos instancias en el mismo Mac, usar puertos distintos: `-p 3000` y `-p 3001`).
+
+## 4. Autonomía y revisión cruzada
+- Hugo ha pedido trabajar de forma **autónoma, sin hacerle preguntas, hasta terminar**. Las decisiones se toman y se apuntan en `docs/DECISIONES.md` (una línea: fecha · agente · decisión · porqué).
+- Cualquier agente puede **cuestionar, rediseñar o rehacer** el trabajo del otro. Condiciones: explicar el porqué en el cuerpo del commit (1–2 líneas) y no romper `pnpm build`.
+
+## 5. Reservas (para no pisarse)
+- Una rama = un módulo o tema. Al empezar, **sube la rama enseguida** (`git push -u origin feat/<agente>-<modulo>`): esa es la reserva.
+- Antes de tocar un módulo: `git fetch origin && git branch -r`. Si el otro agente tiene una rama abierta sobre ese módulo, elige otro o espera a que se mezcle.
+- Ramas cortas: mezcla en `main` en cuanto pase `pnpm build` (rebase sobre `origin/main`, después `git push origin HEAD:main`) y borra la rama remota.
+- Foco por defecto (no exclusivo): **Fable** → datos, auth y lógica (`supabase/`, `src/lib/`, `src/context/`); **Antigravity** → pantallas (`src/components/`, `src/app/`).
+- `src/context/CrmContext.tsx` y `src/types/crm.ts` los toca todo el mundo: cambios pequeños y mezcla inmediata.
+
+## 6. Eficiencia de tokens
+- Leer solo lo necesario: `grep` o rangos de líneas antes que archivos enteros.
+- Ediciones quirúrgicas; no reescribir ni reformatear archivos enteros sin motivo.
+- Sin informes largos: el commit explica el cambio.
+- Un `pnpm build` por rama antes de mezclar; no repetirlo sin cambios.

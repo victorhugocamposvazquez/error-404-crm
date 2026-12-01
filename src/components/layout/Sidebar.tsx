@@ -4,7 +4,9 @@ import React, { useEffect, useState } from "react";
 import {
   Building2,
   Compass,
+  ChevronRight,
   FolderKanban,
+  GraduationCap,
   Home,
   Layers,
   LogOut,
@@ -12,6 +14,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Plus,
   Search,
   Sun,
   Users,
@@ -20,6 +23,7 @@ import { useCrm } from "@/context/CrmContext";
 import { ActiveView } from "@/types/crm";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Theme, applyTheme, currentTheme } from "@/lib/theme";
+import { Dot } from "@/components/ui/kit";
 
 type NavItem = {
   id: ActiveView;
@@ -29,12 +33,17 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
 };
 
-const WORK: NavItem[] = [
-  { id: "inicio", label: "Inicio", key: "I", icon: Home },
-  { id: "captacion", label: "Captación", key: "C", icon: Compass },
+const TOP: NavItem[] = [
+  { id: "inicio", label: "Mi trabajo", key: "I", icon: Home },
+  { id: "mensajes", label: "Bandeja", key: "M", icon: MessageSquare },
+];
+
+/** Lo que tiene cada división */
+const IN_DIVISION: NavItem[] = [
+  { id: "captacion", label: "Oportunidades", key: "C", icon: Compass },
   { id: "clientes", label: "Clientes", key: "L", icon: Building2 },
   { id: "proyectos", label: "Proyectos", key: "P", icon: FolderKanban },
-  { id: "mensajes", label: "Mensajes", key: "M", icon: MessageSquare },
+  { id: "formacion", label: "Formación", key: "F", icon: GraduationCap },
 ];
 
 const SPACE: NavItem[] = [
@@ -53,14 +62,18 @@ export function Sidebar() {
     setFocusMode,
     setCommandOpen,
     currentUser,
+    divisionId,
+    divisions,
+    addDivision,
     leads,
-    projects,
-    messages,
     isRemote,
     workspaceName,
     signOut,
   } = useCrm();
 
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [adding, setAdding] = useState(false);
+  const [newName, setNewName] = useState("");
   const [theme, setTheme] = useState<Theme>("dark");
   useEffect(() => setTheme(currentTheme()), []);
   const toggleTheme = () => {
@@ -71,10 +84,18 @@ export function Sidebar() {
   const themeLabel = theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
   const ThemeIcon = theme === "dark" ? Sun : Moon;
 
-  const counts: Partial<Record<ActiveView, number>> = {
-    captacion: leads.filter((l) => l.stage !== "ganado" && l.stage !== "perdido").length,
-    proyectos: projects.filter((p) => p.status !== "entregado" && p.status !== "pausado").length,
-    mensajes: messages.length,
+  const openLeads = (division: string) =>
+    leads.filter((l) => l.divisionId === division && l.stage !== "ganado" && l.stage !== "perdido").length;
+  const isOn = (view: ActiveView, division: string | null = null) =>
+    activeView === view && (divisionId ?? null) === division;
+
+  const createDivision = () => {
+    if (newName.trim()) {
+      const d = addDivision(newName);
+      setActiveView("captacion", d.id);
+    }
+    setNewName("");
+    setAdding(false);
   };
 
   // Barra estrecha: solo iconos
@@ -92,23 +113,41 @@ export function Sidebar() {
           <Search className="h-4 w-4" />
         </button>
         <nav className="flex flex-1 flex-col items-center gap-0.5">
-          {[...WORK, ...SPACE].map((item) => {
-            const Icon = item.icon;
-            const isActive = activeView === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveView(item.id)}
-                title={`${item.label} (G y después ${item.key})`}
-                aria-current={isActive ? "page" : undefined}
-                className={`flex h-7 w-7 items-center justify-center rounded-md transition ${
-                  isActive ? "bg-hover text-ink" : "text-ink-3 hover:bg-hover hover:text-ink"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-              </button>
-            );
-          })}
+          {TOP.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveView(item.id)}
+              title={item.label}
+              aria-label={item.label}
+              className={`${iconBtn} ${isOn(item.id) ? "bg-hover text-ink" : ""}`}
+            >
+              <item.icon className="h-4 w-4" />
+            </button>
+          ))}
+          <span className="my-1.5 h-px w-5 bg-line" />
+          {divisions.map((d) => (
+            <button
+              key={d.id}
+              onClick={() => setActiveView("captacion", d.id)}
+              title={d.name}
+              aria-label={d.name}
+              className={`${iconBtn} ${divisionId === d.id ? "bg-hover" : ""}`}
+            >
+              <Dot tone={d.tone} />
+            </button>
+          ))}
+          <span className="my-1.5 h-px w-5 bg-line" />
+          {SPACE.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveView(item.id)}
+              title={item.label}
+              aria-label={item.label}
+              className={`${iconBtn} ${isOn(item.id) ? "bg-hover text-ink" : ""}`}
+            >
+              <item.icon className="h-4 w-4" />
+            </button>
+          ))}
         </nav>
         <button onClick={toggleTheme} title={themeLabel} aria-label={themeLabel} className={iconBtn}>
           <ThemeIcon className="h-4 w-4" />
@@ -120,25 +159,23 @@ export function Sidebar() {
     );
   }
 
-  const renderItem = (item: NavItem) => {
+  const renderItem = (item: NavItem, division: string | null = null) => {
     const Icon = item.icon;
-    const isActive = activeView === item.id;
-    const count = counts[item.id];
+    const isActive = isOn(item.id, division);
+    const count = division && item.id === "captacion" ? openLeads(division) : 0;
     return (
       <button
-        key={item.id}
-        onClick={() => setActiveView(item.id)}
+        key={`${division ?? ""}${item.id}`}
+        onClick={() => setActiveView(item.id, division)}
         title={`G y después ${item.key}`}
         aria-current={isActive ? "page" : undefined}
-        className={`flex h-[30px] w-full items-center gap-2.5 rounded-md px-2 text-[13px] transition ${
+        className={`flex h-[30px] w-full items-center gap-2.5 rounded-md text-[13px] transition ${division ? "pl-7 pr-2" : "px-2"} ${
           isActive ? "bg-hover font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
         }`}
       >
         <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-ink" : "text-ink-3"}`} />
         <span className="flex-1 truncate text-left">{item.label}</span>
-        {count !== undefined && count > 0 && (
-          <span className="text-[12px] tabular-nums text-ink-4">{count}</span>
-        )}
+        {count > 0 && <span className="text-[12px] tabular-nums text-ink-4">{count}</span>}
       </button>
     );
   };
@@ -169,9 +206,65 @@ export function Sidebar() {
       </button>
 
       <nav className="mt-4 flex-1 overflow-y-auto">
-        <div className="space-y-0.5">{WORK.map(renderItem)}</div>
+        <div className="space-y-0.5">{TOP.map((item) => renderItem(item))}</div>
+
+        <div className="mb-1 mt-5 flex items-center justify-between pl-2">
+          <p className="text-[11.5px] font-medium text-ink-4">Divisiones</p>
+          <button onClick={() => setAdding(true)} title="Nueva división" aria-label="Nueva división" className={`${iconBtn} h-6 w-6`}>
+            <Plus className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        {divisions.map((d) => {
+          const isClosed = closed.has(d.id);
+          return (
+            <div key={d.id} className="mb-1">
+              <button
+                onClick={() =>
+                  setClosed((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(d.id)) next.delete(d.id);
+                    else next.add(d.id);
+                    return next;
+                  })
+                }
+                aria-expanded={!isClosed}
+                title={d.description || d.name}
+                className="flex h-[30px] w-full items-center gap-2 rounded-md px-2 text-[13px] font-medium text-ink transition hover:bg-hover"
+              >
+                <ChevronRight className={`h-3 w-3 shrink-0 text-ink-4 transition-transform ${isClosed ? "" : "rotate-90"}`} />
+                <Dot tone={d.tone} />
+                <span className="flex-1 truncate text-left">{d.name}</span>
+              </button>
+              {!isClosed && <div className="space-y-0.5">{IN_DIVISION.map((item) => renderItem(item, d.id))}</div>}
+            </div>
+          );
+        })}
+        {adding && (
+          <input
+            autoFocus
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            onBlur={createDivision}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") createDivision();
+              if (e.key === "Escape") {
+                setNewName("");
+                setAdding(false);
+              }
+            }}
+            aria-label="Nombre de la división"
+            placeholder="Nombre de la división"
+            className="mt-1 h-[30px] w-full rounded-md border border-line bg-canvas px-2 text-[13px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
+          />
+        )}
+        {divisions.length === 0 && !adding && (
+          <p className="px-2 text-[12px] leading-snug text-ink-4">
+            Crea una división por cada línea de negocio: cada una tendrá sus oportunidades, clientes, proyectos y formación.
+          </p>
+        )}
+
         <p className="mb-1 mt-5 px-2 text-[11.5px] font-medium text-ink-4">Espacio</p>
-        <div className="space-y-0.5">{SPACE.map(renderItem)}</div>
+        <div className="space-y-0.5">{SPACE.map((item) => renderItem(item))}</div>
       </nav>
 
       {/* Pie */}

@@ -42,6 +42,8 @@
   --violet-soft: #201a33;
   --danger: #f07575;
   --danger-soft: #2c1717;
+
+  --scrim: rgb(0 0 0 / 0.6); /* velo tras los diálogos */
 }
 
 [data-theme="light"] {
@@ -78,6 +80,8 @@
   --violet-soft: #f5f3ff;
   --danger: #b42318;
   --danger-soft: #fef2f2;
+
+  --scrim: rgb(24 24 27 / 0.28);
 }
 
 @theme inline {
@@ -112,6 +116,7 @@
   --color-violet-soft: var(--violet-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-scrim: var(--scrim);
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;

@@ -1,0 +1,88 @@
+"use client";
+
+// Conversación de un proyecto o de un cliente, con sus dos hilos.
+
+import React, { useState } from "react";
+import { useCrm } from "@/context/CrmContext";
+import { formatMessageTime } from "@/lib/format";
+import { ChatChannel, ChatEntityType } from "@/types/crm";
+import { Btn, Kbd, Tabs } from "@/components/ui/kit";
+
+const CHANNELS: { value: ChatChannel; label: string }[] = [
+  { value: "interno", label: "Interno" },
+  { value: "cliente", label: "Con cliente" },
+];
+
+export function Thread({
+  entityType,
+  entityId,
+  initialChannel = "interno",
+}: {
+  entityType: ChatEntityType;
+  entityId: string;
+  initialChannel?: ChatChannel;
+}) {
+  const { messages, sendMessage } = useCrm();
+  const [channel, setChannel] = useState<ChatChannel>(initialChannel);
+  const [text, setText] = useState("");
+  const all = messages.filter((m) => m.entityType === entityType && m.entityId === entityId);
+  const list = all.filter((m) => m.channel === channel);
+
+  const send = () => {
+    if (!text.trim()) return;
+    sendMessage({ entityType, entityId, channel, content: text });
+    setText("");
+  };
+
+  return (
+    <div>
+      <Tabs
+        value={channel}
+        onChange={setChannel}
+        options={CHANNELS.map((c) => ({ ...c, count: all.filter((m) => m.channel === c.value).length }))}
+      />
+      <div className="mt-3 space-y-4">
+        {list.length === 0 && (
+          <p className="text-[13px] text-ink-3">
+            {channel === "interno"
+              ? "Sin notas internas. Lo que escribas aquí solo lo ve el equipo."
+              : "Sin mensajes con el cliente en este hilo."}
+          </p>
+        )}
+        {list.map((m) => (
+          <div key={m.id}>
+            <p className="flex items-baseline gap-2 text-[13px]">
+              <span className="font-medium text-ink">{m.senderName}</span>
+              <span className="text-[12px] text-ink-4">{formatMessageTime(m.createdAt)}</span>
+            </p>
+            <p className="mt-0.5 whitespace-pre-wrap text-[13.5px] leading-relaxed text-ink-2">{m.content}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 rounded-md border border-line bg-surface focus-within:border-line-strong">
+        <textarea
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              send();
+            }
+          }}
+          rows={2}
+          aria-label="Mensaje"
+          placeholder={channel === "interno" ? "Escribe una nota interna…" : "Escribe al cliente…"}
+          className="block w-full resize-none bg-transparent px-3 py-2 text-[13.5px] text-ink placeholder:text-ink-4 focus:outline-none"
+        />
+        <div className="flex items-center justify-end gap-2 px-2 pb-2">
+          <span className="text-[11.5px] text-ink-4">
+            <Kbd>⌘</Kbd> <Kbd>↵</Kbd> para enviar
+          </span>
+          <Btn variant="primary" onClick={send} disabled={!text.trim()}>
+            Enviar
+          </Btn>
+        </div>
+      </div>
+    </div>
+  );
+}

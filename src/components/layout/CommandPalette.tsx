@@ -18,6 +18,7 @@ export function CommandPalette() {
     setCommandOpen,
     setActiveView,
     openProjectDetail,
+    openDetail,
     openChat,
     clients,
     projects,
@@ -86,7 +87,7 @@ export function CommandPalette() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-6 pt-[12vh]">
       <div
-        className="fixed inset-0 bg-btn/30 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-scrim"
         onClick={() => setCommandOpen(false)}
       />
       <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface shadow-2xl">
@@ -143,7 +144,7 @@ export function CommandPalette() {
                 >
                   <button
                     onClick={() => {
-                      setActiveView("clientes");
+                      openDetail("clientes", client.id);
                       setCommandOpen(false);
                     }}
                     className="flex flex-1 items-center gap-3 text-left"
@@ -182,7 +183,7 @@ export function CommandPalette() {
                 <button
                   key={lead.id}
                   onClick={() => {
-                    setActiveView("captacion");
+                    openDetail("captacion", lead.id);
                     setCommandOpen(false);
                   }}
                   className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-left transition hover:bg-rail"

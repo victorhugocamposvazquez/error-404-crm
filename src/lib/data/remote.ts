@@ -23,7 +23,7 @@ export async function loadAll(
   const table = (name: string) =>
     client.from(name).select("*").eq("workspace_id", workspaceId);
 
-  const [clients, leads, templates, projects, tasks, messages, members] = await Promise.all([
+  const [clients, leads, templates, projects, tasks, messages, members, divisions, training] = await Promise.all([
     table("clients").order("created_at", { ascending: false }),
     table("leads").order("created_at", { ascending: false }),
     table("crm_templates").order("created_at", { ascending: true }),
@@ -31,9 +31,11 @@ export async function loadAll(
     table("tasks").order("created_at", { ascending: false }),
     table("messages").order("created_at", { ascending: false }).limit(MESSAGE_LIMIT),
     table("workspace_members").order("created_at", { ascending: true }),
+    table("divisions").order("position", { ascending: true }),
+    table("training_docs").order("updated_at", { ascending: false }),
   ]);
 
-  for (const res of [clients, leads, templates, projects, tasks, messages, members]) {
+  for (const res of [clients, leads, templates, projects, tasks, messages, members, divisions, training]) {
     if (res.error) throw new Error(res.error.message);
   }
 
@@ -42,6 +44,8 @@ export async function loadAll(
 
   return {
     data: {
+      divisions: rows("divisions", divisions.data),
+      trainingDocs: rows("trainingDocs", training.data),
       clients: rows("clients", clients.data),
       leads: rows("leads", leads.data),
       templates: rows("templates", templates.data),

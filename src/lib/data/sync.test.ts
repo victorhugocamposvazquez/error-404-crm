@@ -35,6 +35,8 @@ function fakeClient(failOn?: string) {
 }
 
 const empty = (): Collections => ({
+  divisions: [],
+  trainingDocs: [],
   clients: [],
   leads: [],
   templates: [],
@@ -45,6 +47,7 @@ const empty = (): Collections => ({
 
 const client1: Client = {
   id: "c1",
+  divisionId: "",
   companyName: "Acme",
   contactName: "Pepe",
   email: "p@acme.es",
@@ -58,6 +61,7 @@ const client1: Client = {
 };
 const project1: Project = {
   id: "p1",
+  divisionId: "",
   clientId: "c1",
   name: "CRM Acme",
   serviceType: "crm_medida",
@@ -80,6 +84,7 @@ const task1: Task = {
 };
 const lead1: Lead = {
   id: "l1",
+  divisionId: "",
   title: "CRM a medida",
   companyName: "Beta",
   contactName: "Lola",

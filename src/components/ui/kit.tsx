@@ -1,0 +1,700 @@
+"use client";
+
+// Piezas compartidas de la interfaz: cabeceras, listas agrupadas con teclado,
+// menús de propiedades, página de ficha y campos que guardan al salir.
+
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
+
+export const cx = (...parts: (string | false | null | undefined)[]) =>
+  parts.filter(Boolean).join(" ");
+
+/* ── Teclado ─────────────────────────────────────────────────────────────── */
+
+const TEXT_TAGS = ["INPUT", "TEXTAREA", "SELECT"];
+
+/** true si un atajo de una sola tecla NO debe actuar: se está escribiendo o hay una capa abierta. */
+export function keysBlocked(e: KeyboardEvent): boolean {
+  if (e.metaKey || e.ctrlKey || e.altKey) return true;
+  if (document.body.dataset.overlay) return true;
+  const el = e.target as HTMLElement | null;
+  return !!el && (el.isContentEditable || TEXT_TAGS.includes(el.tagName));
+}
+
+/** Avisa al resto de la app de que hay un menú o diálogo abierto. */
+export function useOverlay(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    document.body.dataset.overlay = String(Number(document.body.dataset.overlay || 0) + 1);
+    return () => {
+      const left = Number(document.body.dataset.overlay || 1) - 1;
+      if (left > 0) document.body.dataset.overlay = String(left);
+      else delete document.body.dataset.overlay;
+    };
+  }, [open]);
+}
+
+/* ── Botones y pequeñas piezas ───────────────────────────────────────────── */
+
+const BTN = {
+  primary: "bg-btn text-btn-ink hover:bg-btn-hover",
+  outline: "border border-line text-ink-2 hover:bg-hover hover:text-ink",
+  ghost: "text-ink-3 hover:bg-hover hover:text-ink",
+  danger: "text-ink-3 hover:bg-danger-soft hover:text-danger",
+};
+
+export function Btn({
+  variant = "ghost",
+  kbd,
+  className,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BTN; kbd?: string }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={cx(
+        "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2.5 text-[12.5px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        BTN[variant],
+        className
+      )}
+    >
+      {children}
+      {kbd && <Kbd inverse={variant === "primary"}>{kbd}</Kbd>}
+    </button>
+  );
+}
+
+export function Kbd({ children, inverse }: { children: React.ReactNode; inverse?: boolean }) {
+  return (
+    <kbd
+      className={cx(
+        "rounded border px-1 font-sans text-[10.5px] leading-[1.4]",
+        inverse ? "border-btn-ink/25 text-btn-ink/70" : "border-line text-ink-4"
+      )}
+    >
+      {children}
+    </kbd>
+  );
+}
+
+export const iconBtn =
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-ink-3 transition hover:bg-hover hover:text-ink";
+
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: { value: T; label: string; count?: number }[];
+}) {
+  return (
+    <div className="flex items-center gap-0.5">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onChange(o.value)}
+          aria-pressed={o.value === value}
+          className={cx(
+            "flex h-7 items-center gap-1.5 rounded-md px-2 text-[12.5px] transition",
+            o.value === value ? "bg-hover font-medium text-ink" : "text-ink-3 hover:bg-hover hover:text-ink"
+          )}
+        >
+          {o.label}
+          {o.count !== undefined && <span className="tabular-nums text-ink-4">{o.count}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Cabecera de vista: título, pestañas a la izquierda y acciones a la derecha. */
+export function ViewHeader({
+  title,
+  scope,
+  left,
+  children,
+}: {
+  title: string;
+  /** división en la que se está, si la hay */
+  scope?: string;
+  left?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <header className="flex h-11 shrink-0 items-center gap-3 border-b border-line px-5">
+      {scope && (
+        <>
+          <span className="text-[13.5px] text-ink-3">{scope}</span>
+          <ChevronRight className="-mx-1.5 h-3 w-3 text-ink-4" />
+        </>
+      )}
+      <h1 className="text-[13.5px] font-medium text-ink">{title}</h1>
+      {left}
+      <div className="ml-auto flex items-center gap-1.5">{children}</div>
+    </header>
+  );
+}
+
+/** Filtro de texto de una lista. La tecla «/» lo enfoca. */
+export function FilterInput({
+  value,
+  onChange,
+  placeholder,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "/" && !keysBlocked(e)) {
+        e.preventDefault();
+        ref.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  return (
+    <label className="flex h-7 w-[200px] items-center gap-1.5 rounded-md border border-line px-2 text-ink-3 focus-within:border-line-strong">
+      <Search className="h-3.5 w-3.5 shrink-0" />
+      <input
+        ref={ref}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLInputElement).blur()}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        className="w-full bg-transparent text-[12.5px] text-ink placeholder:text-ink-4 focus:outline-none"
+      />
+      <Kbd>/</Kbd>
+    </label>
+  );
+}
+
+export function Empty({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 py-16 text-center text-[13px] text-ink-3">
+      <p className="max-w-[380px]">{children}</p>
+      {action}
+    </div>
+  );
+}
+
+/* ── Estado: anillo, punto y barras de prioridad ─────────────────────────── */
+
+export type Tone = "muted" | "info" | "violet" | "warn" | "ok" | "danger";
+
+const TONE: Record<Tone, string> = {
+  muted: "var(--ink-4)",
+  info: "var(--info)",
+  violet: "var(--violet)",
+  warn: "var(--warn)",
+  ok: "var(--ok)",
+  danger: "var(--danger)",
+};
+
+export interface RingSpec {
+  /** 0–1: cuánto se ha avanzado */
+  fraction?: number;
+  tone: Tone;
+  state?: "done" | "off";
+}
+
+/** Anillo que se llena según avanza el estado; completo con ✓ y descartado con ✕. */
+export function StatusRing({ fraction = 0, tone, state }: RingSpec) {
+  const circ = 2 * Math.PI * 1.6;
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className="shrink-0" style={{ color: TONE[tone] }}>
+      {state === "done" ? (
+        <>
+          <circle cx="7" cy="7" r="6" fill="currentColor" />
+          <path d="M4.4 7.2l1.8 1.8 3.4-3.8" fill="none" stroke="var(--canvas)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : state === "off" ? (
+        <>
+          <circle cx="7" cy="7" r="6" fill="currentColor" opacity="0.6" />
+          <path d="M5 5l4 4M9 5l-4 4" stroke="var(--canvas)" strokeWidth="1.4" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray={fraction === 0 ? "1.7 1.6" : undefined} />
+          {fraction > 0 && (
+            <circle cx="7" cy="7" r="1.6" fill="none" stroke="currentColor" strokeWidth="3.2" strokeDasharray={`${fraction * circ} ${circ}`} transform="rotate(-90 7 7)" />
+          )}
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function Dot({ tone }: { tone: Tone }) {
+  return <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: TONE[tone] }} />;
+}
+
+export function PriorityBars({ level }: { level: 1 | 2 | 3 }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden className="shrink-0 text-ink-2">
+      {[0, 1, 2].map((i) => (
+        <rect key={i} x={2 + i * 4} y={10 - i * 3} width="2.4" height={2 + i * 3} rx="0.8" fill="currentColor" opacity={i < level ? 1 : 0.25} />
+      ))}
+    </svg>
+  );
+}
+
+/* ── Menú de propiedad ───────────────────────────────────────────────────── */
+
+export interface Option<T extends string> {
+  value: T;
+  label: string;
+  icon?: React.ReactNode;
+}
+
+export const propBtn =
+  "flex h-7 w-full min-w-0 items-center gap-2 rounded-md px-1.5 text-left text-[13px] text-ink transition hover:bg-hover";
+
+/** Botón que abre una lista de opciones. Flechas, Intro o el número de la opción para elegir. */
+export function Menu<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  children,
+  className = propBtn,
+  align = "left",
+}: {
+  value: T | "";
+  options: Option<T>[];
+  onChange: (v: T) => void;
+  /** nombre accesible del botón, p. ej. «Etapa» */
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+  align?: "left" | "right";
+}) {
+  const [open, setOpen] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const idxRef = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  useOverlay(open);
+
+  const move = (i: number) => {
+    idxRef.current = i;
+    setIdx(i);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    move(Math.max(0, options.findIndex((o) => o.value === value)));
+    const pick = (o: Option<T> | undefined) => {
+      if (!o) return;
+      setOpen(false);
+      if (o.value !== value) onChange(o.value);
+    };
+    const onDown = (e: MouseEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const n = options.length;
+      if (e.key === "Escape") setOpen(false);
+      else if (e.key === "ArrowDown") move((idxRef.current + 1) % n);
+      else if (e.key === "ArrowUp") move((idxRef.current - 1 + n) % n);
+      else if (e.key === "Enter") pick(options[idxRef.current]);
+      else if (/^[1-9]$/.test(e.key)) pick(options[Number(e.key) - 1]);
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
+  return (
+    <div ref={box} className="relative min-w-0" onClick={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        title={label}
+        onClick={() => setOpen((o) => !o)}
+        className={className}
+      >
+        {children}
+      </button>
+      {open && (
+        <div
+          role="listbox"
+          aria-label={label}
+          className={cx(
+            "absolute z-40 mt-1 max-h-[280px] min-w-[200px] overflow-y-auto rounded-md border border-line bg-surface p-1 shadow-xl",
+            align === "right" ? "right-0" : "left-0"
+          )}
+        >
+          {options.map((o, i) => (
+            <button
+              key={o.value}
+              type="button"
+              role="option"
+              aria-selected={o.value === value}
+              onMouseEnter={() => move(i)}
+              onClick={() => {
+                setOpen(false);
+                if (o.value !== value) onChange(o.value);
+              }}
+              className={cx(
+                "flex h-7 w-full items-center gap-2 rounded px-2 text-left text-[12.5px]",
+                i === idx ? "bg-hover text-ink" : "text-ink-2"
+              )}
+            >
+              {o.icon}
+              <span className="flex-1 truncate">{o.label}</span>
+              {o.value === value && <Check className="h-3.5 w-3.5 text-ink-3" />}
+              {i < 9 && <span className="w-3 text-right text-[11px] tabular-nums text-ink-4">{i + 1}</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── Lista agrupada con teclado ──────────────────────────────────────────── */
+
+export interface Group<T> {
+  key: string;
+  label: string;
+  icon?: React.ReactNode;
+  /** dato secundario de la cabecera, p. ej. la suma de importes */
+  meta?: string;
+  items: T[];
+}
+
+/** Lista de filas de una línea, agrupadas. J/K o flechas para moverse, Intro para abrir. */
+export function GroupedList<T extends { id: string }>({
+  groups,
+  row,
+  onOpen,
+  empty,
+}: {
+  groups: Group<T>[];
+  row: (item: T) => React.ReactNode;
+  onOpen: (item: T) => void;
+  empty: React.ReactNode;
+}) {
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [focus, setFocus] = useState<string | null>(null);
+  const visible = groups.filter((g) => g.items.length > 0);
+  const flat = visible.flatMap((g) => (closed.has(g.key) ? [] : g.items));
+  const live = useRef({ flat, focus, onOpen });
+  useEffect(() => {
+    live.current = { flat, focus, onOpen };
+  });
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (keysBlocked(e)) return;
+      const { flat: list, focus: current, onOpen: open } = live.current;
+      if (!list.length) return;
+      const i = list.findIndex((x) => x.id === current);
+      let next: T | undefined;
+      if (e.key === "j" || e.key === "ArrowDown") next = list[Math.min(list.length - 1, i + 1)];
+      else if (e.key === "k" || e.key === "ArrowUp") next = list[Math.max(0, i - 1)];
+      else if (e.key === "Enter" && i >= 0) {
+        e.preventDefault();
+        open(list[i]);
+        return;
+      } else return;
+      e.preventDefault();
+      if (next) {
+        setFocus(next.id);
+        document.getElementById(`row-${next.id}`)?.scrollIntoView({ block: "nearest" });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  if (!visible.length) return <>{empty}</>;
+
+  return (
+    <div className="min-h-0 flex-1 overflow-y-auto bg-master">
+      {visible.map((g) => {
+        const isClosed = closed.has(g.key);
+        return (
+          <section key={g.key} aria-label={g.label}>
+            <button
+              type="button"
+              aria-expanded={!isClosed}
+              onClick={() =>
+                setClosed((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(g.key)) next.delete(g.key);
+                  else next.add(g.key);
+                  return next;
+                })
+              }
+              className="sticky top-0 z-10 flex h-8 w-full items-center gap-2 border-b border-line-subtle bg-surface px-5 text-left text-[12.5px] font-medium text-ink"
+            >
+              <ChevronRight className={cx("h-3 w-3 text-ink-4 transition-transform", !isClosed && "rotate-90")} />
+              {g.icon}
+              <span>{g.label}</span>
+              <span className="font-normal tabular-nums text-ink-4">{g.items.length}</span>
+              {g.meta && <span className="ml-auto font-normal tabular-nums text-ink-3">{g.meta}</span>}
+            </button>
+            {!isClosed &&
+              g.items.map((item) => (
+                <div
+                  key={item.id}
+                  id={`row-${item.id}`}
+                  role="link"
+                  tabIndex={-1}
+                  data-on={focus === item.id}
+                  onClick={() => onOpen(item)}
+                  onMouseEnter={() => setFocus(item.id)}
+                  className="flex h-9 cursor-default items-center gap-3 border-b border-line-subtle px-5 text-[13px] data-[on=true]:bg-hover"
+                >
+                  {row(item)}
+                </div>
+              ))}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ── Página de ficha ─────────────────────────────────────────────────────── */
+
+/** Ficha a página completa: contenido a la izquierda y propiedades a la derecha. Esc vuelve. */
+export function DetailPage({
+  crumbs,
+  onBack,
+  actions,
+  aside,
+  children,
+}: {
+  crumbs: string[];
+  onBack: () => void;
+  actions?: React.ReactNode;
+  aside: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const back = useRef(onBack);
+  useEffect(() => {
+    back.current = onBack;
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.body.dataset.overlay) return;
+      const el = e.target as HTMLElement;
+      if (TEXT_TAGS.includes(el.tagName)) el.blur();
+      else back.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="flex h-full min-w-0 flex-col bg-canvas">
+      <header className="flex h-11 shrink-0 items-center gap-1.5 border-b border-line px-3">
+        <button type="button" onClick={onBack} title="Volver (Esc)" aria-label="Volver" className={iconBtn}>
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <nav aria-label="Ruta" className="flex min-w-0 items-center gap-1.5 text-[13px]">
+          {crumbs.map((c, i) => (
+            <React.Fragment key={i}>
+              {i > 0 && <ChevronRight className="h-3 w-3 shrink-0 text-ink-4" />}
+              {i === crumbs.length - 1 ? (
+                <span className="truncate font-medium text-ink">{c}</span>
+              ) : (
+                <button type="button" onClick={onBack} className="shrink-0 text-ink-3 hover:text-ink">
+                  {c}
+                </button>
+              )}
+            </React.Fragment>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-1.5">{actions}</div>
+      </header>
+      <div className="flex min-h-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-y-auto">
+          <div className="mx-auto w-full max-w-[780px] px-10 pb-16 pt-8">{children}</div>
+        </div>
+        <aside aria-label="Propiedades" className="w-[292px] shrink-0 space-y-0.5 overflow-y-auto border-l border-line px-3 py-4">
+          {aside}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+export function Prop({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-8 items-center gap-1">
+      <span className="w-[96px] shrink-0 pl-1.5 text-[12.5px] text-ink-3">{label}</span>
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}
+
+export function PropDivider() {
+  return <div className="!my-3 border-t border-line-subtle" />;
+}
+
+export function Section({
+  title,
+  meta,
+  action,
+  children,
+}: {
+  title: string;
+  meta?: React.ReactNode;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="mt-9">
+      <div className="mb-2 flex h-8 items-center gap-2 border-b border-line-subtle">
+        <h2 className="text-[13px] font-medium text-ink">{title}</h2>
+        {meta !== undefined && <span className="text-[12.5px] tabular-nums text-ink-4">{meta}</span>}
+        <div className="ml-auto flex items-center gap-1">{action}</div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/* ── Campos que guardan al salir ─────────────────────────────────────────── */
+
+const quiet =
+  "w-full rounded-md border border-transparent bg-transparent px-1.5 text-ink placeholder:text-ink-4 transition hover:bg-hover focus:border-line focus:bg-surface focus:outline-none";
+
+/** Campo de una línea. Guarda al salir o con Intro; Esc deshace. Las fechas guardan al elegir. */
+export function Field({
+  value,
+  onCommit,
+  label,
+  type = "text",
+  placeholder,
+  className,
+}: {
+  value: string;
+  onCommit: (v: string) => void;
+  /** nombre accesible */
+  label: string;
+  type?: "text" | "number" | "date" | "email" | "tel";
+  placeholder?: string;
+  className?: string;
+}) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return (
+    <input
+      aria-label={label}
+      type={type}
+      value={v}
+      placeholder={placeholder}
+      onChange={(e) => {
+        setV(e.target.value);
+        if (type === "date") onCommit(e.target.value);
+      }}
+      onBlur={() => v !== value && onCommit(v)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+        if (e.key === "Escape") setV(value);
+      }}
+      className={cx(quiet, "h-7 text-[13px]", className)}
+    />
+  );
+}
+
+/** Texto largo que crece con el contenido y guarda al salir. */
+export function Area({
+  value,
+  onCommit,
+  label,
+  placeholder,
+  className,
+}: {
+  value: string;
+  onCommit: (v: string) => void;
+  label: string;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [v, setV] = useState(value);
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => setV(value), [value]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [v]);
+  return (
+    <textarea
+      ref={ref}
+      aria-label={label}
+      rows={2}
+      value={v}
+      placeholder={placeholder}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => v !== value && onCommit(v)}
+      className={cx(quiet, "resize-none py-1.5 text-[13.5px] leading-relaxed text-ink-2", className)}
+    />
+  );
+}
+
+/* ── Diálogo ─────────────────────────────────────────────────────────────── */
+
+export function Dialog({
+  open,
+  onClose,
+  label,
+  width = 620,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  label: string;
+  width?: number;
+  children: React.ReactNode;
+}) {
+  useOverlay(open);
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      // Un menú abierto dentro del diálogo se cierra antes que el diálogo.
+      if (e.key === "Escape" && Number(document.body.dataset.overlay || 0) <= 1) close.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-4 pt-[14vh]"
+      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div role="dialog" aria-modal="true" aria-label={label} className="w-full rounded-lg border border-line bg-surface shadow-2xl" style={{ maxWidth: width }}>
+        {children}
+      </div>
+    </div>
+  );
+}

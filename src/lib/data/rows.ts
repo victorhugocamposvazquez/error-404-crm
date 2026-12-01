@@ -6,14 +6,18 @@ import type {
   ChatMessage,
   Client,
   CrmTemplate,
+  Division,
   Lead,
   MemberRole,
   Project,
   Task,
   TeamMember,
+  TrainingDoc,
 } from "../../types/crm";
 
 export interface Collections {
+  divisions: Division[];
+  trainingDocs: TrainingDoc[];
   clients: Client[];
   leads: Lead[];
   templates: CrmTemplate[];
@@ -27,6 +31,8 @@ export type Item<K extends CollectionKey> = Collections[K][number];
 export type Row = Record<string, unknown>;
 
 export const TABLE: Record<CollectionKey, string> = {
+  divisions: "divisions",
+  trainingDocs: "training_docs",
   clients: "clients",
   leads: "leads",
   templates: "crm_templates",
@@ -37,12 +43,14 @@ export const TABLE: Record<CollectionKey, string> = {
 
 /** Orden de escritura que respeta las claves foráneas (los borrados van al revés). */
 export const WRITE_ORDER: CollectionKey[] = [
+  "divisions",
   "clients",
   "leads",
   "templates",
   "projects",
   "tasks",
   "messages",
+  "trainingDocs",
 ];
 
 const str = (v: unknown): string => (v == null ? "" : String(v));
@@ -64,11 +72,35 @@ export function toRow<K extends CollectionKey>(
   workspaceId: string
 ): Row {
   switch (key) {
+    case "divisions": {
+      const d = item as Division;
+      return {
+        id: d.id,
+        workspace_id: workspaceId,
+        name: d.name,
+        description: str(d.description),
+        tone: d.tone,
+        position: num(d.position),
+      };
+    }
+    case "trainingDocs": {
+      const t = item as TrainingDoc;
+      return {
+        id: t.id,
+        workspace_id: workspaceId,
+        division_id: t.divisionId,
+        title: str(t.title),
+        kind: t.kind,
+        body: str(t.body),
+        updated_at: instant(t.updatedAt),
+      };
+    }
     case "clients": {
       const c = item as Client;
       return {
         id: c.id,
         workspace_id: workspaceId,
+        division_id: orNull(c.divisionId),
         company_name: c.companyName,
         contact_name: c.contactName,
         email: c.email,
@@ -86,6 +118,7 @@ export function toRow<K extends CollectionKey>(
       return {
         id: l.id,
         workspace_id: workspaceId,
+        division_id: orNull(l.divisionId),
         title: l.title,
         company_name: l.companyName,
         contact_name: l.contactName,
@@ -122,6 +155,7 @@ export function toRow<K extends CollectionKey>(
       return {
         id: p.id,
         workspace_id: workspaceId,
+        division_id: orNull(p.divisionId),
         client_id: p.clientId,
         template_id: orNull(p.templateId),
         name: p.name,
@@ -168,11 +202,29 @@ export function toRow<K extends CollectionKey>(
 }
 
 export function fromRow<K extends CollectionKey>(key: K, r: Row): Item<K> {
-  const build = (): Client | Lead | CrmTemplate | Project | Task | ChatMessage => {
+  const build = (): Division | TrainingDoc | Client | Lead | CrmTemplate | Project | Task | ChatMessage => {
     switch (key) {
+      case "divisions":
+        return {
+          id: str(r.id),
+          name: str(r.name),
+          description: str(r.description),
+          tone: (r.tone as Division["tone"]) ?? "muted",
+          position: num(r.position),
+        };
+      case "trainingDocs":
+        return {
+          id: str(r.id),
+          divisionId: str(r.division_id),
+          title: str(r.title),
+          kind: r.kind as TrainingDoc["kind"],
+          body: str(r.body),
+          updatedAt: instant(r.updated_at),
+        };
       case "clients":
         return {
           id: str(r.id),
+          divisionId: str(r.division_id),
           companyName: str(r.company_name),
           contactName: str(r.contact_name),
           email: str(r.email),
@@ -187,6 +239,7 @@ export function fromRow<K extends CollectionKey>(key: K, r: Row): Item<K> {
       case "leads":
         return {
           id: str(r.id),
+          divisionId: str(r.division_id),
           title: str(r.title),
           companyName: str(r.company_name),
           contactName: str(r.contact_name),
@@ -217,6 +270,7 @@ export function fromRow<K extends CollectionKey>(key: K, r: Row): Item<K> {
       case "projects":
         return {
           id: str(r.id),
+          divisionId: str(r.division_id),
           clientId: str(r.client_id),
           templateId: r.template_id ? str(r.template_id) : undefined,
           name: str(r.name),

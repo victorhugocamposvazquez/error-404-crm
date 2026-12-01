@@ -8,14 +8,8 @@ Este documento define las reglas compartidas de arquitectura, diseño y flujo de
   - Esquema y políticas RLS: `supabase/migrations/` (fuente de verdad). Pruebas de permisos: `supabase/tests/`.
   - Clientes Supabase: `src/lib/supabase/client.ts` y `src/lib/supabase/server.ts`.
   - Estado de la app: `src/context/CrmContext.tsx`. Sin `.env.local` trabaja en local con datos de ejemplo; con Supabase, `src/components/auth/AuthGate.tsx` gestiona el acceso y `src/lib/data/` carga, guarda y escucha cambios.
-- **Vistas principales**:
-  - `src/components/views/InicioView.tsx`
-  - `src/components/views/CaptacionView.tsx`
-  - `src/components/views/ClientesView.tsx`
-  - `src/components/views/ProyectosView.tsx`
-  - `src/components/views/MensajesView.tsx`
-  - `src/components/views/CatalogoView.tsx`
-- **Primitivas UI**: `src/components/ui/CalmPrimitives.tsx`.
+- **Vistas** (`src/components/views/`): generales `InicioView` (Mi trabajo) y `MensajesView` (Bandeja); por división `CaptacionView` (Oportunidades), `ClientesView`, `ProyectosView` y `FormacionView`; del espacio `CatalogoView` y `EquipoView`.
+- **Piezas de interfaz** (`src/components/ui/`): `kit.tsx` (listas agrupadas, menús, ficha, campos, diálogo), `status.tsx` (iconos y opciones de cada estado) y `Thread.tsx` (conversación). Alta rápida: `src/components/CreateDialog.tsx`.
 
 ## 2. Sistema de Diseño (OBLIGATORIO — No romper)
 Interfaz **oscura por defecto, densa y casi monocroma**, en la línea de Linear y con identidad propia; el tema claro está a un clic. Lo pidió Hugo el 1 dic 2026 y sustituye al estilo editorial claro anterior.
@@ -29,12 +23,14 @@ Interfaz **oscura por defecto, densa y casi monocroma**, en la línea de Linear 
 - **El color es para los estados**: `ok`, `warn`, `info`, `violet` y `danger`, cada uno con su `-soft`. No hay color de acento: lo seleccionado es `bg-hover` + `text-ink`.
 - **Tipografía**: Inter, una sola familia. Base `13.5px`; listas y navegación `13px`; metadatos `12–12.5px`; título de vista `16px`; título de ficha `20px`. `tabular-nums` en importes y contadores.
 - **Densidad**: filas de navegación de `30px`, controles de `32px` (`h-8`), radio `rounded-md`. Cabeceras bajas y divisores de `1px`. Sin sombras, salvo en lo que flota (modales, avisos, `⌘K`).
-- **Teclado**: `⌘K` abre el buscador; `G` y después una letra cambia de vista (I Inicio, C Captación, L Clientes, P Proyectos, M Mensajes, T Catálogo, E Equipo).
-- **Anti-patrones prohibidos**:
-  - ❌ NO envolver listas o KPIs en cajas flotantes redondeadas con sombra.
-  - ❌ NO usar varias *pills* de colores por fila; usar puntos de estado (`StageDot`, `ProjectStatusDot`, `PriorityDot`) + texto.
-  - ❌ NO abrir modales o cajones cuando la vista ya tiene panel **Maestro-Detalle**.
-- **Patrones clave**: Maestro-Detalle en Captación, Clientes, Proyectos y Mensajes; edición en línea; chat acoplado y plegable (*Interno* / *Con cliente*) en Proyectos.
+- **Teclado**: `C` crear, `⌘K` buscar, `/` filtrar, `J`/`K` o flechas para moverse, `Intro` abrir, `Esc` volver y `?` ver los atajos. `G` y después una letra cambia de vista: I Mi trabajo, M Bandeja, C Oportunidades, L Clientes, P Proyectos, F Formación, T Catálogo, E Equipo.
+- **Flujos** (los de Linear; lo pidió Hugo el 1 dic 2026):
+  - **Lista → ficha.** Cada vista es una lista de filas de una línea, agrupadas por estado (`GroupedList`). Abrir un registro lleva a su ficha a página completa (`DetailPage`): contenido a la izquierda y propiedades a la derecha.
+  - **Todo tiene enlace.** La ruta va en el hash (`#/d/<división>/<vista>/<id>`). Se navega con `openDetail`, `closeDetail` y `setActiveView`; el «atrás» es el del navegador.
+  - **Crear rápido, completar después.** `C` abre `CreateDialog` con lo mínimo; el resto se rellena en la ficha.
+  - **Editar en el sitio.** Las propiedades se cambian con `Menu` (flechas, Intro o el número de la opción) y los textos con `Field` y `Area`, que guardan al salir. No hay botón «Guardar».
+  - **Teclado primero.** Toda acción nueva debe poder hacerse sin ratón.
+- **Anti-patrones prohibidos**: paneles partidos o modales para ver o editar un registro; filas de varias líneas en las listas; cajas flotantes con sombra para listas o cifras; varias *pills* de color por fila.
 - `src/app/design-lab` es un laboratorio anterior y no sigue este sistema.
 
 ## 3. Protocolo de Trabajo en Paralelo (Git)
@@ -73,3 +69,10 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Fechas: guardar ISO (`isoDay()` para días, `new Date().toISOString()` para instantes) y formatear al pintar con `@/lib/format`.
 - Personas: nunca ids fijos ni posiciones del equipo (`team[1]`); usar `currentUser.id` o el miembro elegido.
 - Pruebas: `pnpm test` (motor de guardado), `supabase/tests/local-pg.sh` (permisos) y `tests/e2e/remote.py` (acceso y guardado de punta a punta).
+
+## 8. Divisiones
+- Una **división** es una línea de negocio (Inmobiliaria, Reformas, A medida). Cada oportunidad, cliente y proyecto lleva `divisionId`, y el lateral muestra cada división con sus Oportunidades, Clientes, Proyectos y Formación.
+- `useScope()` (`src/components/views/scope.ts`) da la división en la que se está y filtra las listas. Mi trabajo y Bandeja muestran todas las divisiones.
+- Lo que se crea desde una división nace en ella. Al ganar una oportunidad, el cliente y el proyecto heredan su división.
+- **Formación** (`training_docs`): documentos por división y tipo (guion, objeciones, producto, proceso). La ficha de una oportunidad enlaza la formación de su división.
+- Un espacio nuevo arranca con las tres divisiones por defecto (`DEFAULT_DIVISIONS` en `CrmContext`).

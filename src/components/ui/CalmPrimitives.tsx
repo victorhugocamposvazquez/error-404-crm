@@ -156,7 +156,7 @@ export function Modal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-5">
       <div
-        className="fixed inset-0 bg-btn/30 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-scrim"
         onClick={onClose}
       />
       <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface shadow-xl">

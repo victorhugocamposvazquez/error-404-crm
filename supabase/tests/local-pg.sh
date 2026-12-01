@@ -22,6 +22,6 @@ create function auth.uid() returns uuid language sql stable as
 grant usage on schema auth, public to anon, authenticated;
 create publication supabase_realtime;
 SQL
-$PSQL -d crm -f "$(dirname "$0")/../migrations/20261201140000_init.sql"
+for f in "$(dirname "$0")"/../migrations/*.sql; do $PSQL -d crm -f "$f"; done
 $PSQL -d crm -f "$(dirname "$0")/rls.sql" 2>&1 | grep -E "ok |FALLO|ERROR|TODAS"
 

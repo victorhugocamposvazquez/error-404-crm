@@ -5,7 +5,9 @@ import {
   Lead,
   Project,
   Task,
+  Division,
   TeamMember,
+  TrainingDoc,
 } from "@/types/crm";
 
 export const TEAM_MEMBERS: TeamMember[] = [
@@ -47,7 +49,7 @@ export const TEAM_MEMBERS: TeamMember[] = [
   },
 ];
 
-export const INITIAL_CLIENTS: Client[] = [
+const RAW_INITIAL_CLIENTS: Omit<Client, "divisionId">[] = [
   {
     id: "cli-1",
     companyName: "Clínica Dental Aura",
@@ -106,7 +108,7 @@ export const INITIAL_CLIENTS: Client[] = [
   },
 ];
 
-export const INITIAL_LEADS: Lead[] = [
+const RAW_INITIAL_LEADS: Omit<Lead, "divisionId">[] = [
   {
     id: "lead-1",
     title: "CRM a medida para equipo de 14 comerciales",
@@ -213,7 +215,7 @@ export const INITIAL_LEADS: Lead[] = [
   },
 ];
 
-export const INITIAL_PROJECTS: Project[] = [
+const RAW_INITIAL_PROJECTS: Omit<Project, "divisionId">[] = [
   {
     id: "proj-1",
     clientId: "cli-1",
@@ -519,5 +521,69 @@ export const INITIAL_TEMPLATES: CrmTemplate[] = [
       "Desarrollo frontend y conexión al CRM",
       "Revisión final y lanzamiento",
     ],
+  },
+];
+
+// ── Divisiones ────────────────────────────────────────────────────────────────
+export const INITIAL_DIVISIONS: Division[] = [
+  { id: "div-inmo", name: "Inmobiliaria", description: "CRM para agencias inmobiliarias: captación, cartera y visitas.", tone: "info", position: 0 },
+  { id: "div-reformas", name: "Reformas", description: "CRM para empresas de reformas: presupuestos, obra y seguimiento.", tone: "warn", position: 1 },
+  { id: "div-medida", name: "A medida", description: "CRMs a medida y otros proyectos digitales.", tone: "violet", position: 2 },
+];
+
+/** Reparte los datos de ejemplo entre divisiones según de qué hablan. */
+function divisionFor(text: string): string {
+  const t = text.toLowerCase();
+  if (/inmobili|hábitat|habitat|propiedad|agentes/.test(t)) return "div-inmo";
+  if (/reforma|carpinter|arquitect|obra|acabados/.test(t)) return "div-reformas";
+  return "div-medida";
+}
+
+export const INITIAL_CLIENTS: Client[] = RAW_INITIAL_CLIENTS.map((c) => ({
+  ...c,
+  divisionId: divisionFor(`${c.companyName} ${c.sector}`),
+}));
+export const INITIAL_LEADS: Lead[] = RAW_INITIAL_LEADS.map((l) => ({
+  ...l,
+  divisionId: divisionFor(`${l.companyName} ${l.title}`),
+}));
+export const INITIAL_PROJECTS: Project[] = RAW_INITIAL_PROJECTS.map((p) => ({
+  ...p,
+  divisionId:
+    INITIAL_CLIENTS.find((c) => c.id === p.clientId)?.divisionId ?? divisionFor(p.name),
+}));
+
+export const INITIAL_TRAINING: TrainingDoc[] = [
+  {
+    id: "doc-inmo-guion",
+    divisionId: "div-inmo",
+    kind: "guion",
+    title: "Primera llamada a una agencia",
+    updatedAt: "2026-11-24T10:00:00.000Z",
+    body: "Objetivo: conseguir una demo de 20 minutos con quien decide.\n\n1. Preséntate y pregunta cuántos agentes tienen y con qué trabajan hoy.\n2. Pregunta qué se les escapa: captaciones que no se siguen, visitas sin registrar, propietarios sin noticias.\n3. Cuenta en una frase lo que hacemos: captación, cartera y visitas en un mismo sitio.\n4. Propón dos huecos concretos para la demo.\n\nNo hables de precio en esta llamada.",
+  },
+  {
+    id: "doc-inmo-objeciones",
+    divisionId: "div-inmo",
+    kind: "objeciones",
+    title: "Objeciones habituales",
+    updatedAt: "2026-11-26T09:30:00.000Z",
+    body: "«Ya tenemos un CRM.»\nPregunta qué es lo que menos les gusta y cuántos agentes lo usan de verdad cada día.\n\n«Es caro.»\nCompáralo con una sola captación perdida al mes.\n\n«Ahora no es buen momento.»\nOfrece dejar la demo cerrada para dentro de dos semanas.",
+  },
+  {
+    id: "doc-reformas-guion",
+    divisionId: "div-reformas",
+    kind: "guion",
+    title: "Primera llamada a una empresa de reformas",
+    updatedAt: "2026-11-25T16:00:00.000Z",
+    body: "Objetivo: entender cómo presupuestan y cómo siguen las obras.\n\n1. Pregunta cuántos presupuestos envían al mes y cuántos se cierran.\n2. Pregunta quién avisa al cliente del avance de la obra y cómo.\n3. Cuenta lo que hacemos: presupuestos, fases de obra y avisos al cliente desde un mismo sitio.\n4. Cierra una visita o una demo.",
+  },
+  {
+    id: "doc-reformas-producto",
+    divisionId: "div-reformas",
+    kind: "producto",
+    title: "Qué incluye el CRM de reformas",
+    updatedAt: "2026-11-20T12:00:00.000Z",
+    body: "Presupuestos por partidas, fases de obra con fotos, calendario de gremios y un enlace para que el cliente vea el avance.",
   },
 ];

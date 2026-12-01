@@ -29,6 +29,9 @@ insert into projects (id, workspace_id, client_id, name, service_type, owner_id)
 insert into tasks (workspace_id, project_id, title, assignee_id) values (:'ws', '22222222-2222-2222-2222-222222222222', 'Kick-off', :'ma');
 insert into messages (workspace_id, entity_type, entity_id, channel, sender_id, sender_name, content) values (:'ws', 'project', '22222222-2222-2222-2222-222222222222', 'interno', :'ma', 'Ana', 'Hola');
 insert into workspace_invites (workspace_id, email, role) values (:'ws', 'B@x.es', 'comercial');
+insert into divisions (id, workspace_id, name) values ('33333333-3333-3333-3333-333333333333', :'ws', 'Inmobiliaria');
+insert into training_docs (workspace_id, division_id, title) values (:'ws', '33333333-3333-3333-3333-333333333333', 'Guion');
+update leads set division_id = '33333333-3333-3333-3333-333333333333';
 update clients set notes = 'x' where id = '11111111-1111-1111-1111-111111111111';
 select t.expect('updated_at se actualiza', (select count(*) from clients where updated_at >= created_at and notes = 'x'), 1);
 
@@ -36,6 +39,7 @@ select t.expect('updated_at se actualiza', (select count(*) from clients where u
 set request.jwt.claim.sub = :'C';
 select t.expect('C no ve workspaces', (select count(*) from workspaces), 0);
 select t.expect('C no ve leads', (select count(*) from leads), 0);
+select t.expect('C no ve divisiones ni formación', (select count(*) from divisions) + (select count(*) from training_docs), 0);
 select t.expect('C no ve mensajes', (select count(*) from messages), 0);
 select t.expect('C no ve miembros', (select count(*) from workspace_members), 0);
 select t.must_fail('C no puede insertar lead ajeno', format($q$insert into leads (workspace_id, title, company_name, contact_name, email, service_type) values (%L, 't','c','n','e','crm_medida')$q$, :'ws'));
@@ -47,6 +51,7 @@ set request.jwt.claim.sub = :'B';
 select t.expect('B aún no ve nada', (select count(*) from leads), 0);
 select t.expect('B acepta invitación', (select public.accept_invites())::bigint, 1);
 select t.expect('B ya ve leads', (select count(*) from leads), 1);
+select t.expect('B ve la división y su formación', (select count(*) from divisions) + (select count(*) from training_docs), 2);
 select t.expect('B ve 2 miembros', (select count(*) from workspace_members), 2);
 select id as mb from workspace_members where user_id = :'B' \gset
 insert into messages (workspace_id, entity_type, entity_id, channel, sender_id, sender_name, content) values (:'ws', 'project', '22222222-2222-2222-2222-222222222222', 'interno', :'mb', 'Berto', 'Buenas');

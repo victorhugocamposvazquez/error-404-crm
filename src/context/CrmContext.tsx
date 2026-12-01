@@ -16,15 +16,21 @@ import {
   ChatMessage,
   Client,
   CrmTemplate,
+  Division,
+  DivisionTone,
   Lead,
   LeadStage,
   Project,
   Task,
   TaskStatus,
   TeamMember,
+  TrainingDoc,
+  TrainingKind,
 } from "@/types/crm";
 import {
   INITIAL_CLIENTS,
+  INITIAL_DIVISIONS,
+  INITIAL_TRAINING,
   INITIAL_LEADS,
   INITIAL_MESSAGES,
   INITIAL_PROJECTS,
@@ -39,9 +45,11 @@ import { CollectionKey, Collections, Item } from "@/lib/data/rows";
 import { SyncClient, createSync } from "@/lib/data/sync";
 import { loadAll, subscribeLive } from "@/lib/data/remote";
 
-const STORAGE_KEY = "error404_crm_state_v1";
+const STORAGE_KEY = "error404_crm_state_v2";
 
 interface PersistedState {
+  divisions: Division[];
+  trainingDocs: TrainingDoc[];
   leads: Lead[];
   clients: Client[];
   projects: Project[];
@@ -52,7 +60,19 @@ interface PersistedState {
 
 interface CrmContextValue {
   activeView: ActiveView;
-  setActiveView: (view: ActiveView) => void;
+  /** Cambia de vista. Con divisionId, dentro del entorno de esa división. */
+  setActiveView: (view: ActiveView, divisionId?: string | null) => void;
+  /** División en la que se está trabajando, o null en las vistas generales */
+  divisionId: string | null;
+  /** id del registro abierto a página completa, o null si se ve la lista */
+  detailId: string | null;
+  /** Abre un registro. Sin división explícita, usa la del propio registro. */
+  openDetail: (view: ActiveView, id: string, divisionId?: string | null) => void;
+  closeDetail: () => void;
+  /** diálogo de alta rápida */
+  createState: CreateState | null;
+  openCreate: (kind?: CreateKind, preset?: { clientId?: string }) => void;
+  closeCreate: () => void;
   focusMode: boolean;
   setFocusMode: (value: boolean) => void;
   commandOpen: boolean;
@@ -93,6 +113,8 @@ interface CrmContextValue {
   /** Vuelve a cargar todo del servidor (no hace nada en modo local). */
   reloadData: () => Promise<void>;
 
+  divisions: Division[];
+  trainingDocs: TrainingDoc[];
   leads: Lead[];
   clients: Client[];
   projects: Project[];
@@ -124,6 +146,13 @@ interface CrmContextValue {
   toggleTaskDone: (id: string) => void;
   updateTaskStatus: (id: string, status: TaskStatus) => void;
   deleteTask: (id: string) => void;
+  updateTask: (id: string, patch: Partial<Task>) => void;
+
+  addDivision: (name: string, tone?: DivisionTone) => Division;
+  updateDivision: (id: string, patch: Partial<Division>) => void;
+  addTrainingDoc: (divisionId: string, kind?: TrainingKind) => TrainingDoc;
+  updateTrainingDoc: (id: string, patch: Partial<TrainingDoc>) => void;
+  deleteTrainingDoc: (id: string) => void;
 
   sendMessage: (params: {
     entityType: ChatEntityType;
@@ -156,6 +185,35 @@ function upsertById<T extends { id: string }>(list: T[], item: T, append: boolea
   return next;
 }
 
+export type CreateKind = "lead" | "client" | "project";
+export interface CreateState {
+  kind: CreateKind;
+  clientId?: string;
+}
+
+interface Route {
+  view: ActiveView;
+  id: string | null;
+  division: string | null;
+}
+
+const VIEWS: ActiveView[] = ["inicio", "captacion", "clientes", "proyectos", "mensajes", "catalogo", "formacion", "equipo"];
+const HOME: Route = { view: "inicio", id: null, division: null };
+
+/** #/vista[/id] para las vistas generales y #/d/división/vista[/id] dentro de una división. */
+function parseHash(): Route {
+  const parts = window.location.hash.split("/").slice(1).map(decodeURIComponent);
+  const division = parts[0] === "d" ? parts[1] || null : null;
+  const [view, id] = division ? parts.slice(2) : parts;
+  return VIEWS.includes(view as ActiveView) ? { view: view as ActiveView, id: id || null, division } : HOME;
+}
+
+const DEFAULT_DIVISIONS: Pick<Division, "name" | "description" | "tone">[] = [
+  { name: "Inmobiliaria", description: "CRM para agencias inmobiliarias.", tone: "info" },
+  { name: "Reformas", description: "CRM para empresas de reformas.", tone: "warn" },
+  { name: "A medida", description: "CRMs a medida y otros proyectos digitales.", tone: "violet" },
+];
+
 export function CrmProvider({
   children,
   remote = null,
@@ -164,7 +222,40 @@ export function CrmProvider({
   /** Sesión de Supabase. Sin ella la app trabaja en local con datos de ejemplo. */
   remote?: RemoteSession | null;
 }) {
-  const [activeView, setActiveView] = useState<ActiveView>("inicio");
+  // Ruta en el hash: cada vista y cada ficha tienen enlace, y «atrás» es el del navegador.
+  const [route, setRoute] = useState<Route>(HOME);
+  useEffect(() => {
+    const sync = () => setRoute(parseHash());
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const navigate = useCallback((view: ActiveView, id: string | null = null, division: string | null = null) => {
+    const scope = division ? `/d/${encodeURIComponent(division)}` : "";
+    const hash = `#${scope}/${view}${id ? `/${encodeURIComponent(id)}` : ""}`;
+    if (window.location.hash === hash) setRoute({ view, id, division });
+    else window.location.hash = hash;
+  }, []);
+  const activeView = route.view;
+  const detailId = route.id;
+  const divisionId = route.division;
+  const setActiveView = useCallback(
+    (view: ActiveView, division: string | null = null) => navigate(view, null, division),
+    [navigate]
+  );
+  const closeDetail = useCallback(
+    () => navigate(route.view, null, route.division),
+    [navigate, route.view, route.division]
+  );
+  const [createState, setCreateState] = useState<CreateState | null>(null);
+  const openCreate = useCallback(
+    (kind?: CreateKind, preset?: { clientId?: string }) => {
+      const byView: Partial<Record<ActiveView, CreateKind>> = { clientes: "client", proyectos: "project" };
+      setCreateState({ kind: kind ?? byView[route.view] ?? "lead", ...preset });
+    },
+    [route.view]
+  );
+  const closeCreate = useCallback(() => setCreateState(null), []);
   const [focusMode, setFocusMode] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
@@ -176,6 +267,8 @@ export function CrmProvider({
     remote ? null : { entityType: "project", entityId: "proj-1", channel: "interno" }
   );
 
+  const [divisions, setDivisions] = useState<Division[]>(remote ? [] : INITIAL_DIVISIONS);
+  const [trainingDocs, setTrainingDocs] = useState<TrainingDoc[]>(remote ? [] : INITIAL_TRAINING);
   const [leads, setLeads] = useState<Lead[]>(remote ? [] : INITIAL_LEADS);
   const [clients, setClients] = useState<Client[]>(remote ? [] : INITIAL_CLIENTS);
   const [projects, setProjects] = useState<Project[]>(remote ? [] : INITIAL_PROJECTS);
@@ -212,6 +305,8 @@ export function CrmProvider({
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PersistedState>;
+        if (parsed.divisions) setDivisions(parsed.divisions);
+        if (parsed.trainingDocs) setTrainingDocs(parsed.trainingDocs);
         if (parsed.leads) setLeads(parsed.leads);
         if (parsed.clients) setClients(parsed.clients);
         if (parsed.projects) setProjects(parsed.projects);
@@ -229,6 +324,8 @@ export function CrmProvider({
     if (!hydrated || remote) return;
     try {
       const payload: PersistedState = {
+        divisions,
+        trainingDocs,
         leads,
         clients,
         projects,
@@ -240,7 +337,7 @@ export function CrmProvider({
     } catch {
       // ignore storage errors
     }
-  }, [hydrated, remote, leads, clients, projects, tasks, messages, templates]);
+  }, [hydrated, remote, divisions, trainingDocs, leads, clients, projects, tasks, messages, templates]);
 
   // ── Modo Supabase ────────────────────────────────────────────────────────
   // El estado local sigue siendo la fuente para pintar; `sync` guarda en el
@@ -249,13 +346,15 @@ export function CrmProvider({
     () => (remote ? createSync(remote.client as unknown as SyncClient, remote.workspaceId) : null),
     [remote]
   );
-  const latest = useRef<Collections>({ clients, leads, templates, projects, tasks, messages });
+  const latest = useRef<Collections>({ divisions, trainingDocs, clients, leads, templates, projects, tasks, messages });
   const writeQueue = useRef<Promise<void>>(Promise.resolve());
 
   const applyLocal = useCallback(
     <K extends CollectionKey>(key: K, fn: (list: Collections[K]) => Collections[K]) => {
       const run = fn as unknown as <T>(list: T) => T;
-      if (key === "clients") setClients(run);
+      if (key === "divisions") setDivisions(run);
+      else if (key === "trainingDocs") setTrainingDocs(run);
+      else if (key === "clients") setClients(run);
       else if (key === "leads") setLeads(run);
       else if (key === "templates") setTemplates(run);
       else if (key === "projects") setProjects(run);
@@ -269,7 +368,15 @@ export function CrmProvider({
     if (!remote || !sync) return;
     const { data, team: members } = await loadAll(remote.client, remote.workspaceId);
     sync.seed(data);
+    // Un espacio recién creado arranca con las divisiones de la empresa. No están
+    // en lo sincronizado, así que el siguiente guardado las da de alta.
+    const isAdmin = members.find((m) => m.id === remote.memberId)?.role === "admin";
+    if (data.divisions.length === 0 && isAdmin) {
+      data.divisions = DEFAULT_DIVISIONS.map((d, position) => ({ ...d, id: newId(), position }));
+    }
     latest.current = data;
+    setDivisions(data.divisions);
+    setTrainingDocs(data.trainingDocs);
     setClients(data.clients);
     setLeads(data.leads);
     setTemplates(data.templates);
@@ -280,16 +387,18 @@ export function CrmProvider({
     setDataReady(true);
   }, [remote, sync]);
 
+  const loadedFor = useRef<RemoteSession | null>(null);
   useEffect(() => {
-    if (!remote) return;
+    if (!remote || loadedFor.current === remote) return;
+    loadedFor.current = remote;
     reload().catch(() =>
       setToastMessage("No se pudieron cargar los datos. Recarga la página.")
     );
   }, [remote, reload]);
 
   useEffect(() => {
-    latest.current = { clients, leads, templates, projects, tasks, messages };
-  }, [clients, leads, templates, projects, tasks, messages]);
+    latest.current = { divisions, trainingDocs, clients, leads, templates, projects, tasks, messages };
+  }, [divisions, trainingDocs, clients, leads, templates, projects, tasks, messages]);
 
   useEffect(() => {
     if (!sync || !dataReady) return;
@@ -303,7 +412,7 @@ export function CrmProvider({
           // sin conexión: se reintentará con el siguiente cambio
         }
       });
-  }, [sync, dataReady, reload, clients, leads, templates, projects, tasks, messages]);
+  }, [sync, dataReady, reload, divisions, trainingDocs, clients, leads, templates, projects, tasks, messages]);
 
   useEffect(() => {
     if (!remote || !sync || !dataReady) return;
@@ -348,6 +457,7 @@ export function CrmProvider({
       p: "proyectos",
       m: "mensajes",
       t: "catalogo",
+      f: "formacion",
       e: "equipo",
     };
     let pendingG = 0;
@@ -361,31 +471,54 @@ export function CrmProvider({
       const el = e.target as HTMLElement | null;
       const typing =
         !!el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-      if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (typing || e.metaKey || e.ctrlKey || e.altKey || document.body.dataset.overlay) return;
       const key = e.key.toLowerCase();
+      if (key === "c" && !pendingG) {
+        e.preventDefault();
+        openCreate();
+        return;
+      }
       if (key === "g") {
         pendingG = Date.now();
         return;
       }
       if (pendingG && Date.now() - pendingG < 1200 && GO[key]) {
         e.preventDefault();
-        setActiveView(GO[key]);
+        const view = GO[key];
+        const scoped = ["captacion", "clientes", "proyectos", "formacion"].includes(view);
+        setActiveView(view, scoped ? route.division ?? divisions[0]?.id ?? null : null);
       }
       pendingG = 0;
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [openCreate, setActiveView, route.division, divisions]);
 
   const getMember = useCallback(
     (id: string) => team.find((m) => m.id === id),
     [team]
   );
 
-  const openProjectDetail = useCallback((projectId: string) => {
-    setSelectedProjectId(projectId);
-    setActiveView("proyectos");
-  }, []);
+  // Abrir un registro lleva al entorno de su división.
+  const openDetail = useCallback(
+    (view: ActiveView, id: string, division?: string | null) => {
+      const owner =
+        view === "captacion" ? leads.find((x) => x.id === id)
+        : view === "clientes" ? clients.find((x) => x.id === id)
+        : view === "proyectos" ? projects.find((x) => x.id === id)
+        : view === "formacion" ? trainingDocs.find((x) => x.id === id)
+        : undefined;
+      navigate(view, id, division !== undefined ? division : owner?.divisionId || null);
+    },
+    [navigate, leads, clients, projects, trainingDocs]
+  );
+  const openProjectDetail = useCallback(
+    (projectId: string) => {
+      setSelectedProjectId(projectId);
+      openDetail("proyectos", projectId);
+    },
+    [openDetail]
+  );
 
   const openChat = useCallback(
     (
@@ -476,6 +609,7 @@ export function CrmProvider({
 
       const newClient: Client = {
         id: newClientId,
+        divisionId: lead.divisionId,
         companyName: lead.companyName,
         contactName: lead.contactName,
         email: lead.email,
@@ -490,6 +624,7 @@ export function CrmProvider({
 
       const newProject: Project = {
         id: newProjectId,
+        divisionId: lead.divisionId,
         clientId: newClientId,
         name: lead.title,
         serviceType: lead.serviceType,
@@ -535,6 +670,7 @@ export function CrmProvider({
       const newProjectId = newId();
       const newProject: Project = {
         id: newProjectId,
+        divisionId: client.divisionId,
         clientId,
         templateId,
         name: customName?.trim() || `${tpl.name} · ${client.companyName}`,
@@ -588,6 +724,35 @@ export function CrmProvider({
           : t
       )
     );
+  }, []);
+
+  const updateTask = useCallback((id: string, patch: Partial<Task>) => {
+    setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t)));
+  }, []);
+
+  const addDivision = useCallback(
+    (name: string, tone: DivisionTone = "muted") => {
+      const division: Division = { id: newId(), name: name.trim(), description: "", tone, position: divisions.length };
+      setDivisions((prev) => [...prev, division]);
+      return division;
+    },
+    [divisions.length]
+  );
+  const updateDivision = useCallback((id: string, patch: Partial<Division>) => {
+    setDivisions((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+  }, []);
+  const addTrainingDoc = useCallback((division: string, kind: TrainingKind = "guion") => {
+    const doc: TrainingDoc = { id: newId(), divisionId: division, kind, title: "", body: "", updatedAt: new Date().toISOString() };
+    setTrainingDocs((prev) => [doc, ...prev]);
+    return doc;
+  }, []);
+  const updateTrainingDoc = useCallback((id: string, patch: Partial<TrainingDoc>) => {
+    setTrainingDocs((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, ...patch, updatedAt: new Date().toISOString() } : d))
+    );
+  }, []);
+  const deleteTrainingDoc = useCallback((id: string) => {
+    setTrainingDocs((prev) => prev.filter((d) => d.id !== id));
   }, []);
 
   const updateTaskStatus = useCallback((id: string, status: TaskStatus) => {
@@ -693,6 +858,21 @@ export function CrmProvider({
     () => ({
       activeView,
       setActiveView,
+      divisionId,
+      detailId,
+      openDetail,
+      closeDetail,
+      createState,
+      openCreate,
+      closeCreate,
+      divisions,
+      trainingDocs,
+      updateTask,
+      addDivision,
+      updateDivision,
+      addTrainingDoc,
+      updateTrainingDoc,
+      deleteTrainingDoc,
       focusMode,
       setFocusMode,
       commandOpen,
@@ -742,6 +922,22 @@ export function CrmProvider({
     }),
     [
       activeView,
+      setActiveView,
+      divisionId,
+      detailId,
+      openDetail,
+      closeDetail,
+      createState,
+      openCreate,
+      closeCreate,
+      divisions,
+      trainingDocs,
+      updateTask,
+      addDivision,
+      updateDivision,
+      addTrainingDoc,
+      updateTrainingDoc,
+      deleteTrainingDoc,
       focusMode,
       commandOpen,
       selectedProjectId,

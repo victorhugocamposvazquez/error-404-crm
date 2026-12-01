@@ -8,7 +8,7 @@ from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 
 APP = sys.argv[1]
-TABLES = ["workspaces","workspace_members","workspace_invites","clients","leads","crm_templates","projects","tasks","messages"]
+TABLES = ["workspaces","workspace_members","workspace_invites","divisions","training_docs","clients","leads","crm_templates","projects","tasks","messages"]
 DB = {t: [] for t in TABLES}
 USERS = {}
 LOG = []          # (operación, tabla, nº filas)
@@ -115,11 +115,11 @@ with sync_playwright() as p:
         pg.on("pageerror", lambda e: errs.append(str(e)))
         return c, pg, errs
     ctx, pg, errs = new_ctx()
-    nav = lambda name: (pg.locator("aside nav").get_by_text(name, exact=True).first.click(), pg.wait_for_timeout(300))
+    side = lambda page: page.locator("aside nav")
+    def nav(name, nth=0): side(pg).get_by_text(name, exact=True).nth(nth).click(); pg.wait_for_timeout(300)
 
     pg.goto(APP, wait_until="networkidle")
     expect(pg.get_by_role("heading", name="Entra en tu espacio")).to_be_visible(timeout=20000)
-    pg.screenshot(path="/tmp/crm-e2e.png")
     pg.get_by_role("button", name="Crear cuenta").click()
     pg.get_by_label("Nombre y apellidos").fill("Ana Admin")
     pg.get_by_label("Correo").fill("ana@error404.test")
@@ -129,28 +129,29 @@ with sync_playwright() as p:
     ok("el nombre viene del registro", pg.get_by_label("Tu nombre").input_value() == "Ana Admin")
     pg.get_by_label("Nombre de la empresa").fill("Error 404 Studio")
     pg.locator("form button[type=submit]").click()
-    expect(pg.locator("aside").get_by_text("Ana Admin")).to_be_visible()
-    pg.wait_for_timeout(800)
-    ok("entra al CRM con su espacio", pg.locator("aside").get_by_text("Error 404 Studio").count() == 1)
-    ok("no sube datos de ejemplo al servidor", LOG == [], str(LOG))
-    ok("empieza vacío", all(len(DB[t]) == 0 for t in ["leads", "clients", "projects", "tasks", "messages"]))
-    for v in ["Captación", "Clientes", "Proyectos", "Mensajes", "Catálogo", "Inicio"]: nav(v)
+    expect(pg.locator("aside").first.get_by_text("Ana Admin")).to_be_visible()
+    pg.wait_for_timeout(1200)
+    ok("entra al CRM con su espacio", pg.locator("aside").first.get_by_text("Error 404 Studio").count() == 1)
+    ok("solo se crean las divisiones; no sube datos de ejemplo", LOG == [("insert", "divisions", 3)], str(LOG))
+    ok("empieza vacío", all(len(DB[t]) == 0 for t in ["leads", "clients", "projects", "tasks", "messages", "training_docs"]))
+    for v in ["Oportunidades", "Clientes", "Proyectos", "Formación", "Bandeja", "Catálogo", "Equipo", "Mi trabajo"]: nav(v)
     ok("todas las vistas aguantan sin datos", errs == [], str(errs[:3]))
     pg.screenshot(path="/tmp/crm-e2e.png")
     member = DB["workspace_members"][0]["id"]
+    inmo = next(d["id"] for d in DB["divisions"] if d["name"] == "Inmobiliaria")
 
-    nav("Captación")
-    pg.get_by_role("button", name="Nueva oportunidad").first.click()
-    pg.get_by_placeholder("Ej. Clínica Sol").fill("Clínica Sol")
-    pg.get_by_placeholder("Ej. Marta León").fill("Marta León")
-    pg.get_by_placeholder("Ej. CRM a medida para equipo comercial").fill("CRM de pacientes")
-    pg.locator("form button[type=submit]").click(); pg.wait_for_timeout(700)
+    nav("Oportunidades")
+    pg.keyboard.press("c")
+    pg.get_by_label("Empresa").fill("Clínica Sol"); pg.get_by_label("Qué necesita").fill("CRM de pacientes")
+    pg.get_by_role("button", name="Crear oportunidad").click(); pg.wait_for_timeout(700)
     lead = DB["leads"][0] if DB["leads"] else {}
-    ok("alta de oportunidad guardada", len(DB["leads"]) == 1 and LOG[-1] == ("insert", "leads", 1), str(LOG))
+    ok("alta rápida guardada", len(DB["leads"]) == 1 and LOG[-1] == ("insert", "leads", 1), str(LOG))
+    ok("queda en la división en la que se estaba", lead.get("division_id") == inmo, str(lead.get("division_id")))
     ok("responsable = quien la crea, con id real", lead.get("owner_id") == member, str(lead.get("owner_id")))
     ok("fecha de alta en ISO", str(lead.get("created_at", "")).endswith("Z"), str(lead.get("created_at")))
 
-    pg.get_by_role("button", name="Contactado", exact=True).click(); pg.wait_for_timeout(700)
+    pg.get_by_text("Clínica Sol").first.click(); pg.wait_for_timeout(300)
+    pg.get_by_role("button", name="Etapa").click(); pg.get_by_role("option", name="Contactado").click(); pg.wait_for_timeout(700)
     ok("cambio de etapa: una sola escritura", LOG[-1] == ("upsert", "leads", 1) and lead.get("stage") == "contactado", str(LOG[-2:]))
 
     n = len(LOG)
@@ -158,32 +159,29 @@ with sync_playwright() as p:
     ok("conversión: cliente → proyecto → tarea, y lead ganado",
        [x[:2] for x in LOG[n:]] == [("insert", "clients"), ("upsert", "leads"), ("insert", "projects"), ("insert", "tasks")]
        and lead.get("stage") == "ganado" and DB["projects"][0]["client_id"] == DB["clients"][0]["id"]
+       and DB["projects"][0]["division_id"] == inmo and DB["clients"][0]["division_id"] == inmo
        and DB["projects"][0]["owner_id"] == member and DB["tasks"][0]["assignee_id"] == member, str(LOG[n:]))
 
-    nav("Mensajes")
-    box = pg.locator("main textarea, main input[placeholder]").last
-    box.fill("Primer mensaje real"); pg.get_by_role("button", name="Enviar").click(); pg.wait_for_timeout(700)
+    nav("Proyectos"); pg.get_by_text("CRM de pacientes").first.click(); pg.wait_for_timeout(300)
+    pg.get_by_label("Mensaje").fill("Primer mensaje real"); pg.get_by_role("button", name="Enviar").click(); pg.wait_for_timeout(700)
     msg = DB["messages"][0] if DB["messages"] else {}
     ok("mensaje guardado con autor real", msg.get("sender_id") == member and msg.get("content") == "Primer mensaje real", str(LOG[-1]))
     ok("hora del mensaje legible", pg.get_by_text("Hoy · ").count() >= 1)
 
     n = len(LOG)
-    pg.reload(wait_until="networkidle"); expect(pg.locator("aside").get_by_text("Ana Admin")).to_be_visible(); pg.wait_for_timeout(800)
-    nav("Clientes")
-    ok("tras recargar sigue dentro y con sus datos", pg.get_by_text("Clínica Sol").count() >= 1)
+    pg.reload(wait_until="networkidle"); expect(pg.locator("aside").first.get_by_text("Ana Admin")).to_be_visible(); pg.wait_for_timeout(900)
+    ok("tras recargar sigue en la misma ficha", pg.get_by_label("Nombre del proyecto").input_value() == "CRM de pacientes")
     ok("recargar no escribe nada", LOG[n:] == [], str(LOG[n:]))
 
-    nav("Proyectos")
     FAIL["table"] = "tasks"
-    pg.locator("main").get_by_text("Kick-off y bienvenida").first.wait_for()
-    pg.locator("main button").filter(has=pg.locator("svg")).first  # no-op: asegura render
-    toggled = pg.evaluate("""() => { const el = [...document.querySelectorAll('main button, main [role=checkbox]')].find(b => b.closest('li, div')?.innerText?.includes('Kick-off') && b.innerText.trim() === ''); if (el) { el.click(); return true } return false }""")
-    pg.wait_for_timeout(1200)
-    if toggled:
-        ok("fallo al guardar: avisa y recupera lo guardado", pg.get_by_text("No se pudo guardar").count() >= 1 and DB["tasks"][0]["status"] == "pendiente")
-    else:
-        print("omit  fallo al guardar (no se localizó el check de la tarea)")
+    pg.get_by_role("button", name="Estado de la tarea").first.click(); pg.get_by_role("option", name="Completada").click(); pg.wait_for_timeout(1300)
+    ok("fallo al guardar: avisa y recupera lo guardado", pg.get_by_text("No se pudo guardar").count() >= 1 and DB["tasks"][0]["status"] == "pendiente")
     FAIL["table"] = None
+
+    nav("Formación"); pg.get_by_role("button", name="Nuevo documento").click(); pg.wait_for_timeout(300)
+    pg.get_by_label("Título").fill("Guion de primera llamada"); pg.get_by_label("Contenido").fill("Saluda y pregunta."); pg.get_by_label("Título").click(); pg.wait_for_timeout(700)
+    doc = DB["training_docs"][0] if DB["training_docs"] else {}
+    ok("documento de formación guardado en su división", doc.get("title") == "Guion de primera llamada" and doc.get("body") == "Saluda y pregunta." and doc.get("division_id") == inmo, str(doc))
 
     pg.get_by_role("button", name="Cerrar sesión").click()
     expect(pg.get_by_role("heading", name="Entra en tu espacio")).to_be_visible()
@@ -191,7 +189,7 @@ with sync_playwright() as p:
     pg.locator("form button[type=submit]").click()
     expect(pg.get_by_text("Correo o contraseña incorrectos.")).to_be_visible()
     pg.get_by_label("Contraseña").fill("secreto-123"); pg.locator("form button[type=submit]").click()
-    expect(pg.locator("aside").get_by_text("Ana Admin")).to_be_visible()
+    expect(pg.locator("aside").first.get_by_text("Ana Admin")).to_be_visible()
     ok("cerrar sesión, error de contraseña y volver a entrar", True)
 
     nav("Equipo")
@@ -203,17 +201,19 @@ with sync_playwright() as p:
     pg.get_by_role("button", name="Invitar").click(); pg.wait_for_timeout(300)
     ok("no duplica invitaciones", len(DB["workspace_invites"]) == 1 and pg.get_by_text("ya tiene una invitación pendiente").count() == 1)
     ctx.close()
+
+    n = len(LOG)
     ctx, pg, errs2 = new_ctx()
     pg.goto(APP, wait_until="networkidle")
     pg.get_by_role("button", name="Crear cuenta").click()
     pg.get_by_label("Nombre y apellidos").fill("Berto Comercial"); pg.get_by_label("Correo").fill("berto@error404.test"); pg.get_by_label("Contraseña").fill("secreto-456")
     pg.locator("form button[type=submit]").click()
-    expect(pg.locator("aside").get_by_text("Berto Comercial")).to_be_visible()
-    pg.locator("aside nav").get_by_text("Clientes", exact=True).first.click(); pg.wait_for_timeout(400)
-    ok("invitado entra directo al espacio y ve los datos del equipo", pg.get_by_text("Clínica Sol").count() >= 1 and len(DB["workspace_members"]) == 2)
-    pg.locator("aside nav").get_by_text("Equipo", exact=True).first.click(); pg.wait_for_timeout(400)
+    expect(pg.locator("aside").first.get_by_text("Berto Comercial")).to_be_visible()
+    side(pg).get_by_text("Clientes", exact=True).first.click(); pg.wait_for_timeout(500)
+    ok("invitado entra directo y ve los datos de la división", pg.get_by_text("Clínica Sol").count() >= 1 and len(DB["workspace_members"]) == 2)
+    ok("el invitado no duplica divisiones", len(DB["divisions"]) == 3 and LOG[n:] == [], str(LOG[n:]))
+    side(pg).get_by_text("Equipo", exact=True).first.click(); pg.wait_for_timeout(400)
     ok("quien no es Dirección no puede invitar", pg.get_by_text("Solo Dirección puede invitar").count() == 1 and pg.get_by_role("button", name="Invitar").count() == 0)
-    pg.screenshot(path="/tmp/crm-equipo.png")
     ok("sin errores de página", errs == [] and errs2 == [], str((errs + errs2)[:3]))
     b.close()
 print("RESULTADO:", "TODO OK" if RESULT["fail"] == 0 else f'{RESULT["fail"]} FALLOS')

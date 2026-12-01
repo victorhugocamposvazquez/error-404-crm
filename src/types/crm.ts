@@ -24,6 +24,29 @@ export type ClientHealth = "excelente" | "atencion" | "riesgo";
 export type ChatEntityType = "project" | "client";
 export type ChatChannel = "interno" | "cliente";
 
+export type DivisionTone = "info" | "violet" | "warn" | "ok" | "danger" | "muted";
+
+/** División: una línea de negocio con su propio entorno (oportunidades, clientes, proyectos y formación). */
+export interface Division {
+  id: string;
+  name: string;
+  description: string;
+  tone: DivisionTone;
+  position: number;
+}
+
+export type TrainingKind = "guion" | "objeciones" | "producto" | "proceso";
+
+/** Documento de formación de una división, para comerciales y teleoperadores. */
+export interface TrainingDoc {
+  id: string;
+  divisionId: string;
+  title: string;
+  kind: TrainingKind;
+  body: string;
+  updatedAt: string;
+}
+
 export type MemberRole = "admin" | "comercial" | "pm" | "dev";
 
 /** Invitación pendiente a un espacio de trabajo (solo la ve Dirección). */
@@ -45,6 +68,7 @@ export interface TeamMember {
 
 export interface Lead {
   id: string;
+  divisionId: string;
   title: string;
   companyName: string;
   contactName: string;
@@ -63,6 +87,7 @@ export interface Lead {
 
 export interface Client {
   id: string;
+  divisionId: string;
   companyName: string;
   contactName: string;
   email: string;
@@ -77,6 +102,7 @@ export interface Client {
 
 export interface Project {
   id: string;
+  divisionId: string;
   clientId: string;
   templateId?: string;
   name: string;
@@ -132,4 +158,5 @@ export type ActiveView =
   | "proyectos"
   | "mensajes"
   | "catalogo"
+  | "formacion"
   | "equipo";

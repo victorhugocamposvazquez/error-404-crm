@@ -5,7 +5,7 @@ Este documento define las reglas compartidas de arquitectura, diseño y flujo de
 ## 1. Stack y Estructura
 - **Framework**: Next.js 15 (App Router, React 19, TypeScript, Tailwind CSS v4).
 - **Base de datos / Backend**: Supabase (Postgres + Auth + Realtime).
-  - Esquema maestro y políticas RLS: `supabase/schema.sql`.
+  - Esquema y políticas RLS: `supabase/migrations/` (fuente de verdad). Pruebas de permisos: `supabase/tests/`.
   - Clientes Supabase: `src/lib/supabase/client.ts` y `src/lib/supabase/server.ts`.
   - Estado actual con persistencia local de respaldo cuando no hay `.env.local`: `src/context/CrmContext.tsx`.
 - **Vistas principales**:
@@ -45,7 +45,7 @@ Para evitar conflictos trabajando dos agentes a la vez:
    - Fable (Claude): `feat/fable-<modulo>` (ej. `feat/fable-supabase-auth`)
    - Antigravity: `feat/agy-<modulo>` (ej. `feat/agy-realtime-chat`)
 2. **Antes de empezar una tarea**: ejecutar `git fetch origin && git pull --rebase origin main`.
-3. **Cambios en base de datos**: documentar siempre cualquier cambio de tablas o RLS en `supabase/schema.sql` (o en `supabase/migrations/`) con RLS habilitado y políticas explícitas `to authenticated`.
+3. **Cambios en base de datos**: cada cambio de tablas o RLS va en una migración nueva en `supabase/migrations/` (no editar las ya aplicadas), con RLS habilitado y políticas explícitas `to authenticated`.
 4. **Verificación obligatoria antes de push**: ejecutar `pnpm build` para garantizar 0 errores de TypeScript/ESLint.
 5. **Dev server**: usar `pnpm dev` (evitar `--turbopack` si causa panics locales; si corren dos instancias en el mismo Mac, usar puertos distintos: `-p 3000` y `-p 3001`).
 

@@ -1,0 +1,67 @@
+\set ON_ERROR_STOP on
+\set A '00000000-0000-0000-0000-00000000000a'
+\set B '00000000-0000-0000-0000-00000000000b'
+\set C '00000000-0000-0000-0000-00000000000c'
+insert into auth.users values (:'A','a@x.es','{"full_name":"Ana Admin"}'), (:'B','b@x.es','{"full_name":"Berto Comercial"}'), (:'C','c@x.es','{}');
+
+create schema if not exists t;
+create or replace function t.expect(label text, got bigint, want bigint) returns void language plpgsql as $$
+begin
+  if got is distinct from want then raise exception 'FALLO %: esperado %, obtenido %', label, want, got; end if;
+  raise notice 'ok  %', label;
+end $$;
+create or replace function t.must_fail(label text, stmt text) returns void language plpgsql as $$
+begin
+  begin execute stmt; exception when others then raise notice 'ok  % (rechazado: %)', label, sqlerrm; return; end;
+  raise exception 'FALLO %: debía rechazarse', label;
+end $$;
+grant usage on schema t to authenticated, anon;
+
+-- ── A crea su workspace ────────────────────────────────────────────────
+set role authenticated; set request.jwt.claim.sub = :'A';
+select public.create_workspace('Error 404 Studio', 'Ana Admin') as ws \gset
+select t.expect('A ve su workspace', (select count(*) from workspaces), 1);
+select t.expect('A ve miembros (sin recursión RLS)', (select count(*) from workspace_members), 1);
+select id as ma from workspace_members where user_id = :'A' \gset
+insert into clients (id, workspace_id, company_name, contact_name, email, owner_id) values ('11111111-1111-1111-1111-111111111111', :'ws', 'Acme', 'Pepe', 'p@acme.es', :'ma');
+insert into leads (workspace_id, title, company_name, contact_name, email, service_type, owner_id) values (:'ws', 'CRM a medida', 'Beta', 'Lola', 'l@beta.es', 'crm_medida', :'ma');
+insert into projects (id, workspace_id, client_id, name, service_type, owner_id) values ('22222222-2222-2222-2222-222222222222', :'ws', '11111111-1111-1111-1111-111111111111', 'CRM Acme', 'crm_medida', :'ma');
+insert into tasks (workspace_id, project_id, title, assignee_id) values (:'ws', '22222222-2222-2222-2222-222222222222', 'Kick-off', :'ma');
+insert into messages (workspace_id, entity_type, entity_id, channel, sender_id, sender_name, content) values (:'ws', 'project', '22222222-2222-2222-2222-222222222222', 'interno', :'ma', 'Ana', 'Hola');
+insert into workspace_invites (workspace_id, email, role) values (:'ws', 'B@x.es', 'comercial');
+update clients set notes = 'x' where id = '11111111-1111-1111-1111-111111111111';
+select t.expect('updated_at se actualiza', (select count(*) from clients where updated_at >= created_at and notes = 'x'), 1);
+
+-- ── C: ajeno ───────────────────────────────────────────────────────────
+set request.jwt.claim.sub = :'C';
+select t.expect('C no ve workspaces', (select count(*) from workspaces), 0);
+select t.expect('C no ve leads', (select count(*) from leads), 0);
+select t.expect('C no ve mensajes', (select count(*) from messages), 0);
+select t.expect('C no ve miembros', (select count(*) from workspace_members), 0);
+select t.must_fail('C no puede insertar lead ajeno', format($q$insert into leads (workspace_id, title, company_name, contact_name, email, service_type) values (%L, 't','c','n','e','crm_medida')$q$, :'ws'));
+select t.must_fail('C no puede colarse como miembro', format($q$insert into workspace_members (workspace_id, user_id, full_name, email, role) values (%L, %L, 'C', 'c@x.es', 'admin')$q$, :'ws', :'C'));
+select t.expect('C: accept_invites sin invitación', (select public.accept_invites())::bigint, 0);
+
+-- ── B: invitado ────────────────────────────────────────────────────────
+set request.jwt.claim.sub = :'B';
+select t.expect('B aún no ve nada', (select count(*) from leads), 0);
+select t.expect('B acepta invitación', (select public.accept_invites())::bigint, 1);
+select t.expect('B ya ve leads', (select count(*) from leads), 1);
+select t.expect('B ve 2 miembros', (select count(*) from workspace_members), 2);
+select id as mb from workspace_members where user_id = :'B' \gset
+insert into messages (workspace_id, entity_type, entity_id, channel, sender_id, sender_name, content) values (:'ws', 'project', '22222222-2222-2222-2222-222222222222', 'interno', :'mb', 'Berto', 'Buenas');
+select t.must_fail('B no puede suplantar a A en un mensaje', format($q$insert into messages (workspace_id, entity_type, entity_id, channel, sender_id, sender_name, content) values (%L, 'project', '22222222-2222-2222-2222-222222222222', 'interno', %L, 'Ana', 'falso')$q$, :'ws', :'ma'));
+update workspace_members set role = 'admin' where id = :'mb';
+select t.expect('B no puede hacerse admin', (select count(*) from workspace_members where id = :'mb' and role = 'admin'), 0);
+select t.must_fail('B no puede invitar', format($q$insert into workspace_invites (workspace_id, email) values (%L, 'z@x.es')$q$, :'ws'));
+update messages set content = 'editado' where sender_id = :'ma';
+select t.expect('B no edita mensajes de A', (select count(*) from messages where content = 'editado'), 0);
+update leads set stage = 'contactado';
+select t.expect('B sí mueve leads', (select count(*) from leads where stage = 'contactado'), 1);
+
+-- ── anon ───────────────────────────────────────────────────────────────
+reset request.jwt.claim.sub; set role anon;
+select t.must_fail('anon sin acceso a leads', 'select count(*) from leads');
+select t.must_fail('anon no puede crear workspace', $q$select public.create_workspace('x','y')$q$);
+reset role;
+select 'TODAS LAS PRUEBAS RLS OK' as resultado;

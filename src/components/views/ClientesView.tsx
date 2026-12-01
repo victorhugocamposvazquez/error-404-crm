@@ -7,6 +7,7 @@ import {
   Phone,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { formatCurrency, formatMessageTime } from "@/lib/format";
@@ -29,6 +30,7 @@ export function ClientesView() {
     getMember,
     addClient,
     updateClient,
+    deleteClient,
     openProjectDetail,
     sendMessage,
     currentUser,
@@ -218,6 +220,21 @@ export function ClientesView() {
                     member={getMember(selectedClient.ownerId)}
                     size="md"
                   />
+                  <button
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `¿Eliminar a ${selectedClient.companyName} y sus proyectos asociados?`
+                        )
+                      ) {
+                        deleteClient(selectedClient.id);
+                      }
+                    }}
+                    title="Eliminar cliente"
+                    className="rounded-lg border border-[#E4E4E0] bg-white p-2 text-[#71717A] transition hover:border-[#DC2626] hover:text-[#DC2626]"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </div>
               </div>
 

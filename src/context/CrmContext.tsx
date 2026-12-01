@@ -103,13 +103,17 @@ interface CrmContextValue {
   addLead: (lead: Omit<Lead, "id" | "createdAt">) => void;
   updateLead: (id: string, patch: Partial<Lead>) => void;
   moveLeadStage: (id: string, stage: LeadStage) => void;
+  completeLeadFollowUp: (id: string, days?: number) => void;
+  deleteLead: (id: string) => void;
   convertLeadToClientAndProject: (leadId: string) => void;
 
   addClient: (client: Omit<Client, "id" | "createdAt">) => Client;
   updateClient: (id: string, patch: Partial<Client>) => void;
+  deleteClient: (id: string) => void;
 
   addProject: (project: Omit<Project, "id">) => Project;
   updateProject: (id: string, patch: Partial<Project>) => void;
+  deleteProject: (id: string) => void;
   createProjectFromTemplate: (
     templateId: string,
     clientId: string,
@@ -119,6 +123,7 @@ interface CrmContextValue {
   addTask: (task: Omit<Task, "id">) => void;
   toggleTaskDone: (id: string) => void;
   updateTaskStatus: (id: string, status: TaskStatus) => void;
+  deleteTask: (id: string) => void;
 
   sendMessage: (params: {
     entityType: ChatEntityType;
@@ -597,6 +602,67 @@ export function CrmProvider({
     [currentUser]
   );
 
+  const completeLeadFollowUp = useCallback(
+    (id: string, days = 3) => {
+      setLeads((prev) =>
+        prev.map((l) =>
+          l.id === id
+            ? {
+                ...l,
+                nextFollowUp: isoDay(days),
+                nextAction: "Seguimiento posterior programado",
+              }
+            : l
+        )
+      );
+      showToast(`Seguimiento marcado · próximo en ${days} días`);
+    },
+    [showToast]
+  );
+
+  const deleteLead = useCallback(
+    (id: string) => {
+      setLeads((prev) => prev.filter((l) => l.id !== id));
+      showToast("Oportunidad eliminada");
+    },
+    [showToast]
+  );
+
+  const deleteClient = useCallback(
+    (id: string) => {
+      const linkedProjIds = new Set(
+        projects.filter((p) => p.clientId === id).map((p) => p.id)
+      );
+      setClients((prev) => prev.filter((c) => c.id !== id));
+      if (linkedProjIds.size > 0) {
+        setProjects((prev) => prev.filter((p) => !linkedProjIds.has(p.id)));
+        setTasks((prev) =>
+          prev.filter((t) => !linkedProjIds.has(t.projectId))
+        );
+      }
+      showToast("Cliente eliminado");
+    },
+    [projects, showToast]
+  );
+
+  const deleteProject = useCallback(
+    (id: string) => {
+      setProjects((prev) => prev.filter((p) => p.id !== id));
+      setTasks((prev) => prev.filter((t) => t.projectId !== id));
+      if (selectedProjectId === id) setSelectedProjectId(null);
+      showToast("Proyecto eliminado");
+    },
+    [selectedProjectId, showToast]
+  );
+
+  const deleteTask = useCallback(
+    (id: string) => {
+      setTasks((prev) => prev.filter((t) => t.id !== id));
+      showToast("Tarea eliminada");
+    },
+    [showToast]
+  );
+
   const value = useMemo<CrmContextValue>(
     () => ({
       activeView,
@@ -630,15 +696,20 @@ export function CrmProvider({
       addLead,
       updateLead,
       moveLeadStage,
+      completeLeadFollowUp,
+      deleteLead,
       convertLeadToClientAndProject,
       addClient,
       updateClient,
+      deleteClient,
       addProject,
       updateProject,
+      deleteProject,
       createProjectFromTemplate,
       addTask,
       toggleTaskDone,
       updateTaskStatus,
+      deleteTask,
       sendMessage,
       toastMessage,
       showToast,
@@ -667,15 +738,20 @@ export function CrmProvider({
       addLead,
       updateLead,
       moveLeadStage,
+      completeLeadFollowUp,
+      deleteLead,
       convertLeadToClientAndProject,
       addClient,
       updateClient,
+      deleteClient,
       addProject,
       updateProject,
+      deleteProject,
       createProjectFromTemplate,
       addTask,
       toggleTaskDone,
       updateTaskStatus,
+      deleteTask,
       sendMessage,
       toastMessage,
       showToast,

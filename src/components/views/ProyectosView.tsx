@@ -10,6 +10,7 @@ import {
   PanelRightOpen,
   Plus,
   Send,
+  Trash2,
   Users,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
@@ -46,9 +47,11 @@ export function ProyectosView() {
     setSelectedProjectId,
     addProject,
     updateProject,
+    deleteProject,
     addTask,
     toggleTaskDone,
     updateTaskStatus,
+    deleteTask,
     sendMessage,
     currentUser,
   } = useCrm();
@@ -279,6 +282,22 @@ export function ProyectosView() {
                 </select>
 
                 <button
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `¿Eliminar el proyecto "${activeProject.name}" y sus tareas?`
+                      )
+                    ) {
+                      deleteProject(activeProject.id);
+                    }
+                  }}
+                  title="Eliminar proyecto"
+                  className="rounded-lg border border-[#E4E4E0] bg-white p-2 text-[#71717A] transition hover:border-[#DC2626] hover:text-[#DC2626]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+
+                <button
                   onClick={() => setChatOpen((prev) => !prev)}
                   className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-1.5 text-[14px] font-medium transition ${
                     chatOpen
@@ -307,10 +326,10 @@ export function ProyectosView() {
                     {activeProject.summary}
                   </p>
 
-                  {/* Crisp Hairline Progress Strip */}
-                  <div className="flex flex-wrap items-center gap-6 pt-3 text-[14.5px] text-[#52525B]">
-                    <div className="flex items-center gap-3">
-                      <div className="h-2 w-32 overflow-hidden rounded-full bg-[#ECECE8]">
+                  {/* Crisp Hairline Progress & Inline Editable Metadata Strip */}
+                  <div className="flex flex-wrap items-center gap-4 pt-3 text-[14px] text-[#52525B]">
+                    <div className="flex items-center gap-2.5">
+                      <div className="h-2 w-28 overflow-hidden rounded-full bg-[#ECECE8]">
                         <div
                           className="h-full rounded-full bg-[#18181B] transition-all"
                           style={{ width: `${progressPct}%` }}
@@ -321,11 +340,51 @@ export function ProyectosView() {
                       </span>
                     </div>
                     <span className="text-[#D4D4CE]">·</span>
-                    <span className="tabular-nums font-medium text-[#18181B]">
-                      {formatCurrency(activeProject.budget)}
-                    </span>
+                    <label className="inline-flex items-center gap-1.5">
+                      <span className="text-[#71717A]">Presupuesto:</span>
+                      <input
+                        type="number"
+                        value={activeProject.budget}
+                        onChange={(e) =>
+                          updateProject(activeProject.id, {
+                            budget: Number(e.target.value) || 0,
+                          })
+                        }
+                        className="w-24 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 font-semibold tabular-nums text-[#18181B] hover:border-[#E4E4E0] focus:border-[#18181B] focus:bg-white focus:outline-none"
+                      />
+                      <span className="text-[#71717A]">€</span>
+                    </label>
                     <span className="text-[#D4D4CE]">·</span>
-                    <span>Entrega {formatDateES(activeProject.targetDate)}</span>
+                    <label className="inline-flex items-center gap-1.5">
+                      <span className="text-[#71717A]">Entrega:</span>
+                      <input
+                        type="date"
+                        value={activeProject.targetDate}
+                        onChange={(e) =>
+                          updateProject(activeProject.id, {
+                            targetDate: e.target.value,
+                          })
+                        }
+                        className="rounded-md border border-transparent bg-transparent px-1.5 py-0.5 font-medium text-[#18181B] hover:border-[#E4E4E0] focus:border-[#18181B] focus:bg-white focus:outline-none"
+                      />
+                    </label>
+                    <span className="text-[#D4D4CE]">·</span>
+                    <select
+                      value={activeProject.ownerId}
+                      onChange={(e) =>
+                        updateProject(activeProject.id, {
+                          ownerId: e.target.value,
+                        })
+                      }
+                      aria-label="Responsable del proyecto"
+                      className="rounded-md border border-transparent bg-transparent px-1.5 py-0.5 font-medium text-[#18181B] hover:border-[#E4E4E0] focus:border-[#18181B] focus:bg-white focus:outline-none"
+                    >
+                      {team.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
@@ -429,6 +488,13 @@ export function ProyectosView() {
                             <option value="hecho">Completada</option>
                           </select>
                           <MemberAvatar member={assignee} size="sm" />
+                          <button
+                            onClick={() => deleteTask(task.id)}
+                            title="Eliminar tarea"
+                            className="rounded-md p-1.5 text-[#A1A1AA] transition hover:bg-[#F4F4F0] hover:text-[#DC2626]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
                     );

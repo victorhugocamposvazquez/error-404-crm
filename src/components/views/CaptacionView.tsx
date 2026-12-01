@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
+  CalendarCheck2,
   CheckCircle2,
   Columns3,
   LayoutList,
@@ -9,6 +10,7 @@ import {
   Phone,
   Plus,
   Search,
+  Trash2,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import {
@@ -17,7 +19,7 @@ import {
   formatDateES,
   LEAD_STAGE_META,
 } from "@/lib/format";
-import { Lead, ServiceType } from "@/types/crm";
+import { Lead, LeadStage, ServiceType } from "@/types/crm";
 import {
   MemberAvatar,
   Modal,
@@ -33,6 +35,8 @@ export function CaptacionView() {
     addLead,
     updateLead,
     moveLeadStage,
+    completeLeadFollowUp,
+    deleteLead,
     convertLeadToClientAndProject,
     currentUser,
   } = useCrm();
@@ -42,6 +46,9 @@ export function CaptacionView() {
   const [serviceFilter, setServiceFilter] = useState<ServiceType | "todos">(
     "todos"
   );
+  const [ownerFilter, setOwnerFilter] = useState<string>("todos");
+  const [draggedLeadId, setDraggedLeadId] = useState<string | null>(null);
+  const [dragOverStage, setDragOverStage] = useState<LeadStage | null>(null);
   const [selectedLeadId, setSelectedLeadId] = useState<string>(
     leads[0]?.id || ""
   );
@@ -66,6 +73,7 @@ export function CaptacionView() {
     return leads.filter((l) => {
       if (serviceFilter !== "todos" && l.serviceType !== serviceFilter)
         return false;
+      if (ownerFilter !== "todos" && l.ownerId !== ownerFilter) return false;
       if (!q) return true;
       return (
         l.companyName.toLowerCase().includes(q) ||
@@ -73,7 +81,7 @@ export function CaptacionView() {
         l.title.toLowerCase().includes(q)
       );
     });
-  }, [leads, search, serviceFilter]);
+  }, [leads, search, serviceFilter, ownerFilter]);
 
   const selectedLead: Lead | undefined =
     filteredLeads.find((l) => l.id === selectedLeadId) || filteredLeads[0];
@@ -126,9 +134,23 @@ export function CaptacionView() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Filtrar empresa o contacto..."
-              className="w-60 rounded-lg border border-[#E4E4E0] bg-white py-2 pl-9 pr-3 text-[14.5px] text-[#18181B] placeholder-[#A1A1AA] focus:border-[#18181B] focus:outline-none"
+              className="w-56 rounded-lg border border-[#E4E4E0] bg-white py-2 pl-9 pr-3 text-[14.5px] text-[#18181B] placeholder-[#A1A1AA] focus:border-[#18181B] focus:outline-none"
             />
           </div>
+
+          <select
+            value={ownerFilter}
+            onChange={(e) => setOwnerFilter(e.target.value)}
+            aria-label="Filtrar por responsable"
+            className="rounded-lg border border-[#E4E4E0] bg-white px-3 py-2 text-[14px] font-medium text-[#52525B] focus:border-[#18181B] focus:outline-none"
+          >
+            <option value="todos">Todo el equipo</option>
+            {team.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
 
           <div className="inline-flex rounded-lg border border-[#E4E4E0] bg-[#F7F7F4] p-0.5">
             <button
@@ -258,25 +280,46 @@ export function CaptacionView() {
                   </p>
                 </div>
 
-                {/* Inline Stage Switcher */}
+                {/* Inline Stage Switcher (includes Descartado/Perdido + Delete) */}
                 <div className="space-y-2.5">
-                  <p className="text-[13.5px] font-medium text-[#71717A]">
-                    Etapa comercial
-                  </p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-[13.5px] font-medium text-[#71717A]">
+                      Etapa comercial
+                    </p>
+                    <button
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `¿Eliminar la oportunidad "${selectedLead.companyName}"?`
+                          )
+                        ) {
+                          deleteLead(selectedLead.id);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-medium text-[#71717A] transition hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Eliminar</span>
+                    </button>
+                  </div>
                   <div className="flex flex-wrap gap-2">
-                    {ACTIVE_PIPELINE_STAGES.map((st) => (
-                      <button
-                        key={st}
-                        onClick={() => moveLeadStage(selectedLead.id, st)}
-                        className={`rounded-lg border px-3.5 py-2 text-[14px] font-medium transition ${
-                          selectedLead.stage === st
-                            ? "border-[#18181B] bg-[#18181B] text-white"
-                            : "border-[#E4E4E0] bg-white text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]"
-                        }`}
-                      >
-                        {LEAD_STAGE_META[st].label}
-                      </button>
-                    ))}
+                    {[...ACTIVE_PIPELINE_STAGES, "perdido" as LeadStage].map(
+                      (st) => (
+                        <button
+                          key={st}
+                          onClick={() => moveLeadStage(selectedLead.id, st)}
+                          className={`rounded-lg border px-3.5 py-2 text-[14px] font-medium transition ${
+                            selectedLead.stage === st
+                              ? st === "perdido"
+                                ? "border-[#DC2626] bg-[#DC2626] text-white"
+                                : "border-[#18181B] bg-[#18181B] text-white"
+                              : "border-[#E4E4E0] bg-white text-[#52525B] hover:border-[#18181B] hover:text-[#18181B]"
+                          }`}
+                        >
+                          {LEAD_STAGE_META[st].label}
+                        </button>
+                      )
+                    )}
                   </div>
                 </div>
 
@@ -315,6 +358,18 @@ export function CaptacionView() {
 
                 {/* Direct Inline Editing of Follow-up & Notes */}
                 <div className="space-y-5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[14px] font-medium text-[#18181B]">
+                      Seguimiento y notas
+                    </span>
+                    <button
+                      onClick={() => completeLeadFollowUp(selectedLead.id, 3)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E4E0] bg-white px-3 py-1.5 text-[13.5px] font-medium text-[#18181B] transition hover:border-[#18181B]"
+                    >
+                      <CalendarCheck2 className="h-4 w-4" />
+                      <span>Marcar hecho (+3 días)</span>
+                    </button>
+                  </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="sm:col-span-2">
                       <label className="block text-[13.5px] font-medium text-[#71717A]">
@@ -402,10 +457,29 @@ export function CaptacionView() {
             );
             const meta = LEAD_STAGE_META[stage];
 
+            const isOver = dragOverStage === stage;
+
             return (
               <div
                 key={stage}
-                className="flex w-[320px] shrink-0 flex-col rounded-xl border border-[#EAEAE6] bg-[#FDFDFC]"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOverStage(stage);
+                }}
+                onDragLeave={() => setDragOverStage(null)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const id =
+                    e.dataTransfer.getData("text/plain") || draggedLeadId;
+                  if (id) moveLeadStage(id, stage);
+                  setDraggedLeadId(null);
+                  setDragOverStage(null);
+                }}
+                className={`flex w-[320px] shrink-0 flex-col rounded-xl border transition ${
+                  isOver
+                    ? "border-[#18181B] bg-white"
+                    : "border-[#EAEAE6] bg-[#FDFDFC]"
+                }`}
               >
                 <div className="flex items-center justify-between border-b border-[#EAEAE6] px-4 py-3.5">
                   <div className="flex items-center gap-2">
@@ -426,11 +500,22 @@ export function CaptacionView() {
                   {stageLeads.map((lead) => (
                     <div
                       key={lead.id}
+                      draggable
+                      onDragStart={(e) => {
+                        setDraggedLeadId(lead.id);
+                        e.dataTransfer.setData("text/plain", lead.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedLeadId(null);
+                        setDragOverStage(null);
+                      }}
                       onClick={() => {
                         setSelectedLeadId(lead.id);
                         setViewMode("maestro");
                       }}
-                      className="cursor-pointer rounded-lg border border-[#EAEAE6] bg-white p-4 transition hover:border-[#18181B]/40"
+                      className={`cursor-grab rounded-lg border border-[#EAEAE6] bg-white p-4 transition hover:border-[#18181B]/40 active:cursor-grabbing ${
+                        draggedLeadId === lead.id ? "opacity-50" : ""
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-[15.5px] font-semibold text-[#18181B]">

@@ -8,6 +8,7 @@ import {
   FolderKanban,
   MessageSquare,
   Search,
+  Users,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 
@@ -21,6 +22,7 @@ export function CommandPalette() {
     clients,
     projects,
     leads,
+    team,
   } = useCrm();
 
   const [query, setQuery] = useState("");
@@ -66,8 +68,18 @@ export function CommandPalette() {
       )
       .slice(0, 3);
 
-    return { matchedProjects, matchedClients, matchedLeads };
-  }, [query, projects, clients, leads]);
+    const matchedTeam = team
+      .filter(
+        (m) =>
+          !q ||
+          m.name.toLowerCase().includes(q) ||
+          m.email.toLowerCase().includes(q) ||
+          m.roleLabel.toLowerCase().includes(q)
+      )
+      .slice(0, 4);
+
+    return { matchedProjects, matchedClients, matchedLeads, matchedTeam };
+  }, [query, projects, clients, leads, team]);
 
   if (!commandOpen) return null;
 
@@ -183,6 +195,37 @@ export function CommandPalette() {
                       </span>
                       <span className="block text-[13px] text-[#71717A]">
                         {lead.title}
+                      </span>
+                    </span>
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-[#A1A1AA]" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {results.matchedTeam.length > 0 && (
+            <div>
+              <p className="px-3 pb-1.5 text-[12.5px] font-medium uppercase tracking-wider text-[#71717A]">
+                Equipo
+              </p>
+              {results.matchedTeam.map((member) => (
+                <button
+                  key={member.id}
+                  onClick={() => {
+                    setActiveView("equipo");
+                    setCommandOpen(false);
+                  }}
+                  className="flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-left transition hover:bg-[#F7F7F4]"
+                >
+                  <span className="flex items-center gap-3">
+                    <Users className="h-4 w-4 text-[#71717A]" />
+                    <span>
+                      <span className="block text-[15px] font-medium text-[#18181B]">
+                        {member.name}
+                      </span>
+                      <span className="block text-[13px] text-[#71717A]">
+                        {member.roleLabel} · {member.email}
                       </span>
                     </span>
                   </span>

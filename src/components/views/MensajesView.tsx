@@ -68,6 +68,11 @@ export function MensajesView() {
               Proyectos
             </p>
             <div className="space-y-1">
+              {projects.length === 0 && (
+                <p className="px-3 text-[14.5px] text-[#71717A]">
+                  Sin proyectos todavía.
+                </p>
+              )}
               {projects.map((proj) => {
                 const isSelected =
                   activeTarget.entityType === "project" &&
@@ -114,6 +119,11 @@ export function MensajesView() {
               Clientes
             </p>
             <div className="space-y-1">
+              {clients.length === 0 && (
+                <p className="px-3 text-[14.5px] text-[#71717A]">
+                  Sin clientes todavía.
+                </p>
+              )}
               {clients.map((cli) => {
                 const isSelected =
                   activeTarget.entityType === "client" &&

@@ -148,6 +148,13 @@ export function ClientesView() {
         </div>
 
         <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-6">
+          {filteredClients.length === 0 && (
+            <p className="px-4 py-12 text-center text-[15px] text-[#71717A]">
+              {clients.length === 0
+                ? "Aún no hay clientes. Aparecen al ganar una oportunidad o al crearlos aquí."
+                : "Ningún cliente coincide con el filtro."}
+            </p>
+          )}
           {filteredClients.map((client) => {
             const isSelected = selectedClient?.id === client.id;
             const projCount = projects.filter(
@@ -360,7 +367,9 @@ export function ClientesView() {
           </div>
         ) : (
           <div className="py-20 text-center text-[15.5px] text-[#71717A]">
-            Selecciona un cliente a la izquierda.
+            {clients.length === 0
+              ? "Aquí verás la ficha de cada cliente, sus proyectos y sus conversaciones."
+              : "Selecciona un cliente a la izquierda."}
           </div>
         )}
       </main>

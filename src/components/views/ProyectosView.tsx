@@ -201,6 +201,13 @@ export function ProyectosView() {
         </div>
 
         <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-6">
+          {filteredProjects.length === 0 && (
+            <p className="px-4 py-12 text-center text-[15px] text-[#71717A]">
+              {projects.length === 0
+                ? "Aún no hay proyectos. Se crean al ganar una oportunidad o desde el Catálogo."
+                : "Ningún proyecto coincide con el filtro."}
+            </p>
+          )}
           {filteredProjects.map((proj) => {
             const pClient = clients.find((c) => c.id === proj.clientId);
             const pTasks = tasks.filter((t) => t.projectId === proj.id);
@@ -438,7 +445,9 @@ export function ProyectosView() {
           </>
         ) : (
           <div className="flex flex-1 items-center justify-center text-[15.5px] text-[#71717A]">
-            Selecciona un proyecto a la izquierda.
+            {projects.length === 0
+              ? "Aquí verás las tareas, el estado y el chat de cada proyecto."
+              : "Selecciona un proyecto a la izquierda."}
           </div>
         )}
       </main>

@@ -146,6 +146,11 @@ export function InicioView() {
           </div>
 
           <div className="divide-y divide-[#F0F0EC]">
+            {upcomingFollowUps.length === 0 && (
+              <p className="px-8 py-8 text-[15px] text-[#71717A]">
+                Sin seguimientos pendientes. Cada oportunidad de Captación con fecha de próximo paso aparecerá aquí.
+              </p>
+            )}
             {upcomingFollowUps.map((lead) => {
               const owner = getMember(lead.ownerId);
               return (
@@ -205,6 +210,11 @@ export function InicioView() {
             </div>
 
             <div className="divide-y divide-[#F0F0EC]">
+              {openTasks.length === 0 && (
+                <p className="px-8 py-8 text-[15px] text-[#71717A]">
+                  Nada pendiente. Las tareas llegan al crear un proyecto.
+                </p>
+              )}
               {openTasks.slice(0, 4).map((task) => {
                 const project = projects.find((p) => p.id === task.projectId);
                 return (
@@ -263,6 +273,11 @@ export function InicioView() {
             </div>
 
             <div className="divide-y divide-[#F0F0EC]">
+              {recentMessages.length === 0 && (
+                <p className="px-8 py-8 text-[15px] text-[#71717A]">
+                  Aún no hay conversaciones.
+                </p>
+              )}
               {recentMessages.map((msg) => {
                 const targetName =
                   msg.entityType === "project"

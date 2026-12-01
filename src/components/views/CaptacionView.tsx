@@ -228,7 +228,9 @@ export function CaptacionView() {
 
               {filteredLeads.length === 0 && (
                 <div className="px-4 py-12 text-center text-[15px] text-[#71717A]">
-                  No hay oportunidades con este filtro.
+                  {leads.length === 0
+                    ? "Aún no hay oportunidades. Crea la primera con «Nueva oportunidad»."
+                    : "No hay oportunidades con este filtro."}
                 </div>
               )}
             </div>
@@ -383,7 +385,9 @@ export function CaptacionView() {
               </div>
             ) : (
               <div className="py-20 text-center text-[15.5px] text-[#71717A]">
-                Selecciona una oportunidad a la izquierda para ver su ficha.
+                {leads.length === 0
+                  ? "Aquí verás la ficha de cada oportunidad: etapa, contacto y próximo paso."
+                  : "Selecciona una oportunidad a la izquierda para ver su ficha."}
               </div>
             )}
           </div>

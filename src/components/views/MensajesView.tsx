@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AtSign, PanelRight, Search } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { fold, plainText, teamOf } from "@/lib/chat";
-import { formatClock, formatDateES } from "@/lib/format";
+import { PROJECT_STATUS_META, formatClock, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
 import { ChatMessage } from "@/types/crm";
 import { Btn, Empty, cx, iconBtn } from "@/components/ui/kit";
@@ -26,6 +26,12 @@ function shortTime(iso: string): string {
   if (local === isoDay()) return formatClock(iso);
   if (local === isoDay(-1)) return "Ayer";
   return formatDateES(local);
+}
+
+/** Dos letras para la cara de un proyecto: «CRM Pacientes…» → «CP». */
+function initialsOf(name: string): string {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || /\p{N}/u.test(w));
+  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2)).toUpperCase();
 }
 
 function useIsDesktop() {
@@ -125,7 +131,7 @@ export function MensajesView() {
   return (
     <div className="relative flex h-full min-h-0 min-w-0 bg-surface">
       {/* Chats */}
-      <div className={cx("h-full w-full shrink-0 flex-col border-line md:flex md:w-[300px] md:border-r", detailId ? "hidden" : "flex")}>
+      <div className={cx("h-full w-full shrink-0 flex-col border-line md:flex md:w-[320px] md:border-r", detailId ? "hidden" : "flex")}>
         <div className="shrink-0 px-4 pb-3 pt-5 md:pt-7">
           <p className="mb-1 flex items-center gap-2 text-[13.5px] font-semibold text-div-ink">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-div" />
@@ -187,12 +193,18 @@ export function MensajesView() {
                   onClick={() => open(chat.project.id, chat.hit?.id)}
                   aria-current={current ? "true" : undefined}
                   className={cx(
-                    "flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition",
+                    "flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition",
                     current ? "md:bg-div-soft" : "hover:bg-hover"
                   )}
                 >
-                  <span className="flex h-6 w-5 shrink-0 items-center justify-center">
-                    <ProjectStatusIcon status={chat.project.status} />
+                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-hover text-[14px] font-bold text-ink-2 ring-1 ring-line">
+                    {initialsOf(chat.project.name)}
+                    <span
+                      title={PROJECT_STATUS_META[chat.project.status].label}
+                      className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-surface ring-1 ring-line"
+                    >
+                      <ProjectStatusIcon status={chat.project.status} />
+                    </span>
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">

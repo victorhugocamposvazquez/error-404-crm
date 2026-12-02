@@ -82,5 +82,6 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - En el texto de un mensaje, una persona nombrada es `@[Nombre](m:id)` y una ficha enlazada `#[Título](c|p|t|l:id)` (cliente, proyecto, tarea, oportunidad). Se pintan con `MessageBody`; para vistas previas, `plainText()`.
 - El equipo de un proyecto es quien lo lleva, `memberIds` y quien tiene tareas en él (`teamOf`). La vista Chat enseña los proyectos en cuyo equipo estoy; Dirección los ve todos.
 - Los cambios de estado, las tareas completadas y las órdenes dejan un aviso en el chat (`kind: "system"`, con `postChatNotice`). Los avisos no cuentan como sin leer.
+- Se ve como una ventana de mensajería: mis mensajes a la derecha con el color de la división (`bg-div text-div-on`), los del resto a la izquierda en blanco con su cara, y los días y avisos centrados. Una tarea creada en el chat se pinta como tarjeta (`TaskCard`), y `noticeOf()` decide qué aviso es. En pantallas táctiles, tocar un mensaje abre sus acciones en una hoja inferior.
 - Lo leído se guarda por persona en este navegador (`chatReads`), no en el servidor.
 - En Supabase, un mensaje ajeno solo admite cambiar `reactions`, `pinned` y `task_id` (lo garantiza un disparador), y los mensajes se actualizan con `UPDATE`, nunca con upsert.

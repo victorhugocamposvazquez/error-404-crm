@@ -109,7 +109,7 @@
 
 /* Color de la división en la que se está (data-div en la raíz de la app). */
 [data-div="info"] { --div: #2f5be0; --div-on: #ffffff; --div-soft: #e8effe; --div-ink: #1d46c4; --div-line: #c9d8fb; }
-[data-div="warn"] { --div: #b26a00; --div-on: #ffffff; --div-soft: #fdf1dc; --div-ink: #8a5300; --div-line: #f0d9ae; }
+[data-div="warn"] { --div: #a05f00; --div-on: #ffffff; --div-soft: #fdf1dc; --div-ink: #8a5300; --div-line: #f0d9ae; }
 [data-div="violet"] { --div: #7c4ddb; --div-on: #ffffff; --div-soft: #efeafe; --div-ink: #5b32c9; --div-line: #d9ccfa; }
 [data-div="ok"] { --div: #0f7b5f; --div-on: #ffffff; --div-soft: #e3f3ed; --div-ink: #0b5e48; --div-line: #b9dccf; }
 [data-div="danger"] { --div: #c8382e; --div-on: #ffffff; --div-soft: #fde8e6; --div-ink: #b3261e; --div-line: #f5c6c1; }

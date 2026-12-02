@@ -1,16 +1,16 @@
 "use client";
 
-// Caja de escribir del chat. «@» nombra a una persona, «#» enlaza un cliente, un
+// Barra de escribir del chat. «@» nombra a una persona, «#» enlaza un cliente, un
 // proyecto, una tarea o una oportunidad, y «/» al principio da una orden.
-// Intro envía; Mayús+Intro salta de línea; ↑ con la caja vacía edita el último mensaje.
+// Intro envía; Mayús+Intro salta de línea; ↑ con la barra vacía edita el último mensaje.
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { AtSign, Building2, Hash, Slash, X } from "lucide-react";
+import { AtSign, Building2, Check, CornerUpLeft, Hash, Pencil, Plus, SendHorizontal, Slash, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { COMMANDS, Picked, fold, mentionToken, pickedFrom, plainText, refToken, teamOf } from "@/lib/chat";
 import { OPEN_LEAD_STAGES, LeadStageIcon, ProjectStatusIcon, TaskStatusIcon } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
-import { Btn, cx } from "@/components/ui/kit";
+import { cx } from "@/components/ui/kit";
 import { ChatMessage } from "@/types/crm";
 
 interface Suggestion {
@@ -18,7 +18,7 @@ interface Suggestion {
   label: string;
   note: string;
   icon: React.ReactNode;
-  /** texto que queda en la caja */
+  /** texto que queda en la barra */
   shown: string;
   token?: string;
 }
@@ -31,7 +31,6 @@ interface Open {
   query: string;
 }
 
-
 /** Qué desplegable toca según lo escrito hasta el cursor. */
 function detect(text: string, caret: number): Open | null {
   const before = text.slice(0, caret);
@@ -40,6 +39,12 @@ function detect(text: string, caret: number): Open | null {
   if (!m) return null;
   return { trigger: m[2] as Trigger, start: before.length - m[3].length - 1, query: m[3] };
 }
+
+const SHORTCUTS: { symbol: Trigger; label: string; title: string; icon: typeof AtSign }[] = [
+  { symbol: "@", label: "Nombrar", title: "Nombrar a una persona (@)", icon: AtSign },
+  { symbol: "#", label: "Enlazar", title: "Enlazar cliente, proyecto, tarea u oportunidad (#)", icon: Hash },
+  { symbol: "/", label: "Órdenes", title: "Dar una orden (/)", icon: Slash },
+];
 
 export function Composer({
   projectId,
@@ -51,7 +56,7 @@ export function Composer({
   onEditLast,
 }: {
   projectId: string;
-  /** texto tal cual se escribió y lo elegido en los desplegables; false deja el texto en la caja */
+  /** texto tal cual se escribió y lo elegido en los desplegables; false deja el texto en la barra */
   onSubmit: (text: string, picked: Picked[]) => boolean | void;
   replyTo: ChatMessage | null;
   onCancelReply: () => void;
@@ -64,9 +69,11 @@ export function Composer({
   const [picked, setPicked] = useState<Picked[]>([]);
   const [open, setOpen] = useState<Open | null>(null);
   const [index, setIndex] = useState(0);
+  /** en móvil, los tres atajos se despliegan con «+» */
+  const [more, setMore] = useState(false);
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  // Al editar, la caja se llena con el mensaje tal como se lee.
+  // Al editar, la barra se llena con el mensaje tal como se lee.
   useEffect(() => {
     if (!editing) return;
     setText(plainText(editing.content));
@@ -77,11 +84,17 @@ export function Composer({
     if (replyTo) ref.current?.focus();
   }, [replyTo]);
 
+  /** dónde dejar el cursor tras insertar algo; se aplica al pintar, antes de la siguiente tecla */
+  const caretTo = useRef<number | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(el.scrollHeight, 168)}px`;
+    if (caretTo.current !== null) {
+      el.setSelectionRange(caretTo.current, caretTo.current);
+      caretTo.current = null;
+    }
   }, [text]);
 
   const project = projects.find((p) => p.id === projectId);
@@ -157,27 +170,23 @@ export function Composer({
     const value = text.slice(0, open.start) + insert + text.slice(caret);
     const token = s.token;
     if (token) setPicked((prev) => [...prev.filter((p) => p.shown !== s.shown), { shown: s.shown, token }]);
+    caretTo.current = open.start + insert.length;
     setText(value);
     setOpen(null);
-    const at = open.start + insert.length;
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(at, at);
-    });
+    el.focus();
   };
 
   const insertSymbol = (symbol: Trigger) => {
     const el = ref.current;
     if (!el) return;
+    setMore(false);
     const caret = el.selectionStart ?? text.length;
     const needsSpace = symbol !== "/" && caret > 0 && !/\s$/.test(text.slice(0, caret));
     const value = symbol === "/" ? "/" : text.slice(0, caret) + (needsSpace ? " " : "") + symbol + text.slice(caret);
     const at = symbol === "/" ? 1 : caret + (needsSpace ? 2 : 1);
+    caretTo.current = at;
     sync(value, at);
-    requestAnimationFrame(() => {
-      el.focus();
-      el.setSelectionRange(at, at);
-    });
+    el.focus();
   };
 
   const clear = () => {
@@ -188,6 +197,7 @@ export function Composer({
   const submit = () => {
     if (!text.trim()) return;
     if (onSubmit(text, picked) !== false) clear();
+    ref.current?.focus();
   };
   const cancel = () => {
     if (editing) {
@@ -196,129 +206,157 @@ export function Composer({
     } else if (replyTo) onCancelReply();
   };
 
-  const tool =
-    "flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] font-medium text-ink-2 transition hover:bg-hover hover:text-ink";
+  const round = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-hover hover:text-ink";
 
   return (
-    <div className="relative border-t border-line bg-surface px-3 pb-3 pt-2.5 md:px-5 md:pb-4">
-      {open && suggestions.length > 0 && (
-        <div
-          role="listbox"
-          aria-label={open.trigger === "@" ? "Personas" : open.trigger === "#" ? "Fichas" : "Órdenes"}
-          className="absolute bottom-full left-3 right-3 z-30 mb-1 max-h-[320px] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-xl md:left-5 md:right-auto md:w-[440px]"
-        >
-          {suggestions.map((s, i) => (
-            <button
-              key={s.key}
-              type="button"
-              role="option"
-              aria-selected={i === index}
-              onMouseEnter={() => setIndex(i)}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(s);
-              }}
-              className={cx(
-                "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left",
-                i === index ? "bg-hover" : ""
-              )}
-            >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center">{s.icon}</span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-[14.5px] font-semibold text-ink">{s.label}</span>
-                <span className="truncate text-[13px] text-ink-3">{s.note}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="relative shrink-0 border-t border-line bg-surface px-2 pb-2 pt-2 md:px-4 md:pb-2.5">
+      <div className="relative mx-auto w-full max-w-[860px]">
+        {open && suggestions.length > 0 && (
+          <div
+            role="listbox"
+            aria-label={open.trigger === "@" ? "Personas" : open.trigger === "#" ? "Fichas" : "Órdenes"}
+            className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-[320px] overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-xl md:right-auto md:w-[440px]"
+          >
+            {suggestions.map((s, i) => (
+              <button
+                key={s.key}
+                type="button"
+                role="option"
+                aria-selected={i === index}
+                onMouseEnter={() => setIndex(i)}
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  pick(s);
+                }}
+                className={cx("flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left", i === index ? "bg-hover" : "")}
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center">{s.icon}</span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-[14.5px] font-semibold text-ink">{s.label}</span>
+                  <span className="truncate text-[13px] text-ink-3">{s.note}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
 
-      {(replyTo || editing) && (
-        <div className="mb-2 flex items-center gap-2 rounded-lg bg-hover py-1.5 pl-3 pr-1.5 text-[13.5px]">
-          <span className="min-w-0 flex-1 truncate text-ink-2">
-            <span className="font-semibold text-ink">
-              {editing ? "Editando tu mensaje" : `Respondiendo a ${replyTo?.senderName.split(" ")[0]}`}
+        {(replyTo || editing) && (
+          <div className="mb-2 flex items-center gap-2.5 rounded-2xl border-l-4 border-div bg-hover py-1.5 pl-3 pr-1.5">
+            {editing ? <Pencil className="h-4 w-4 shrink-0 text-div-ink" /> : <CornerUpLeft className="h-4 w-4 shrink-0 text-div-ink" />}
+            <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
+              <span className="block font-semibold text-div-ink">
+                {editing ? "Editando tu mensaje" : `Respondiendo a ${replyTo?.senderName.split(" ")[0]}`}
+              </span>
+              <span className="block truncate text-ink-2">{plainText((editing ?? replyTo)?.content ?? "")}</span>
             </span>
-            {!editing && replyTo && <> · {plainText(replyTo.content)}</>}
-          </span>
+            <button type="button" onClick={cancel} aria-label="Cancelar" title="Cancelar (Esc)" className={cx(round, "!h-9 !w-9")}>
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        {more && (
+          <div className="mb-2 flex gap-2 sm:hidden">
+            {SHORTCUTS.map((s) => (
+              <button
+                key={s.symbol}
+                type="button"
+                onClick={() => insertSymbol(s.symbol)}
+                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong text-[14px] font-semibold text-ink-2"
+              >
+                <s.icon className="h-4 w-4" />
+                {s.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex items-end gap-2">
+          <div className="flex min-h-12 min-w-0 flex-1 items-end rounded-[24px] border border-line-strong bg-canvas px-1 transition focus-within:border-ink-3 focus-within:bg-surface">
+            <button
+              type="button"
+              onClick={() => setMore((m) => !m)}
+              aria-label="Nombrar, enlazar u órdenes"
+              aria-expanded={more}
+              className={cx(round, "mb-[3px] sm:hidden")}
+            >
+              <Plus className={cx("h-5 w-5 transition-transform", more && "rotate-45")} />
+            </button>
+            {SHORTCUTS.map((s) => (
+              <button
+                key={s.symbol}
+                type="button"
+                onClick={() => insertSymbol(s.symbol)}
+                title={s.title}
+                aria-label={s.label}
+                className={cx(round, "mb-[3px] hidden sm:flex")}
+              >
+                <s.icon className="h-[18px] w-[18px]" />
+              </button>
+            ))}
+            <textarea
+              ref={ref}
+              rows={1}
+              value={text}
+              aria-label="Mensaje"
+              placeholder="Mensaje"
+              onChange={(e) => sync(e.target.value, e.target.selectionStart ?? e.target.value.length)}
+              onClick={(e) => setOpen(detect(text, e.currentTarget.selectionStart ?? text.length))}
+              onBlur={() => setOpen(null)}
+              onKeyDown={(e) => {
+                if (open && suggestions.length) {
+                  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                    e.preventDefault();
+                    setIndex((i) => (i + (e.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length);
+                    return;
+                  }
+                  if (e.key === "Enter" || e.key === "Tab") {
+                    e.preventDefault();
+                    pick(suggestions[index]);
+                    return;
+                  }
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setOpen(null);
+                    return;
+                  }
+                }
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  submit();
+                } else if (e.key === "ArrowUp" && !text) {
+                  e.preventDefault();
+                  onEditLast();
+                } else if (e.key === "Escape" && (replyTo || editing)) {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  cancel();
+                }
+              }}
+              className="block max-h-[168px] min-w-0 flex-1 resize-none self-center bg-transparent px-2 py-3 text-[15.5px] leading-[1.4] text-ink placeholder:text-ink-4 focus:outline-none"
+            />
+          </div>
           <button
             type="button"
-            onClick={cancel}
-            aria-label="Cancelar"
-            title="Cancelar (Esc)"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-surface"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      <div className="rounded-xl border border-line-strong bg-surface focus-within:border-ink-3">
-        <textarea
-          ref={ref}
-          rows={1}
-          value={text}
-          aria-label="Mensaje"
-          placeholder="Escribe al equipo"
-          onChange={(e) => sync(e.target.value, e.target.selectionStart ?? e.target.value.length)}
-          onClick={(e) => setOpen(detect(text, e.currentTarget.selectionStart ?? text.length))}
-          onBlur={() => setOpen(null)}
-          onKeyDown={(e) => {
-            if (open && suggestions.length) {
-              if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-                e.preventDefault();
-                setIndex((i) => (i + (e.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length);
-                return;
-              }
-              if (e.key === "Enter" || e.key === "Tab") {
-                e.preventDefault();
-                pick(suggestions[index]);
-                return;
-              }
-              if (e.key === "Escape") {
-                e.preventDefault();
-                e.stopPropagation();
-                setOpen(null);
-                return;
-              }
-            }
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              submit();
-            } else if (e.key === "ArrowUp" && !text) {
-              e.preventDefault();
-              onEditLast();
-            } else if (e.key === "Escape" && (replyTo || editing)) {
-              e.preventDefault();
-              e.stopPropagation();
-              cancel();
-            }
-          }}
-          className="block max-h-[168px] w-full resize-none bg-transparent px-3.5 pb-1 pt-3 text-[15px] leading-[1.5] text-ink placeholder:text-ink-4 focus:outline-none"
-        />
-        <div className="flex items-center gap-0.5 px-1.5 pb-1.5">
-          <button type="button" onClick={() => insertSymbol("@")} title="Nombrar a una persona (@)" className={tool}>
-            <AtSign className="h-4 w-4" />
-            <span className="hidden sm:inline">Nombrar</span>
-          </button>
-          <button type="button" onClick={() => insertSymbol("#")} title="Enlazar cliente, proyecto, tarea u oportunidad (#)" className={tool}>
-            <Hash className="h-4 w-4" />
-            <span className="hidden sm:inline">Enlazar</span>
-          </button>
-          <button type="button" onClick={() => insertSymbol("/")} title="Dar una orden (/)" className={tool}>
-            <Slash className="h-4 w-4" />
-            <span className="hidden sm:inline">Órdenes</span>
-          </button>
-          <Btn
-            variant="primary"
             onClick={submit}
             disabled={!text.trim()}
-            title="Intro envía. Mayús + Intro salta de línea."
-            className="ml-auto"
+            aria-label={editing ? "Guardar" : "Enviar"}
+            title={editing ? "Guardar (Intro)" : "Enviar (Intro). Mayús + Intro salta de línea."}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-div text-div-on transition disabled:bg-hover disabled:text-ink-4"
           >
-            {editing ? "Guardar" : "Enviar"}
-          </Btn>
+            {editing ? <Check className="h-5 w-5" /> : <SendHorizontal className="h-5 w-5" />}
+          </button>
         </div>
+
+        <p className="hidden items-center gap-4 overflow-hidden whitespace-nowrap px-3 pt-1.5 text-[12.5px] text-ink-3 md:flex">
+          {SHORTCUTS.map((s) => (
+            <span key={s.symbol}>
+              <b className="font-semibold text-ink-2">{s.symbol}</b> {s.label.toLowerCase()}
+            </span>
+          ))}
+          <span className="ml-auto hidden 2xl:inline">Intro envía, Mayús + Intro salta de línea</span>
+        </p>
       </div>
     </div>
   );

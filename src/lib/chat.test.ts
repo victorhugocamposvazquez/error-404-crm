@@ -5,6 +5,7 @@ import {
   buildTokens,
   groupForDisplay,
   mentionsOf,
+  noticeOf,
   parseCommand,
   parseContent,
   plainText,
@@ -129,4 +130,20 @@ test("groupForDisplay marca dónde empiezan los mensajes nuevos de otros", () =>
     rows.map((r) => (r.type === "message" ? r.message.id : r.type)),
     ["day", "1", "2", "new", "3"]
   );
+});
+
+test("noticeOf reconoce los avisos que hablan de una tarea", () => {
+  assert.deepEqual(noticeOf("creó la tarea #[Preparar demo](t:t9) para @[Diego Roldán](m:m-diego)"), {
+    type: "task_created",
+    taskId: "t9",
+    label: "Preparar demo",
+  });
+  assert.deepEqual(noticeOf("creó la tarea #[Llamar](t:t3) a partir de un mensaje"), { type: "task_created", taskId: "t3", label: "Llamar" });
+  assert.deepEqual(noticeOf("completó la tarea #[Kick-off](t:t1)"), { type: "task_done", taskId: "t1", label: "Kick-off" });
+});
+
+test("noticeOf deja el resto como texto", () => {
+  assert.deepEqual(noticeOf("cambió el estado del proyecto a «En revisión»"), { type: "text" });
+  assert.deepEqual(noticeOf("añadió a Clara al equipo"), { type: "text" });
+  assert.deepEqual(noticeOf("creó la tarea sin enlazar"), { type: "text" });
 });

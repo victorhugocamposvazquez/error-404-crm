@@ -193,3 +193,14 @@ export function teamOf(project: Project, tasks: Task[]): string[] {
 }
 
 export const QUICK_REACTIONS = ["👍", "✅", "👀", "❤️", "😂"];
+
+export type Notice =
+  | { type: "task_created" | "task_done"; taskId: string; label: string }
+  | { type: "text" };
+
+/** Qué cuenta un aviso automático: si habla de una tarea, se pinta como tarjeta de tarea. */
+export function noticeOf(content: string): Notice {
+  const type = content.startsWith("creó la tarea ") ? "task_created" : content.startsWith("completó la tarea ") ? "task_done" : null;
+  const ref = type && parseContent(content).find((p) => p.type === "ref" && p.kind === "task");
+  return type && ref && ref.type === "ref" ? { type, taskId: ref.id, label: ref.label } : { type: "text" };
+}

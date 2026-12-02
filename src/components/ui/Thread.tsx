@@ -41,7 +41,18 @@ export function Thread({
         onChange={setChannel}
         options={CHANNELS.map((c) => ({ ...c, count: all.filter((m) => m.channel === c.value).length }))}
       />
-      <div className="mt-6 space-y-7">
+      <p
+        className={`mt-4 rounded-md border px-3 py-2 text-[12.5px] ${
+          channel === "cliente"
+            ? "border-ok/30 bg-ok/10 text-ok"
+            : "border-line bg-surface-2 text-ink-3"
+        }`}
+      >
+        {channel === "cliente"
+          ? "Canal compartido con el cliente — todo lo que escribas aquí es visible para el cliente."
+          : "Canal interno privado — solo visible para tu equipo."}
+      </p>
+      <div className="mt-5 space-y-7">
         {list.length === 0 && (
           <p className="text-[13px] text-ink-3">
             {channel === "interno"

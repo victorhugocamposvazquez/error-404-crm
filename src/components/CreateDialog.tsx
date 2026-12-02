@@ -4,11 +4,11 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { CreateKind, CreateState, useCrm } from "@/context/CrmContext";
-import { LEAD_STAGE_META, SERVICE_TYPE_META } from "@/lib/format";
+import { CLIENT_STATUS_META, LEAD_STAGE_META, SERVICE_TYPE_META } from "@/lib/format";
 import { isoDay } from "@/lib/id";
-import { LeadStage, ServiceType } from "@/types/crm";
+import { ClientStatus, LeadStage, ServiceType } from "@/types/crm";
 import { Btn, Dialog, Dot, Menu, Tabs } from "@/components/ui/kit";
-import { LeadStageIcon, divisionOptions, leadStageOptions, memberOptions, serviceOptions } from "@/components/ui/status";
+import { ClientStatusDot, LeadStageIcon, clientStatusOptions, divisionOptions, leadStageOptions, memberOptions, serviceOptions } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 
 const chip =
@@ -41,9 +41,14 @@ function CreateForm({ initial }: { initial: CreateState }) {
   const [division, setDivision] = useState(presetClient?.divisionId || crm.divisionId || divisions[0]?.id || "");
   const [owner, setOwner] = useState(currentUser.id);
   const [stage, setStage] = useState<LeadStage>("nuevo");
+  const [clientStatus, setClientStatus] = useState<ClientStatus>("onboarding");
   const [service, setService] = useState<ServiceType>("crm_producto");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [sector, setSector] = useState("");
+  const [notes, setNotes] = useState("");
   const [clientId, setClientId] = useState(initial.clientId ?? "");
   const [more, setMore] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -66,8 +71,8 @@ function CreateForm({ initial }: { initial: CreateState }) {
         companyName: name.trim(),
         title: second.trim(),
         contactName: "",
-        email: "",
-        phone: "",
+        email: email.trim(),
+        phone: phone.trim(),
         serviceType: service,
         stage,
         estimatedValue: Number(amount) || 0,
@@ -75,21 +80,22 @@ function CreateForm({ initial }: { initial: CreateState }) {
         ownerId: owner,
         nextFollowUp: date,
         nextAction: "",
-        notes: "",
+        notes: notes.trim(),
       });
     } else if (kind === "client") {
-      crm.addClient({
+      const created = crm.addClient({
         divisionId: division,
         companyName: name.trim(),
         contactName: second.trim(),
-        email: "",
-        phone: "",
-        sector: "",
-        status: "onboarding",
+        email: email.trim(),
+        phone: phone.trim(),
+        sector: sector.trim(),
+        status: clientStatus,
         health: "excelente",
         ownerId: owner,
-        notes: "",
+        notes: notes.trim(),
       });
+      if (!more) crm.openDetail("clientes", created.id, created.divisionId || null);
     } else if (client) {
       const project = crm.addProject({
         divisionId: client.divisionId,
@@ -108,6 +114,10 @@ function CreateForm({ initial }: { initial: CreateState }) {
     if (more) {
       setName("");
       setSecond("");
+      setEmail("");
+      setPhone("");
+      setSector("");
+      setNotes("");
       nameRef.current?.focus();
     } else {
       crm.closeCreate();
@@ -150,6 +160,16 @@ function CreateForm({ initial }: { initial: CreateState }) {
           aria-label={copy.second}
           className="mt-3 w-full bg-transparent text-[14.5px] text-ink-2 placeholder:text-ink-4 focus:outline-none"
         />
+        {kind === "client" && (
+          <textarea
+            rows={2}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Notas iniciales sobre el cliente (opcional)"
+            aria-label="Notas iniciales"
+            className="mt-3 w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-ink-2 placeholder:text-ink-4 focus:outline-none"
+          />
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2.5 px-6 pb-6 pt-3">
@@ -169,6 +189,37 @@ function CreateForm({ initial }: { initial: CreateState }) {
             <LeadStageIcon stage={stage} />
             <span className="truncate">{LEAD_STAGE_META[stage].label}</span>
           </Menu>
+        )}
+        {kind === "client" && (
+          <>
+            <Menu value={clientStatus} options={clientStatusOptions} onChange={setClientStatus} label="Estado" className={chip}>
+              <ClientStatusDot status={clientStatus} />
+              <span className="truncate">{CLIENT_STATUS_META[clientStatus].label}</span>
+            </Menu>
+            <input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="correo@empresa.com"
+              aria-label="Correo"
+              className={`${chipInput} w-[180px]`}
+            />
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Teléfono"
+              aria-label="Teléfono"
+              className={`${chipInput} w-[136px]`}
+            />
+            <input
+              value={sector}
+              onChange={(e) => setSector(e.target.value)}
+              placeholder="Sector"
+              aria-label="Sector"
+              className={`${chipInput} w-[140px]`}
+            />
+          </>
         )}
         {kind !== "client" && (
           <Menu value={service} options={serviceOptions} onChange={setService} label="Servicio" className={chip}>

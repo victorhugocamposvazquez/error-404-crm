@@ -3,7 +3,7 @@
 // Proyectos: lista agrupada por estado y ficha con tareas y conversación.
 
 import React, { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { MessageSquare, Plus, Trash2 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { PROJECT_STATUS_META, SERVICE_TYPE_META, formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
@@ -72,7 +72,7 @@ function Progress({ done, total }: { done: number; total: number }) {
 }
 
 function ProjectList() {
-  const { projects, clients, tasks, getMember, openDetail, openCreate, updateProject } = useCrm();
+  const { projects, clients, tasks, messages, getMember, openDetail, openCreate, updateProject } = useCrm();
   const { division, inScope } = useScope();
   const [tab, setTab] = useState<Tab>("activos");
   const [query, setQuery] = useState("");
@@ -119,6 +119,7 @@ function ProjectList() {
         onOpen={(p) => openDetail("proyectos", p.id)}
         row={(p) => {
           const own = tasks.filter((t) => t.projectId === p.id);
+          const msgCount = messages.filter((m) => m.entityType === "project" && m.entityId === p.id).length;
           const late = !!p.targetDate && p.targetDate < today && p.status !== "entregado";
           return (
             <>
@@ -133,6 +134,15 @@ function ProjectList() {
               </Menu>
               <span className="max-w-[44%] shrink-0 truncate font-medium text-ink">{p.name}</span>
               <span className="min-w-0 flex-1 truncate text-ink-3">{clientName(p)}</span>
+              {msgCount > 0 && (
+                <span
+                  title={`${msgCount} mensajes en el chat del proyecto`}
+                  className="inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-ink-3"
+                >
+                  <MessageSquare className="h-3.5 w-3.5" />
+                  {msgCount}
+                </span>
+              )}
               <Progress done={own.filter((t) => t.status === "hecho").length} total={own.length} />
               <span className={cx("w-14 shrink-0 text-right text-[12px] tabular-nums", late ? "text-warn" : "text-ink-3")}>
                 {p.targetDate && formatDateES(p.targetDate)}
@@ -201,8 +211,9 @@ function TaskRow({ task }: { task: Task }) {
 }
 
 function ProjectPage({ project }: { project: Project }) {
-  const { updateProject, deleteProject, closeDetail, clients, tasks, team, getMember, currentUser, addTask, openDetail, divisions } = useCrm();
+  const { updateProject, deleteProject, closeDetail, clients, tasks, messages, team, getMember, currentUser, addTask, openDetail, divisions } = useCrm();
   const [draft, setDraft] = useState("");
+  const [panel, setPanel] = useState<"tareas" | "chat">("tareas");
   const set = (patch: Partial<Project>) => updateProject(project.id, patch);
   const client = clients.find((c) => c.id === project.clientId);
   const division = divisions.find((d) => d.id === project.divisionId);
@@ -211,6 +222,7 @@ function ProjectPage({ project }: { project: Project }) {
     .filter((t) => t.projectId === project.id)
     .sort((a, b) => TASK_STATUSES.indexOf(a.status) - TASK_STATUSES.indexOf(b.status));
   const done = own.filter((t) => t.status === "hecho").length;
+  const projectMsgCount = messages.filter((m) => m.entityType === "project" && m.entityId === project.id).length;
 
   const add = () => {
     if (!draft.trim()) return;
@@ -301,30 +313,43 @@ function ProjectPage({ project }: { project: Project }) {
         className="-ml-2 mt-3"
       />
 
-      <Section title="Tareas" meta={own.length ? `${done}/${own.length}` : undefined}>
-        <div className="mb-4 flex items-center gap-3">
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && add()}
-            aria-label="Nueva tarea"
-            placeholder="Añadir tarea y pulsar Intro"
-            className="h-10 w-full rounded-md border border-line bg-transparent px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
-          />
-          <Btn variant="outline" onClick={add} disabled={!draft.trim()}>
-            <Plus className="h-3.5 w-3.5" />
-            Añadir
-          </Btn>
-        </div>
-        {own.length === 0 && <p className="py-2 text-[13px] text-ink-3">Sin tareas todavía.</p>}
-        {own.map((t) => (
-          <TaskRow key={t.id} task={t} />
-        ))}
-      </Section>
+      <div className="mt-7 flex items-center justify-between border-b border-line pb-3">
+        <Tabs
+          value={panel}
+          onChange={setPanel}
+          options={[
+            { value: "tareas", label: "Tareas", count: own.length },
+            { value: "chat", label: "Chat del proyecto", count: projectMsgCount },
+          ]}
+        />
+      </div>
 
-      <Section title="Conversación">
-        <Thread entityType="project" entityId={project.id} />
-      </Section>
+      {panel === "tareas" ? (
+        <Section title="Tareas" meta={own.length ? `${done}/${own.length}` : undefined}>
+          <div className="mb-4 flex items-center gap-3">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && add()}
+              aria-label="Nueva tarea"
+              placeholder="Añadir tarea y pulsar Intro"
+              className="h-10 w-full rounded-md border border-line bg-transparent px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
+            />
+            <Btn variant="outline" onClick={add} disabled={!draft.trim()}>
+              <Plus className="h-3.5 w-3.5" />
+              Añadir
+            </Btn>
+          </div>
+          {own.length === 0 && <p className="py-2 text-[13px] text-ink-3">Sin tareas todavía.</p>}
+          {own.map((t) => (
+            <TaskRow key={t.id} task={t} />
+          ))}
+        </Section>
+      ) : (
+        <Section title="Chat del proyecto">
+          <Thread entityType="project" entityId={project.id} />
+        </Section>
+      )}
     </DetailPage>
   );
 }

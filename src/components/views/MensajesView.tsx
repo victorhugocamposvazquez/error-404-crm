@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AtSign, PanelRight, Search } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
-import { fold, plainText, teamOf } from "@/lib/chat";
+import { fold, noticeOf, plainText, teamOf } from "@/lib/chat";
 import { PROJECT_STATUS_META, formatClock, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
 import { ChatMessage } from "@/types/crm";
@@ -124,7 +124,12 @@ export function MensajesView() {
     const m = chat.hit ?? chat.last;
     if (!m) return "Sin mensajes todavía";
     const name = m.senderName.split(" ")[0];
-    if (m.kind === "system") return `${name} ${plainText(m.content)}`;
+    if (m.kind === "system") {
+      const notice = noticeOf(m.content);
+      if (notice.type === "task_created") return `${name} creó la tarea «${notice.label}»`;
+      if (notice.type === "task_done") return `${name} completó «${notice.label}»`;
+      return `${name} ${plainText(m.content)}`;
+    }
     return `${m.senderId === currentUser.id ? "Tú" : name}: ${plainText(m.content)}`;
   };
 

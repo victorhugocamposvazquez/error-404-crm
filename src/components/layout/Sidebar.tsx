@@ -28,6 +28,7 @@ import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Theme, applyTheme, currentTheme } from "@/lib/theme";
 import { Btn, Dialog, Dot, Menu, Option, cx, iconBtn } from "@/components/ui/kit";
 import { OPEN_LEAD_STAGES } from "@/components/ui/status";
+import { useChats } from "@/components/chat/useChats";
 import { useScope } from "@/components/views/scope";
 import { isoDay } from "@/lib/id";
 
@@ -76,6 +77,7 @@ function useTheme() {
 /** Lo pendiente de cada sección dentro de la división en la que se está. */
 function useCounts(): Partial<Record<ActiveView, number>> {
   const { leads, tasks, projects, currentUser } = useCrm();
+  const unread = useChats().reduce((sum, c) => sum + c.unread, 0);
   const { division, inScope } = useScope();
   const today = isoDay();
   const openLeads = inScope(leads).filter((l) => OPEN_LEAD_STAGES.includes(l.stage));
@@ -94,6 +96,7 @@ function useCounts(): Partial<Record<ActiveView, number>> {
     inicio: dueLeads.length + dueTasks.length,
     captacion: openLeads.length,
     proyectos: scopedProjects.filter((p) => p.status !== "entregado" && p.status !== "pausado").length,
+    mensajes: unread,
   };
 }
 
@@ -210,7 +213,14 @@ export function Sidebar() {
       >
         <it.icon className="h-[18px] w-[18px] shrink-0" />
         <span className="flex-1 truncate text-left">{it.label}</span>
-        {count > 0 && <span className={cx("text-[13px] tabular-nums", !isActive && "text-ink-3")}>{count}</span>}
+        {count > 0 &&
+          (it.id === "mensajes" ? (
+            <span title="Mensajes sin leer" className="flex h-5 min-w-5 items-center justify-center rounded-full bg-div px-1.5 text-[12px] font-bold tabular-nums text-div-on">
+              {count}
+            </span>
+          ) : (
+            <span className={cx("text-[13px] tabular-nums", !isActive && "text-ink-3")}>{count}</span>
+          ))}
       </button>
     );
   };
@@ -339,7 +349,7 @@ export function MobileTabs() {
           >
             <span className="relative flex">
               <it.icon className="h-5 w-5" />
-              {it.id === "inicio" && count > 0 && (
+              {(it.id === "inicio" || it.id === "mensajes") && count > 0 && (
                 <span className="absolute -right-3 -top-1.5 min-w-[16px] rounded-full bg-btn px-1 text-center text-[10.5px] font-bold leading-4 text-btn-ink">
                   {count}
                 </span>

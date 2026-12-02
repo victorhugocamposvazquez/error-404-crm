@@ -344,93 +344,77 @@ export const INITIAL_TASKS: Task[] = [
   },
 ];
 
+/** Instante de ejemplo: hace `daysAgo` días a la hora indicada. */
+function at(daysAgo: number, time: string): string {
+  const [h, m] = time.split(":").map(Number);
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(h, m, 0, 0);
+  return d.toISOString();
+}
+
+const say = (
+  id: string,
+  entityType: ChatMessage["entityType"],
+  entityId: string,
+  channel: ChatMessage["channel"],
+  sender: { id: string; name: string; role: string; client?: boolean },
+  createdAt: string,
+  content: string,
+  extra: Partial<ChatMessage> = {}
+): ChatMessage => ({
+  id,
+  entityType,
+  entityId,
+  channel,
+  senderId: sender.id,
+  senderName: sender.name,
+  senderRole: sender.role,
+  ...(sender.client ? { isClientAuthor: true } : {}),
+  content,
+  createdAt,
+  ...extra,
+});
+
+const HUGO = { id: "m-hugo", name: "Hugo Campos", role: "Dirección & Producto" };
+const CLARA = { id: "m-clara", name: "Clara Méndez", role: "Captación & Cuentas" };
+const DIEGO = { id: "m-diego", name: "Diego Roldán", role: "Gestión de Proyectos" };
+const ELENA = { id: "m-elena", name: "Elena Vidal", role: "Ingeniería & CRMs" };
+
 export const INITIAL_MESSAGES: ChatMessage[] = [
-  {
-    id: "msg-1",
-    entityType: "project",
-    entityId: "proj-1",
-    channel: "interno",
-    senderId: "m-diego",
-    senderName: "Diego Roldán",
-    senderRole: "Gestión de Proyectos",
-    content:
-      "He subido el último feedback de Beatriz. Le encantó que las fichas respiren tanto y que no haya tablas apretadas.",
-    createdAt: "Hoy · 09:45",
-  },
-  {
-    id: "msg-2",
-    entityType: "project",
-    entityId: "proj-1",
-    channel: "interno",
-    senderId: "m-elena",
-    senderName: "Elena Vidal",
-    senderRole: "Ingeniería & CRMs",
-    content:
-      "Genial, hoy dejo lista la vista de presupuestos con el mismo tamaño de letra cómodo y pasamos a conectar los recordatorios.",
-    createdAt: "Hoy · 10:12",
-  },
-  {
-    id: "msg-3",
-    entityType: "project",
-    entityId: "proj-1",
-    channel: "cliente",
-    senderId: "cli-1",
-    senderName: "Dra. Beatriz Navarro",
-    senderRole: "Clínica Dental Aura",
-    isClientAuthor: true,
-    content:
-      "¡Hola equipo! Hemos probado el enlace de avance con recepción y están encantadas con lo fácil que se lee todo. ¿Podemos añadir el campo de 'Doctor asignado' en el filtro?",
-    createdAt: "Hoy · 11:20",
-  },
-  {
-    id: "msg-4",
-    entityType: "project",
-    entityId: "proj-1",
-    channel: "cliente",
-    senderId: "m-hugo",
-    senderName: "Hugo Campos",
-    senderRole: "Dirección & Producto",
-    content:
-      "¡Qué alegría leer eso, Beatriz! Por supuesto, hoy mismo dejamos el filtro por doctor activo para que lo veáis mañana.",
-    createdAt: "Hoy · 11:34",
-  },
-  {
-    id: "msg-5",
-    entityType: "project",
-    entityId: "proj-2",
-    channel: "interno",
-    senderId: "m-elena",
-    senderName: "Elena Vidal",
-    senderRole: "Ingeniería & CRMs",
-    content:
-      "La migración de las 420 propiedades de Norte Inmobiliaria terminó limpia sin errores. Listos para la revisión de esta tarde.",
-    createdAt: "Hoy · 08:50",
-  },
-  {
-    id: "msg-6",
-    entityType: "client",
-    entityId: "cli-2",
-    channel: "cliente",
-    senderId: "cli-2",
-    senderName: "Javier Solís",
-    senderRole: "Norte Inmobiliaria",
-    isClientAuthor: true,
-    content:
-      "Hola Hugo, ¿a qué hora os viene bien hacer la sesión de formación de los 6 agentes el jueves?",
-    createdAt: "Ayer · 17:15",
-  },
-  {
-    id: "msg-7",
-    entityType: "client",
-    entityId: "cli-2",
-    channel: "interno",
-    senderId: "m-clara",
-    senderName: "Clara Méndez",
-    senderRole: "Captación & Cuentas",
-    content:
-      "Nota comercial: Javier comentó que en Q1 quieren ampliar también con la web de captación de propietarios.",
-    createdAt: "Ayer · 18:05",
-  },
+  // CRM Pacientes y Presupuestos · Aura
+  say("msg-1", "project", "proj-1", "interno", DIEGO, at(1, "17:40"),
+    "He subido el último feedback de Beatriz. Le encantó que las fichas respiren tanto y que no haya tablas apretadas.",
+    { reactions: { "👍": ["m-elena", "m-hugo"] } }),
+  say("msg-2", "project", "proj-1", "interno", ELENA, at(0, "10:12"),
+    "Genial, hoy dejo lista la vista de presupuestos y pasamos a #[Conectar recordatorios automáticos por email a las 48h](t:task-2).",
+    { replyToId: "msg-1" }),
+  say("msg-8", "project", "proj-1", "interno", DIEGO, at(0, "10:30"),
+    "@[Hugo Campos](m:m-hugo) ¿cómo llevas #[Diseñar ficha de paciente con historial de presupuestos](t:task-1)? La entrega es el 18 y #[Clínica Dental Aura](c:cli-1) quiere verla antes.",
+    { pinned: true }),
+  say("msg-3", "project", "proj-1", "cliente", { id: "cli-1", name: "Dra. Beatriz Navarro", role: "Clínica Dental Aura", client: true }, at(0, "11:20"),
+    "¡Hola equipo! Hemos probado el enlace de avance con recepción y están encantadas con lo fácil que se lee todo. ¿Podemos añadir el campo de 'Doctor asignado' en el filtro?"),
+  say("msg-4", "project", "proj-1", "cliente", HUGO, at(0, "11:34"),
+    "¡Qué alegría leer eso, Beatriz! Por supuesto, hoy mismo dejamos el filtro por doctor activo para que lo veáis mañana."),
+
+  // Despliegue CRM Inmobiliario Pro
+  say("msg-9", "project", "proj-2", "interno", CLARA, at(1, "18:05"),
+    "Javier comentó que en Q1 quieren ampliar también con la web de captación de propietarios."),
+  say("msg-5", "project", "proj-2", "interno", ELENA, at(0, "08:50"),
+    "La migración de las 420 propiedades de #[Norte Inmobiliaria](c:cli-2) terminó limpia sin errores. Listos para la revisión de esta tarde.",
+    { reactions: { "✅": ["m-clara"] } }),
+  say("msg-10", "project", "proj-2", "interno", ELENA, at(0, "09:20"),
+    "@[Hugo Campos](m:m-hugo) la #[Revisión final con Javier antes de abrir a sus 6 agentes](t:task-4) es hoy a las 17:00. ¿Te unes?"),
+
+  // CRM Comercial y Renovaciones B2B
+  say("msg-11", "project", "proj-4", "interno", ELENA, at(2, "16:10"),
+    "Las alertas de renovación ya salen a 60 días. Falta decidir a quién le llegan cuando la cuenta no tiene comercial."),
+
+  // Conversaciones de la ficha del cliente
+  say("msg-6", "client", "cli-2", "cliente", { id: "cli-2", name: "Javier Solís", role: "Norte Inmobiliaria", client: true }, at(1, "17:15"),
+    "Hola Hugo, ¿a qué hora os viene bien hacer la sesión de formación de los 6 agentes el jueves?"),
+  say("msg-7", "client", "cli-2", "interno", CLARA, at(1, "18:05"),
+    "Nota comercial: Javier comentó que en Q1 quieren ampliar también con la web de captación de propietarios."),
 ];
 
 export const INITIAL_TEMPLATES: CrmTemplate[] = [

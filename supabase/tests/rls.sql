@@ -61,6 +61,15 @@ select t.expect('B no puede hacerse admin', (select count(*) from workspace_memb
 select t.must_fail('B no puede invitar', format($q$insert into workspace_invites (workspace_id, email) values (%L, 'z@x.es')$q$, :'ws'));
 update messages set content = 'editado' where sender_id = :'ma';
 select t.expect('B no edita mensajes de A', (select count(*) from messages where content = 'editado'), 0);
+-- Chat de equipo: en un mensaje ajeno se puede reaccionar, fijar y enlazar una tarea; nada más.
+update messages set reactions = jsonb_build_object('👍', jsonb_build_array(:'mb')), pinned = true where sender_id = :'ma';
+select t.expect('B reacciona y fija un mensaje de A', (select count(*) from messages where sender_id = :'ma' and pinned and reactions ? '👍'), 1);
+update messages set deleted = true, content = '', sender_name = 'Berto', sender_id = :'mb', kind = 'system' where sender_id = :'ma';
+select t.expect('B no borra ni se apropia de un mensaje de A', (select count(*) from messages where sender_id = :'ma' and not deleted and content = 'Hola' and sender_name = 'Ana' and kind = 'user'), 1);
+update messages set content = 'Buenas tardes', edited_at = now(), sender_id = :'ma' where sender_id = :'mb';
+select t.expect('B edita lo suyo, pero no lo firma como A', (select count(*) from messages where sender_id = :'mb' and content = 'Buenas tardes' and edited_at is not null), 1);
+select id as msg_a from messages where sender_id = :'ma' \gset
+select t.must_fail('B no puede reescribir un mensaje de A con un upsert', format($q$insert into messages (id, workspace_id, entity_type, entity_id, channel, sender_id, sender_name, content) values (%L, %L, 'project', '22222222-2222-2222-2222-222222222222', 'interno', %L, 'Ana', 'falso') on conflict (id) do update set content = excluded.content$q$, :'msg_a', :'ws', :'ma'));
 update leads set stage = 'contactado';
 select t.expect('B sí mueve leads', (select count(*) from leads where stage = 'contactado'), 1);
 

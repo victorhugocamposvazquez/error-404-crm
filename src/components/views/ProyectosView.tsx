@@ -2,11 +2,12 @@
 
 // Proyectos: lista agrupada por estado y ficha con tareas y conversación.
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { MessageSquare, Plus, Trash2 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { PROJECT_STATUS_META, SERVICE_TYPE_META, formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
+import { teamOf, threadKey, unreadOf } from "@/lib/chat";
 import { Project, ProjectStatus, Task } from "@/types/crm";
 import {
   Area,
@@ -41,6 +42,9 @@ import {
 } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Thread } from "@/components/ui/Thread";
+import { Conversation } from "@/components/chat/Conversation";
+import { TeamEditor } from "@/components/chat/ContextPanel";
+import { teamMessages } from "@/components/chat/useChats";
 import { useScope } from "@/components/views/scope";
 
 type Tab = "activos" | "entregados" | "pausados" | "todos";
@@ -219,9 +223,14 @@ function TaskRow({ task }: { task: Task }) {
 }
 
 function ProjectPage({ project }: { project: Project }) {
-  const { updateProject, deleteProject, closeDetail, clients, tasks, messages, team, getMember, currentUser, addTask, openDetail, divisions } = useCrm();
+  const { updateProject, deleteProject, closeDetail, clients, tasks, messages, team, getMember, currentUser, addTask, openDetail, openChat, divisions, chatReads, chatReadsReady } = useCrm();
   const [draft, setDraft] = useState("");
-  const [panel, setPanel] = useState<"tareas" | "chat">("tareas");
+  const [panel, setPanel] = useState<"tareas" | "chat" | "cliente">("tareas");
+  // Al abrir el chat se baja lo justo para que la caja de escribir quede a la vista.
+  const chatBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (panel === "chat") chatBox.current?.scrollIntoView({ block: "nearest" });
+  }, [panel]);
   const set = (patch: Partial<Project>) => updateProject(project.id, patch);
   const client = clients.find((c) => c.id === project.clientId);
   const division = divisions.find((d) => d.id === project.divisionId);
@@ -230,7 +239,11 @@ function ProjectPage({ project }: { project: Project }) {
     .filter((t) => t.projectId === project.id)
     .sort((a, b) => TASK_STATUSES.indexOf(a.status) - TASK_STATUSES.indexOf(b.status));
   const done = own.filter((t) => t.status === "hecho").length;
-  const projectMsgCount = messages.filter((m) => m.entityType === "project" && m.entityId === project.id).length;
+  const ofProject = messages.filter((m) => m.entityType === "project" && m.entityId === project.id);
+  const teamUnread = chatReadsReady
+    ? unreadOf(teamMessages(messages, project.id), currentUser.id, chatReads[threadKey("project", project.id)]).count
+    : 0;
+  const clientCount = ofProject.filter((m) => m.channel === "cliente").length;
 
   const add = () => {
     if (!draft.trim()) return;
@@ -304,6 +317,9 @@ function ProjectPage({ project }: { project: Project }) {
               <Progress done={done} total={own.length} />
             </span>
           </Prop>
+          <PropDivider />
+          <p className="pb-1 pl-2 text-[13.5px] text-ink-3">Equipo del proyecto</p>
+          <TeamEditor project={project} />
         </>
       }
     >
@@ -328,7 +344,8 @@ function ProjectPage({ project }: { project: Project }) {
           onChange={setPanel}
           options={[
             { value: "tareas", label: "Tareas", count: own.length },
-            { value: "chat", label: "Chat del proyecto", count: projectMsgCount },
+            { value: "chat", label: "Chat del equipo", count: teamUnread || undefined },
+            { value: "cliente", label: "Con el cliente", count: clientCount || undefined },
           ]}
         />
       </div>
@@ -354,9 +371,28 @@ function ProjectPage({ project }: { project: Project }) {
             <TaskRow key={t.id} task={t} />
           ))}
         </Section>
+      ) : panel === "chat" ? (
+        <div
+          ref={chatBox}
+          className="-mx-5 -mb-6 mt-5 h-[min(580px,62dvh)] overflow-hidden border-t border-line md:-mx-9 md:-mb-9 md:rounded-b-2xl"
+        >
+          <Conversation
+            projectId={project.id}
+            title="Chat del equipo"
+            subtitle={teamOf(project, tasks)
+              .map((id) => getMember(id)?.name.split(" ")[0])
+              .filter(Boolean)
+              .join(", ")}
+            actions={
+              <Btn variant="outline" onClick={() => openChat("project", project.id)}>
+                Abrir en Chat
+              </Btn>
+            }
+          />
+        </div>
       ) : (
-        <Section title="Chat del proyecto">
-          <Thread entityType="project" entityId={project.id} />
+        <Section title="Con el cliente">
+          <Thread entityType="project" entityId={project.id} only="cliente" />
         </Section>
       )}
     </DetailPage>

@@ -163,11 +163,27 @@ with sync_playwright() as p:
        and DB["projects"][0]["owner_id"] == member and DB["tasks"][0]["assignee_id"] == member, str(LOG[n:]))
 
     nav("Proyectos"); pg.get_by_text("CRM de pacientes").first.click(); pg.wait_for_timeout(300)
-    pg.get_by_role("button", name="Chat del proyecto").click(); pg.wait_for_timeout(200)
-    pg.get_by_label("Mensaje").fill("Primer mensaje real"); pg.get_by_role("button", name="Enviar").click(); pg.wait_for_timeout(700)
+    pg.get_by_role("button", name="Chat del equipo").click(); pg.wait_for_timeout(200)
+    box = pg.get_by_label("Mensaje", exact=True)
+    box.fill("Primer mensaje real"); pg.get_by_role("button", name="Enviar", exact=True).click(); pg.wait_for_timeout(700)
     msg = DB["messages"][0] if DB["messages"] else {}
     ok("mensaje guardado con autor real", msg.get("sender_id") == member and msg.get("content") == "Primer mensaje real", str(LOG[-1]))
-    ok("hora del mensaje legible", pg.get_by_text("Hoy · ").count() >= 1)
+    ok("el chat separa los mensajes por día", pg.get_by_text("Hoy", exact=True).count() >= 1)
+
+    # Chat de equipo: nombrar con @, reaccionar, fijar y dar una orden.
+    box.press_sequentially("Oye @an"); pg.wait_for_timeout(200); pg.keyboard.press("Enter")
+    box.press_sequentially("mira esto"); pg.keyboard.press("Enter"); pg.wait_for_timeout(700)
+    named = DB["messages"][1] if len(DB["messages"]) > 1 else {}
+    ok("nombrar a alguien guarda su ficha en el mensaje", named.get("content") == f"Oye @[Ana Admin](m:{member}) mira esto", str(named.get("content")))
+    first = pg.locator(f"#msg-{msg.get('id')}")
+    first.hover(); first.get_by_role("button", name="Reaccionar con 👍").click(); pg.wait_for_timeout(700)
+    ok("reacción guardada", DB["messages"][0].get("reactions") == {"👍": [member]}, str(DB["messages"][0].get("reactions")))
+    first.hover(); first.get_by_role("button", name="Fijar").click(); pg.wait_for_timeout(700)
+    ok("mensaje fijado", DB["messages"][0].get("pinned") is True and pg.get_by_role("button", name="Fijado").count() == 1)
+    box.fill("/estado en curso"); pg.keyboard.press("Enter"); pg.wait_for_timeout(900)
+    notice = DB["messages"][-1]
+    ok("la orden /estado cambia el proyecto y deja aviso en el chat",
+       DB["projects"][0]["status"] == "en_curso" and notice.get("kind") == "system" and "En curso" in notice.get("content", ""), str(notice))
 
     n = len(LOG)
     pg.reload(wait_until="networkidle"); expect(pg.locator("aside").first.get_by_text("Ana Admin")).to_be_visible(); pg.wait_for_timeout(900)

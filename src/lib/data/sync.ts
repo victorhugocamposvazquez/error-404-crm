@@ -22,6 +22,7 @@ export interface SyncClient {
   from(table: string): {
     insert(rows: Row[]): WriteResult;
     upsert(rows: Row[]): WriteResult;
+    update(row: Row): { eq(column: string, value: string): WriteResult };
     delete(): { in(column: string, values: string[]): WriteResult };
   };
 }
@@ -79,7 +80,15 @@ export function createSync(client: SyncClient, workspaceId: string): Sync {
           );
           for (const [id, json] of inserts) synced[key].set(id, json);
         }
-        if (updates.length) {
+        if (updates.length && key === "messages") {
+          // En un mensaje ajeno se puede reaccionar o fijarlo, pero no volver a insertarlo
+          // (un upsert pasa por el permiso de alta, que exige ser su autor): va con UPDATE.
+          for (const [id, json] of updates) {
+            const { id: _id, ...patch } = JSON.parse(json) as Row;
+            await check(client.from(TABLE[key]).update(patch).eq("id", id), `update ${TABLE[key]}`);
+            synced[key].set(id, json);
+          }
+        } else if (updates.length) {
           await check(
             client.from(TABLE[key]).upsert(updates.map(([, json]) => JSON.parse(json) as Row)),
             `update ${TABLE[key]}`

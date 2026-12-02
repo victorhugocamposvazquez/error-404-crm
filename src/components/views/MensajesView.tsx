@@ -1,107 +1,272 @@
 "use client";
 
-// Chat: los hilos de conversación de la división en la que se está, del más reciente al más antiguo.
+// Chat: un chat de equipo por proyecto. A la izquierda los chats con lo que hay sin leer,
+// en el centro la conversación y a la derecha la ficha (cliente, proyecto, tareas, equipo y fijados).
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { AtSign, PanelRight, Search } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
-import { formatMessageTime } from "@/lib/format";
-import { ChatChannel, ChatEntityType, ChatMessage } from "@/types/crm";
-import { Btn, Empty, ViewHeader, cx } from "@/components/ui/kit";
-import { Thread } from "@/components/ui/Thread";
+import { fold, plainText, teamOf } from "@/lib/chat";
+import { formatClock, formatDateES } from "@/lib/format";
+import { isoDay } from "@/lib/id";
+import { ChatMessage } from "@/types/crm";
+import { Btn, Empty, cx, iconBtn } from "@/components/ui/kit";
+import { ProjectStatusIcon } from "@/components/ui/status";
 import { useScope } from "@/components/views/scope";
+import { Conversation } from "@/components/chat/Conversation";
+import { ContextPanel } from "@/components/chat/ContextPanel";
+import { ChatSummary, teamMessages, useChats } from "@/components/chat/useChats";
 
-interface ThreadRef {
-  entityType: ChatEntityType;
-  entityId: string;
-  channel: ChatChannel;
+type Filter = "todos" | "sin_leer" | "nombran";
+
+/** «09:45» si es de hoy, «Ayer» o «30 nov». */
+function shortTime(iso: string): string {
+  const d = new Date(iso);
+  const local = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  if (local === isoDay()) return formatClock(iso);
+  if (local === isoDay(-1)) return "Ayer";
+  return formatDateES(local);
 }
-const same = (a: ThreadRef, b: ThreadRef) =>
-  a.entityType === b.entityType && a.entityId === b.entityId && a.channel === b.channel;
+
+function useIsDesktop() {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const sync = () => setDesktop(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return desktop;
+}
 
 export function MensajesView() {
-  const { messages, projects, clients, selectedChatTarget, setSelectedChatTarget, openDetail } = useCrm();
+  const { detailId, divisionId, projects, clients, tasks, messages, currentUser, openDetail, closeDetail, setActiveView } = useCrm();
   const { division } = useScope();
+  const chats = useChats();
+  const desktop = useIsDesktop();
+  const [filter, setFilter] = useState<Filter>("todos");
+  const [text, setText] = useState("");
+  /** null: la ficha se ve sola en pantallas anchas; true o false cuando se ha elegido */
+  const [info, setInfo] = useState<boolean | null>(null);
+  const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
 
-  const threads = useMemo(() => {
-    const map = new Map<string, ThreadRef & { last: ChatMessage; order: number }>();
-    messages.forEach((m, order) => {
-      map.set(`${m.entityType}:${m.entityId}:${m.channel}`, {
-        entityType: m.entityType,
-        entityId: m.entityId,
-        channel: m.channel,
-        last: m,
-        order,
-      });
-    });
-    const divisionOf = (t: ThreadRef) =>
-      (t.entityType === "project" ? projects : clients).find((x) => x.id === t.entityId)?.divisionId;
-    return [...map.values()]
-      .filter((t) => !division || divisionOf(t) === division.id)
-      .sort((a, b) => b.order - a.order);
-  }, [messages, projects, clients, division]);
+  const q = fold(text.trim());
+  const visible = useMemo(() => {
+    const rows: (ChatSummary & { hit?: ChatMessage })[] = [];
+    for (const chat of chats) {
+      if (filter === "sin_leer" && !chat.unread) continue;
+      if (filter === "nombran" && !chat.mentioned) continue;
+      if (!q) {
+        rows.push(chat);
+        continue;
+      }
+      const byName = fold(chat.project.name).includes(q) || fold(chat.client?.companyName ?? "").includes(q);
+      const hit = [...teamMessages(messages, chat.project.id)]
+        .reverse()
+        .find((m) => m.kind !== "system" && !m.deleted && fold(plainText(m.content)).includes(q));
+      if (byName || hit) rows.push({ ...chat, hit });
+    }
+    return rows;
+  }, [chats, filter, q, messages]);
 
-  const nameOf = (t: ThreadRef) =>
-    (t.entityType === "project"
-      ? projects.find((p) => p.id === t.entityId)?.name
-      : clients.find((c) => c.id === t.entityId)?.companyName) ?? "Eliminado";
-  const current: ThreadRef | undefined =
-    (selectedChatTarget && threads.find((t) => same(t, selectedChatTarget))) ?? threads[0];
+  // En pantalla ancha siempre hay una conversación abierta; en móvil, solo al entrar en una.
+  // La que se abre sola no cambia al filtrar: abrir un chat lo da por leído.
+  const [auto, setAuto] = useState<string | null>(null);
+  useEffect(() => {
+    if (detailId) setAuto(detailId);
+    else if (desktop && (!auto || !chats.some((c) => c.project.id === auto))) setAuto(chats[0]?.project.id ?? null);
+  }, [desktop, detailId, chats, auto]);
+  const shownId = detailId ?? (desktop ? auto : null);
+  const project = projects.find((p) => p.id === shownId);
+  const client = clients.find((c) => c.id === project?.clientId);
+  const open = (id: string, messageId?: string) => {
+    openDetail("mensajes", id, divisionId);
+    setFocus(messageId ? { id: messageId, n: Date.now() } : null);
+  };
+
+  // Alt + ↑ / ↓ cambia de chat.
+  const nav = useRef({ visible, shownId, open });
+  useEffect(() => {
+    nav.current = { visible, shownId, open };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown") || document.body.dataset.overlay) return;
+      const { visible: list, shownId: id, open: go } = nav.current;
+      if (!list.length) return;
+      e.preventDefault();
+      const at = list.findIndex((c) => c.project.id === id);
+      const next = (at + (e.key === "ArrowDown" ? 1 : list.length - 1)) % list.length;
+      go(list[at < 0 ? 0 : next].project.id);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // En pantallas estrechas la ficha tapa la conversación: al cambiar de chat se recoge.
+  useEffect(() => {
+    if (!window.matchMedia("(min-width: 1280px)").matches) setInfo((v) => (v ? false : v));
+  }, [detailId]);
+
+  const unreadChats = chats.filter((c) => c.unread).length;
+  const mentionChats = chats.filter((c) => c.mentioned).length;
+  const toggleInfo = () =>
+    setInfo((v) => (v === null ? !window.matchMedia("(min-width: 1280px)").matches : !v));
+
+  const preview = (chat: ChatSummary & { hit?: ChatMessage }) => {
+    const m = chat.hit ?? chat.last;
+    if (!m) return "Sin mensajes todavía";
+    const name = m.senderName.split(" ")[0];
+    if (m.kind === "system") return `${name} ${plainText(m.content)}`;
+    return `${m.senderId === currentUser.id ? "Tú" : name}: ${plainText(m.content)}`;
+  };
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
-      <ViewHeader scope={division?.name ?? "Todas las divisiones"} title="Chat" />
-      {!current ? (
-        <Empty>
-          Aún no hay conversaciones{division ? ` en ${division.name}` : ""}. Los mensajes se escriben desde la ficha de un
-          proyecto o de un cliente y aparecen aquí.
-        </Empty>
-      ) : (
-        <div className="mx-4 mb-6 flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-surface md:mx-8 md:mb-8 md:flex-row">
-          <div className="max-h-[38%] w-full shrink-0 overflow-y-auto border-b border-line md:max-h-none md:w-[340px] md:border-b-0 md:border-r">
-            {threads.map((t) => (
+    <div className="relative flex h-full min-h-0 min-w-0 bg-surface">
+      {/* Chats */}
+      <div className={cx("h-full w-full shrink-0 flex-col border-line md:flex md:w-[300px] md:border-r", detailId ? "hidden" : "flex")}>
+        <div className="shrink-0 px-4 pb-3 pt-5 md:pt-7">
+          <p className="mb-1 flex items-center gap-2 text-[13.5px] font-semibold text-div-ink">
+            <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-div" />
+            {division?.name ?? "Todas las divisiones"}
+          </p>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">Chat</h1>
+          <label className="mt-4 flex h-10 items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 text-ink-3 focus-within:border-line-strong">
+            <Search className="h-4 w-4 shrink-0" />
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => e.key === "Escape" && setText("")}
+              aria-label="Buscar proyecto o mensaje"
+              placeholder="Buscar proyecto o mensaje"
+              className="w-full bg-transparent text-[14.5px] text-ink placeholder:text-ink-4 focus:outline-none"
+            />
+          </label>
+          <div role="group" aria-label="Qué chats ver" className="mt-3 flex gap-1 rounded-[10px] bg-canvas p-1">
+            {(
+              [
+                ["todos", "Todos", 0],
+                ["sin_leer", "Sin leer", unreadChats],
+                ["nombran", "Me nombran", mentionChats],
+              ] as [Filter, string, number][]
+            ).map(([value, label, count]) => (
               <button
-                key={`${t.entityType}:${t.entityId}:${t.channel}`}
+                key={value}
                 type="button"
-                onClick={() => setSelectedChatTarget({ entityType: t.entityType, entityId: t.entityId, channel: t.channel })}
+                onClick={() => setFilter(value)}
+                aria-pressed={filter === value}
                 className={cx(
-                  "block w-full border-b border-line-subtle px-5 py-3.5 text-left hover:bg-hover",
-                  same(t, current) && "bg-hover"
+                  "flex h-8 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[13.5px] transition",
+                  filter === value ? "bg-surface font-semibold text-ink shadow-sm" : "font-medium text-ink-2 hover:text-ink"
                 )}
               >
-                <span className="flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[14px] font-medium text-ink">{nameOf(t)}</span>
-                  <span className="shrink-0 text-[11.5px] text-ink-4">{formatMessageTime(t.last.createdAt)}</span>
-                </span>
-                <span className="mt-1.5 flex items-baseline gap-2">
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-ink-3">
-                    {t.last.senderName.split(" ")[0]}: {t.last.content}
-                  </span>
-                  <span className="shrink-0 text-[11.5px] text-ink-4">
-                    {t.channel === "interno" ? "Interno" : "Con cliente"}
-                  </span>
-                </span>
+                {label}
+                {count > 0 && <span className="tabular-nums text-ink-3">{count}</span>}
               </button>
             ))}
           </div>
-          <div className="min-w-0 flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-[720px] px-5 py-6 md:px-10 md:py-8">
-              <div className="mb-8 flex items-center gap-3">
-                <h2 className="min-w-0 flex-1 truncate text-[16px] font-semibold text-ink">{nameOf(current)}</h2>
-                <Btn
-                  variant="outline"
-                  onClick={() => openDetail(current.entityType === "project" ? "proyectos" : "clientes", current.entityId)}
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+          {chats.length === 0 ? (
+            <Empty action={<Btn variant="outline" onClick={() => setActiveView("proyectos", divisionId)}>Ver proyectos</Btn>}>
+              No estás en el equipo de ningún proyecto{division ? ` de ${division.name}` : ""}. Cuando te añadan a uno, su chat aparecerá aquí.
+            </Empty>
+          ) : visible.length === 0 ? (
+            <p className="px-3 py-10 text-center text-[14.5px] text-ink-3">
+              {q ? `Nada con «${text.trim()}».` : filter === "sin_leer" ? "Estás al día: no hay nada sin leer." : "Nadie te ha nombrado en lo que tienes sin leer."}
+            </p>
+          ) : (
+            visible.map((chat) => {
+              const current = chat.project.id === shownId;
+              const m = chat.hit ?? chat.last;
+              return (
+                <button
+                  key={chat.project.id}
+                  type="button"
+                  onClick={() => open(chat.project.id, chat.hit?.id)}
+                  aria-current={current ? "true" : undefined}
+                  className={cx(
+                    "flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition",
+                    current ? "md:bg-div-soft" : "hover:bg-hover"
+                  )}
                 >
-                  {current.entityType === "project" ? "Abrir proyecto" : "Abrir cliente"}
-                </Btn>
-              </div>
-              <Thread
-                key={`${current.entityType}:${current.entityId}:${current.channel}`}
-                entityType={current.entityType}
-                entityId={current.entityId}
-                initialChannel={current.channel}
-              />
-            </div>
+                  <span className="flex h-6 w-5 shrink-0 items-center justify-center">
+                    <ProjectStatusIcon status={chat.project.status} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline gap-2">
+                      <span className={cx("min-w-0 flex-1 truncate text-[15px] text-ink", chat.unread ? "font-bold" : "font-semibold")}>
+                        {chat.project.name}
+                      </span>
+                      {m && <span className={cx("shrink-0 text-[12.5px] tabular-nums", chat.unread ? "font-semibold text-div-ink" : "text-ink-3")}>{shortTime(m.createdAt)}</span>}
+                    </span>
+                    <span className="mt-0.5 flex items-center gap-2">
+                      <span className={cx("min-w-0 flex-1 truncate text-[14px]", chat.unread ? "text-ink" : "text-ink-3")}>{preview(chat)}</span>
+                      {chat.mentioned && (
+                        <span title="Te nombran" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-div-soft text-div-ink">
+                          <AtSign className="h-3 w-3" />
+                        </span>
+                      )}
+                      {chat.unread > 0 && (
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-div px-1.5 text-[12px] font-bold tabular-nums text-div-on">
+                          {chat.unread}
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Conversación */}
+      <div className={cx("h-full min-w-0 flex-1 md:flex", detailId ? "flex" : "hidden")}>
+        {project ? (
+          <Conversation
+            projectId={project.id}
+            title={project.name}
+            subtitle={`${client?.companyName ?? "Sin cliente"} · ${teamOf(project, tasks).length} en el equipo`}
+            onBack={closeDetail}
+            onTitle={toggleInfo}
+            focus={focus}
+            actions={
+              <button
+                type="button"
+                onClick={toggleInfo}
+                aria-label="Ficha: cliente, proyecto, tareas y equipo"
+                title="Ficha: cliente, proyecto, tareas y equipo"
+                className={iconBtn}
+              >
+                <PanelRight className="h-[18px] w-[18px]" />
+              </button>
+            }
+          />
+        ) : (
+          <div className="flex flex-1 items-center justify-center">
+            <Empty>{chats.length ? "Elige un chat de la lista." : "Aún no hay chats de equipo."}</Empty>
           </div>
+        )}
+      </div>
+
+      {/* Ficha: fija en pantallas anchas; en el resto se abre encima de la conversación */}
+      {project && (
+        <div
+          className={cx(
+            "absolute inset-y-0 right-0 z-20 w-full border-line shadow-2xl md:w-[340px] md:border-l xl:static xl:z-auto xl:w-[300px] xl:shrink-0 xl:shadow-none",
+            info === null ? "hidden xl:block" : info ? "block" : "hidden"
+          )}
+        >
+          <ContextPanel
+            projectId={project.id}
+            onClose={() => setInfo(false)}
+            onJump={(id) => {
+              setFocus({ id, n: Date.now() });
+              if (!window.matchMedia("(min-width: 1280px)").matches) setInfo(false);
+            }}
+          />
         </div>
       )}
     </div>

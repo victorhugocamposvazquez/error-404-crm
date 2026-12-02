@@ -17,13 +17,16 @@ export function Thread({
   entityType,
   entityId,
   initialChannel = "interno",
+  only,
 }: {
   entityType: ChatEntityType;
   entityId: string;
   initialChannel?: ChatChannel;
+  /** enseña solo este canal, sin pestañas */
+  only?: ChatChannel;
 }) {
   const { messages, sendMessage } = useCrm();
-  const [channel, setChannel] = useState<ChatChannel>(initialChannel);
+  const [channel, setChannel] = useState<ChatChannel>(only ?? initialChannel);
   const [text, setText] = useState("");
   const all = messages.filter((m) => m.entityType === entityType && m.entityId === entityId);
   const list = all.filter((m) => m.channel === channel);
@@ -36,16 +39,18 @@ export function Thread({
 
   return (
     <div>
-      <Tabs
-        value={channel}
-        onChange={setChannel}
-        options={CHANNELS.map((c) => ({ ...c, count: all.filter((m) => m.channel === c.value).length }))}
-      />
+      {!only && (
+        <Tabs
+          value={channel}
+          onChange={setChannel}
+          options={CHANNELS.map((c) => ({ ...c, count: all.filter((m) => m.channel === c.value).length }))}
+        />
+      )}
       <p
         className={`mt-4 rounded-md border px-3 py-2 text-[12.5px] ${
           channel === "cliente"
             ? "border-ok/30 bg-ok/10 text-ok"
-            : "border-line bg-surface-2 text-ink-3"
+            : "border-line bg-hover text-ink-3"
         }`}
       >
         {channel === "cliente"

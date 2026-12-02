@@ -60,6 +60,12 @@ const day = (v: unknown): string => str(v).slice(0, 10);
 const orNull = (v: string | undefined | null): string | null => (v ? v : null);
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(str) : []);
 
+/** Reacciones de un mensaje: emoji → personas. Cualquier otra forma se descarta. */
+function reactionsOf(v: unknown): Record<string, string[]> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([emoji, who]) => [emoji, list(who)]));
+}
+
 /** Instante ISO con milisegundos; si no es una fecha válida, ahora. */
 function instant(v: unknown): string {
   const d = new Date(str(v));
@@ -166,6 +172,7 @@ export function toRow<K extends CollectionKey>(
         target_date: orNull(p.targetDate),
         owner_id: orNull(p.ownerId),
         summary: str(p.summary),
+        member_ids: p.memberIds ?? [],
       };
     }
     case "tasks": {
@@ -196,6 +203,13 @@ export function toRow<K extends CollectionKey>(
         is_client_author: Boolean(m.isClientAuthor),
         content: m.content,
         created_at: instant(m.createdAt),
+        kind: m.kind ?? "user",
+        reply_to_id: orNull(m.replyToId),
+        reactions: m.reactions ?? {},
+        edited_at: m.editedAt ? instant(m.editedAt) : null,
+        deleted: Boolean(m.deleted),
+        pinned: Boolean(m.pinned),
+        task_id: orNull(m.taskId),
       };
     }
   }
@@ -281,6 +295,7 @@ export function fromRow<K extends CollectionKey>(key: K, r: Row): Item<K> {
           targetDate: day(r.target_date),
           ownerId: str(r.owner_id),
           summary: str(r.summary),
+          memberIds: list(r.member_ids),
         };
       case "tasks":
         return {
@@ -305,6 +320,13 @@ export function fromRow<K extends CollectionKey>(key: K, r: Row): Item<K> {
           isClientAuthor: Boolean(r.is_client_author),
           content: str(r.content),
           createdAt: instant(r.created_at),
+          kind: r.kind === "system" ? "system" : "user",
+          replyToId: str(r.reply_to_id) || undefined,
+          reactions: reactionsOf(r.reactions),
+          editedAt: r.edited_at ? instant(r.edited_at) : undefined,
+          deleted: Boolean(r.deleted),
+          pinned: Boolean(r.pinned),
+          taskId: str(r.task_id) || undefined,
         };
     }
   };

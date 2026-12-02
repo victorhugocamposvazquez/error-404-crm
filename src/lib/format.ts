@@ -38,6 +38,24 @@ export function formatDateES(dateStr: string): string {
  * Hora de un mensaje a partir de su instante ISO: "Hoy · 12:30", "Ayer · 09:10"
  * o "3 dic · 18:02". Los textos que ya vienen formateados se devuelven tal cual.
  */
+/** Hora de un instante: «09:45». */
+export function formatClock(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" }).format(date);
+}
+
+/** Día de una conversación (AAAA-MM-DD): «Hoy», «Ayer» o «lunes, 30 de noviembre». */
+export function formatDayLabel(day: string): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const date = new Date(y, m - 1, d);
+  const now = new Date();
+  const days = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() - date.getTime()) / 86_400_000);
+  if (days === 0) return "Hoy";
+  if (days === 1) return "Ayer";
+  return new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long" }).format(date);
+}
+
 export function formatMessageTime(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}T/.test(value)) return value;
   const date = new Date(value);

@@ -113,6 +113,8 @@ export interface Project {
   targetDate: string;
   ownerId: string;
   summary: string;
+  /** Equipo asignado, además de quien lo lleva. Su chat es de este equipo. */
+  memberIds?: string[];
 }
 
 export interface Task {
@@ -135,8 +137,24 @@ export interface ChatMessage {
   senderName: string;
   senderRole: string;
   isClientAuthor?: boolean;
+  /**
+   * Texto del mensaje. Las personas nombradas van como `@[Nombre](m:id)` y las
+   * fichas enlazadas como `#[Título](c|p|t|l:id)` (cliente, proyecto, tarea, oportunidad).
+   */
   content: string;
-  createdAt: string; // ISO or readable time
+  createdAt: string; // ISO
+  /** «system»: aviso automático (tarea completada, cambio de estado…). */
+  kind?: "user" | "system";
+  /** mensaje al que responde */
+  replyToId?: string;
+  /** emoji → personas que han reaccionado */
+  reactions?: Record<string, string[]>;
+  editedAt?: string;
+  /** borrado por su autor: se conserva el hueco, no el texto */
+  deleted?: boolean;
+  pinned?: boolean;
+  /** tarea creada a partir de este mensaje */
+  taskId?: string;
 }
 
 export interface CrmTemplate {

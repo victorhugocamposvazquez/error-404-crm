@@ -10,7 +10,8 @@ Este documento define las reglas compartidas de arquitectura, diseño y flujo de
   - Estado de la app: `src/context/CrmContext.tsx`. Sin `.env.local` trabaja en local con datos de ejemplo; con Supabase, `src/components/auth/AuthGate.tsx` gestiona el acceso y `src/lib/data/` carga, guarda y escucha cambios.
 - **Vistas** (`src/components/views/`): `InicioView` (Hoy), `CaptacionView` (Oportunidades), `ClientesView`, `ProyectosView`, `MensajesView` (Chat) y `FormacionView`; del espacio `CatalogoView` y `EquipoView`.
 - **Navegación** (`src/components/layout/Sidebar.tsx`): `Sidebar` (escritorio), `MobileTopBar` y `MobileTabs` (móvil) y el selector de división, que va siempre arriba.
-- **Piezas de interfaz** (`src/components/ui/`): `kit.tsx` (cabeceras, listas agrupadas, menús, ficha, campos, diálogo), `status.tsx` (iconos y opciones de cada estado) y `Thread.tsx` (conversación). Alta rápida: `src/components/CreateDialog.tsx`.
+- **Piezas de interfaz** (`src/components/ui/`): `kit.tsx` (cabeceras, listas agrupadas, menús, ficha, campos, diálogo), `status.tsx` (iconos y opciones de cada estado) y `Thread.tsx` (conversación con el cliente). Alta rápida: `src/components/CreateDialog.tsx`.
+- **Chat de equipo** (`src/components/chat/`): un chat por proyecto (canal `interno`). `Conversation` (mensajes, respuestas, reacciones, fijados, avisos y tarea desde un mensaje), `Composer` (`@` nombra, `#` enlaza, `/` da órdenes), `ContextPanel` (cliente, proyecto, tareas, equipo y fijados) y `useChats` (chats con lo sin leer). Las reglas sin interfaz están en `src/lib/chat.ts`, con sus pruebas.
 
 ## 2. Sistema de Diseño (OBLIGATORIO — No romper)
 Interfaz **clara por defecto: tarjetas blancas sobre fondo gris suave, letra grande y aire**; el tema oscuro está a un clic. Lo pidió Hugo el 2 dic 2026 (HUG-20) tras comparar tres direcciones en un lienzo, y sustituye al estilo oscuro, denso y casi monocromo anterior. Referencia visual: https://claude.ai/artifact/VJuCvw1mwRaMg7u5QUf6BF#page-unificada
@@ -75,3 +76,11 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Lo que se crea desde una división nace en ella. Al ganar una oportunidad, el cliente y el proyecto heredan su división.
 - **Formación** (`training_docs`): documentos por división y tipo (guion, objeciones, producto, proceso). La ficha de una oportunidad enlaza la formación de su división.
 - Un espacio nuevo arranca con las tres divisiones por defecto (`DEFAULT_DIVISIONS` en `CrmContext`).
+
+## 9. Chat de equipo
+
+- En el texto de un mensaje, una persona nombrada es `@[Nombre](m:id)` y una ficha enlazada `#[Título](c|p|t|l:id)` (cliente, proyecto, tarea, oportunidad). Se pintan con `MessageBody`; para vistas previas, `plainText()`.
+- El equipo de un proyecto es quien lo lleva, `memberIds` y quien tiene tareas en él (`teamOf`). La vista Chat enseña los proyectos en cuyo equipo estoy; Dirección los ve todos.
+- Los cambios de estado, las tareas completadas y las órdenes dejan un aviso en el chat (`kind: "system"`, con `postChatNotice`). Los avisos no cuentan como sin leer.
+- Lo leído se guarda por persona en este navegador (`chatReads`), no en el servidor.
+- En Supabase, un mensaje ajeno solo admite cambiar `reactions`, `pinned` y `task_id` (lo garantiza un disparador), y los mensajes se actualizan con `UPDATE`, nunca con upsert.

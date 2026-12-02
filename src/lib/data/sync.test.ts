@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Collections, Row, fromRow, toRow } from "./rows";
 import { SyncClient, createSync } from "./sync";
-import type { Client, Lead, Project, Task } from "../../types/crm";
+import type { ChatMessage, Client, Lead, Project, Task } from "../../types/crm";
 
 const WS = "00000000-0000-0000-0000-0000000000aa";
 
-type Op = { table: string; kind: "insert" | "upsert" | "delete"; ids: string[] };
+type Op = { table: string; kind: "insert" | "upsert" | "update" | "delete"; ids: string[]; row?: Row };
 
 function fakeClient(failOn?: string) {
   const ops: Op[] = [];
@@ -23,6 +23,12 @@ function fakeClient(failOn?: string) {
         ops.push({ table, kind: "upsert", ids: rows.map((r) => String(r.id)) });
         return result(table);
       },
+      update: (row: Row) => ({
+        eq: (_col: string, id: string) => {
+          ops.push({ table, kind: "update", ids: [id], row });
+          return result(table);
+        },
+      }),
       delete: () => ({
         in: (_col: string, ids: string[]) => {
           ops.push({ table, kind: "delete", ids });
@@ -184,4 +190,32 @@ test("la forma canónica es estable tras pasar por Postgres", () => {
   assert.equal(sentProject.target_date, null);
   assert.equal(sentProject.template_id, null);
   assert.deepEqual(toRow("projects", fromRow("projects", { ...sentProject }), WS), sentProject);
+});
+
+test("un mensaje que cambia se escribe con UPDATE, no con upsert: reaccionar a uno ajeno no puede reinsertarlo", async () => {
+  const { client, ops } = fakeClient();
+  const sync = createSync(client, WS);
+  const message: ChatMessage = {
+    id: "msg1",
+    entityType: "project",
+    entityId: "p1",
+    channel: "interno",
+    senderId: "otra-persona",
+    senderName: "Ana",
+    senderRole: "",
+    content: "Hola",
+    createdAt: "2026-12-02T09:00:00.000Z",
+  };
+  sync.seed({ ...empty(), messages: [message] });
+  await sync.flush({ ...empty(), messages: [{ ...message, reactions: { "👍": ["yo"] }, pinned: true }] });
+  assert.deepEqual(
+    ops.map((o) => [o.table, o.kind, o.ids]),
+    [["messages", "update", ["msg1"]]]
+  );
+  assert.deepEqual(ops[0].row?.reactions, { "👍": ["yo"] });
+  assert.equal(ops[0].row?.pinned, true);
+  assert.equal("id" in (ops[0].row ?? {}), false, "la clave no viaja en el cambio");
+
+  await sync.flush({ ...empty(), messages: [{ ...message, reactions: { "👍": ["yo"] }, pinned: true }] });
+  assert.equal(ops.length, 1, "sin cambios no se vuelve a escribir");
 });

@@ -44,8 +44,11 @@ import { isoDay, newId } from "@/lib/id";
 import { CollectionKey, Collections, Item } from "@/lib/data/rows";
 import { SyncClient, createSync } from "@/lib/data/sync";
 import { loadAll, subscribeLive } from "@/lib/data/remote";
+import { plainText, refToken, threadKey, toggleReaction } from "@/lib/chat";
+import { PROJECT_STATUS_META } from "@/lib/format";
 
-const STORAGE_KEY = "error404_crm_state_v2";
+const STORAGE_KEY = "error404_crm_state_v3";
+const READS_KEY = "error404_chat_reads";
 
 interface PersistedState {
   divisions: Division[];
@@ -142,7 +145,7 @@ interface CrmContextValue {
     customName?: string
   ) => Project | null;
 
-  addTask: (task: Omit<Task, "id">) => void;
+  addTask: (task: Omit<Task, "id">) => Task;
   toggleTaskDone: (id: string) => void;
   updateTaskStatus: (id: string, status: TaskStatus) => void;
   deleteTask: (id: string) => void;
@@ -159,7 +162,25 @@ interface CrmContextValue {
     entityId: string;
     channel: ChatChannel;
     content: string;
+    replyToId?: string;
   }) => void;
+  /** Aviso automático en el chat de equipo de un proyecto. */
+  postChatNotice: (projectId: string, content: string) => void;
+  /** Cambia el texto de un mensaje propio. */
+  editMessage: (id: string, content: string) => void;
+  /** Borra un mensaje propio: queda el hueco, no el texto. */
+  deleteMessage: (id: string) => void;
+  /** Pone o quita mi reacción. */
+  reactToMessage: (id: string, emoji: string) => void;
+  /** Fija o suelta un mensaje. */
+  pinMessage: (id: string) => void;
+  /** Crea una tarea en el proyecto del mensaje y la deja enlazada a él. */
+  taskFromMessage: (id: string, task: { title: string; assigneeId: string; dueDate: string }) => void;
+  /** Última vez que leí cada chat (clave de `threadKey`). Se guarda en este navegador. */
+  chatReads: Record<string, string>;
+  /** false hasta que se ha cargado lo leído de este navegador */
+  chatReadsReady: boolean;
+  markChatRead: (entityType: ChatEntityType, entityId: string) => void;
 
   toastMessage: string | null;
   showToast: (msg: string) => void;
@@ -526,9 +547,11 @@ export function CrmProvider({
       channel: ChatChannel = "interno"
     ) => {
       setSelectedChatTarget({ entityType, entityId, channel });
-      setActiveView("mensajes", route.division);
+      // El chat de equipo de un proyecto tiene su enlace; la conversación de un cliente está en su ficha.
+      if (entityType === "project") navigate("mensajes", entityId, route.division);
+      else openDetail("clientes", entityId);
     },
-    [setActiveView, route.division]
+    [navigate, openDetail, route.division]
   );
 
   const addLead = useCallback(
@@ -591,11 +614,39 @@ export function CrmProvider({
     [showToast]
   );
 
-  const updateProject = useCallback((id: string, patch: Partial<Project>) => {
-    setProjects((prev) =>
-      prev.map((p) => (p.id === id ? { ...p, ...patch } : p))
-    );
-  }, []);
+  /** Aviso automático en el chat de equipo de un proyecto. */
+  const postSystem = useCallback(
+    (projectId: string, content: string) => {
+      if (!projectId) return;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: newId(),
+          entityType: "project",
+          entityId: projectId,
+          channel: "interno",
+          kind: "system",
+          senderId: currentUser.id,
+          senderName: currentUser.name,
+          senderRole: currentUser.roleLabel,
+          content,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+    },
+    [currentUser]
+  );
+
+  const updateProject = useCallback(
+    (id: string, patch: Partial<Project>) => {
+      const before = projects.find((p) => p.id === id);
+      setProjects((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+      if (before && patch.status && patch.status !== before.status) {
+        postSystem(id, `cambió el estado del proyecto a «${PROJECT_STATUS_META[patch.status].label}»`);
+      }
+    },
+    [projects, postSystem]
+  );
 
   const convertLeadToClientAndProject = useCallback(
     (leadId: string) => {
@@ -711,6 +762,7 @@ export function CrmProvider({
       };
       setTasks((prev) => [newTask, ...prev]);
       showToast("Tarea añadida");
+      return newTask;
     },
     [showToast]
   );
@@ -754,11 +806,16 @@ export function CrmProvider({
     setTrainingDocs((prev) => prev.filter((d) => d.id !== id));
   }, []);
 
-  const updateTaskStatus = useCallback((id: string, status: TaskStatus) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === id ? { ...t, status } : t))
-    );
-  }, []);
+  const updateTaskStatus = useCallback(
+    (id: string, status: TaskStatus) => {
+      const task = tasks.find((t) => t.id === id);
+      setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, status } : t)));
+      if (task && status === "hecho" && task.status !== "hecho") {
+        postSystem(task.projectId, `completó la tarea ${refToken("task", task.id, task.title)}`);
+      }
+    },
+    [tasks, postSystem]
+  );
 
   const sendMessage = useCallback(
     ({
@@ -766,11 +823,13 @@ export function CrmProvider({
       entityId,
       channel,
       content,
+      replyToId,
     }: {
       entityType: ChatEntityType;
       entityId: string;
       channel: ChatChannel;
       content: string;
+      replyToId?: string;
     }) => {
       const trimmed = content.trim();
       if (!trimmed) return;
@@ -785,11 +844,89 @@ export function CrmProvider({
         senderRole: currentUser.roleLabel,
         content: trimmed,
         createdAt: new Date().toISOString(),
+        ...(replyToId ? { replyToId } : {}),
       };
 
       setMessages((prev) => [...prev, newMsg]);
     },
     [currentUser]
+  );
+
+  const patchMessage = useCallback((id: string, change: (m: ChatMessage) => ChatMessage) => {
+    setMessages((prev) => prev.map((m) => (m.id === id ? change(m) : m)));
+  }, []);
+  const editMessage = useCallback(
+    (id: string, content: string) => {
+      const trimmed = content.trim();
+      if (!trimmed) return;
+      patchMessage(id, (m) =>
+        m.senderId !== currentUser.id || m.content === trimmed
+          ? m
+          : { ...m, content: trimmed, editedAt: new Date().toISOString() }
+      );
+    },
+    [patchMessage, currentUser.id]
+  );
+  const deleteMessage = useCallback(
+    (id: string) =>
+      patchMessage(id, (m) =>
+        m.senderId === currentUser.id ? { ...m, content: "", deleted: true, pinned: false, reactions: {} } : m
+      ),
+    [patchMessage, currentUser.id]
+  );
+  const reactToMessage = useCallback(
+    (id: string, emoji: string) =>
+      patchMessage(id, (m) => ({ ...m, reactions: toggleReaction(m.reactions, emoji, currentUser.id) })),
+    [patchMessage, currentUser.id]
+  );
+  const pinMessage = useCallback(
+    (id: string) => patchMessage(id, (m) => ({ ...m, pinned: !m.pinned })),
+    [patchMessage]
+  );
+  const taskFromMessage = useCallback(
+    (id: string, task: { title: string; assigneeId: string; dueDate: string }) => {
+      const message = messages.find((m) => m.id === id);
+      if (!message || message.entityType !== "project" || !task.title.trim()) return;
+      const created = addTask({
+        projectId: message.entityId,
+        title: task.title.trim(),
+        description: plainText(message.content),
+        status: "pendiente",
+        priority: "media",
+        assigneeId: task.assigneeId,
+        dueDate: task.dueDate,
+      });
+      patchMessage(id, (m) => ({ ...m, taskId: created.id }));
+      postSystem(message.entityId, `creó la tarea ${refToken("task", created.id, created.title)} a partir de un mensaje`);
+    },
+    [messages, addTask, patchMessage, postSystem]
+  );
+
+  // Lo leído de cada chat se recuerda en este navegador, por persona.
+  const [chatReads, setChatReads] = useState<Record<string, string>>({});
+  const [chatReadsReady, setChatReadsReady] = useState(false);
+  const readsKey = `${READS_KEY}_${currentUser.id}`;
+  useEffect(() => {
+    try {
+      setChatReads(JSON.parse(window.localStorage.getItem(readsKey) || "{}"));
+    } catch {
+      setChatReads({});
+    }
+    setChatReadsReady(true);
+  }, [readsKey]);
+  const markChatRead = useCallback(
+    (entityType: ChatEntityType, entityId: string) => {
+      setChatReads((prev) => {
+        const next = { ...prev, [threadKey(entityType, entityId)]: new Date().toISOString() };
+        try {
+          window.localStorage.setItem(readsKey, JSON.stringify(next));
+        } catch {
+          // sin almacenamiento: dura lo que la sesión
+        }
+        return next;
+      });
+    },
+    [readsKey]
   );
 
   const completeLeadFollowUp = useCallback(
@@ -914,6 +1051,15 @@ export function CrmProvider({
       addTask,
       toggleTaskDone,
       updateTaskStatus,
+      postChatNotice: postSystem,
+      editMessage,
+      deleteMessage,
+      reactToMessage,
+      pinMessage,
+      taskFromMessage,
+      chatReads,
+      chatReadsReady,
+      markChatRead,
       deleteTask,
       sendMessage,
       toastMessage,
@@ -972,6 +1118,15 @@ export function CrmProvider({
       addTask,
       toggleTaskDone,
       updateTaskStatus,
+      postSystem,
+      editMessage,
+      deleteMessage,
+      reactToMessage,
+      pinMessage,
+      taskFromMessage,
+      chatReads,
+      chatReadsReady,
+      markChatRead,
       deleteTask,
       sendMessage,
       toastMessage,

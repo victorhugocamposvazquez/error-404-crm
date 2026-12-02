@@ -38,6 +38,20 @@ const SHORTCUTS: [string[], string][] = [
   [["?"], "Ver esta ayuda"],
 ];
 
+const CHAT_SHORTCUTS: [string[], string][] = [
+  [["↵"], "Enviar (Mayús + ↵ salta de línea)"],
+  [["@"], "Nombrar a una persona"],
+  [["#"], "Enlazar cliente, proyecto, tarea u oportunidad"],
+  [["/"], "Órdenes: /tarea, /recordar, /estado, /fijar"],
+  [["↑"], "Con la caja vacía, editar tu último mensaje"],
+  [["↑", "↓"], "Fuera de la caja, señalar un mensaje"],
+  [["R"], "Responder al mensaje señalado"],
+  [["T"], "Crear una tarea con él"],
+  [["F"], "Fijarlo o soltarlo"],
+  [["E"], "Editarlo, si es tuyo"],
+  [["Alt", "↓"], "Chat siguiente (Alt + ↑, el anterior)"],
+];
+
 /** Ayuda de atajos: se abre con «?». */
 function ShortcutsHelp() {
   const [open, setOpen] = React.useState(false);
@@ -49,21 +63,30 @@ function ShortcutsHelp() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <Dialog open={open} onClose={() => setOpen(false)} label="Atajos de teclado" width={420}>
-      <div className="p-4">
-        <h2 className="mb-3 text-[13.5px] font-medium text-ink">Atajos de teclado</h2>
-        <dl className="space-y-1.5">
-          {SHORTCUTS.map(([keys, what]) => (
-            <div key={what} className="flex items-center gap-3 text-[13px]">
-              <dt className="flex w-16 shrink-0 gap-1">
-                {keys.map((k) => (
-                  <Kbd key={k}>{k}</Kbd>
-                ))}
-              </dt>
-              <dd className="text-ink-2">{what}</dd>
-            </div>
-          ))}
-        </dl>
+    <Dialog open={open} onClose={() => setOpen(false)} label="Atajos de teclado" width={460}>
+      <div className="max-h-[76vh] overflow-y-auto p-5">
+        {(
+          [
+            ["Atajos de teclado", SHORTCUTS],
+            ["En el chat", CHAT_SHORTCUTS],
+          ] as [string, [string[], string][]][]
+        ).map(([title, list]) => (
+          <section key={title} className="mb-5 last:mb-0">
+            <h2 className="mb-3 text-[15px] font-semibold text-ink">{title}</h2>
+            <dl className="space-y-2">
+              {list.map(([keys, what]) => (
+                <div key={what} className="flex items-center gap-3 text-[14px]">
+                  <dt className="flex w-20 shrink-0 gap-1">
+                    {keys.map((k) => (
+                      <Kbd key={k}>{k}</Kbd>
+                    ))}
+                  </dt>
+                  <dd className="text-ink-2">{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
       </div>
     </Dialog>
   );

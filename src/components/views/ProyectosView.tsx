@@ -93,7 +93,7 @@ function ProjectList() {
   return (
     <div className="flex h-full min-w-0 flex-col">
       <ViewHeader
-        scope={division?.name}
+        scope={division?.name ?? "Todas las divisiones"}
         title="Proyectos"
         left={
           <Tabs
@@ -132,23 +132,29 @@ function ProjectList() {
               >
                 <ProjectStatusIcon status={p.status} />
               </Menu>
-              <span className="max-w-[44%] shrink-0 truncate font-medium text-ink">{p.name}</span>
-              <span className="min-w-0 flex-1 truncate text-ink-3">{clientName(p)}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-semibold text-ink">{p.name}</span>
+                <span className="truncate text-[13.5px] text-ink-3">{clientName(p)}</span>
+              </span>
               {msgCount > 0 && (
                 <span
                   title={`${msgCount} mensajes en el chat del proyecto`}
-                  className="inline-flex shrink-0 items-center gap-1 text-[12px] tabular-nums text-ink-3"
+                  className="hidden shrink-0 items-center gap-1 text-[13px] tabular-nums text-ink-3 md:inline-flex"
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
                   {msgCount}
                 </span>
               )}
-              <Progress done={own.filter((t) => t.status === "hecho").length} total={own.length} />
-              <span className={cx("w-14 shrink-0 text-right text-[12px] tabular-nums", late ? "text-warn" : "text-ink-3")}>
+              <span className="hidden sm:block">
+                <Progress done={own.filter((t) => t.status === "hecho").length} total={own.length} />
+              </span>
+              <span className={cx("w-14 shrink-0 text-right text-[13px] tabular-nums", late ? "font-semibold text-warn" : "text-ink-3")}>
                 {p.targetDate && formatDateES(p.targetDate)}
               </span>
               <span className="hidden w-20 shrink-0 text-right tabular-nums text-ink-2 lg:block">{formatCurrency(p.budget)}</span>
-              <MemberAvatar member={getMember(p.ownerId)} size="sm" />
+              <span className="hidden sm:block">
+                <MemberAvatar member={getMember(p.ownerId)} size="sm" />
+              </span>
             </>
           );
         }}
@@ -167,7 +173,7 @@ function ProjectList() {
 function TaskRow({ task }: { task: Task }) {
   const { updateTask, updateTaskStatus, deleteTask, team, getMember } = useCrm();
   return (
-    <div className="group -mx-2 flex h-12 items-center gap-2 rounded-md px-2 hover:bg-hover">
+    <div className="group -mx-2 flex flex-wrap items-center gap-x-2 rounded-lg px-2 py-1 hover:bg-hover sm:h-12 sm:flex-nowrap sm:py-0">
       <Menu value={task.status} options={taskStatusOptions} onChange={(s) => updateTaskStatus(task.id, s)} label="Estado de la tarea" className={iconBtn}>
         <TaskStatusIcon status={task.status} />
       </Menu>
@@ -175,17 +181,19 @@ function TaskRow({ task }: { task: Task }) {
         label="Tarea"
         value={task.title}
         onCommit={(v) => v.trim() && updateTask(task.id, { title: v.trim() })}
-        className={cx("min-w-0 flex-1 hover:bg-transparent", task.status === "hecho" && "text-ink-3 line-through")}
+        className={cx("min-w-0 flex-1 basis-[60%] hover:bg-transparent sm:basis-0", task.status === "hecho" && "text-ink-3 line-through")}
       />
-      <Menu value={task.priority} options={priorityOptions} onChange={(p) => updateTask(task.id, { priority: p })} label="Prioridad" className={iconBtn} align="right">
-        <PriorityIcon priority={task.priority} />
-      </Menu>
+      <span className="hidden sm:block">
+        <Menu value={task.priority} options={priorityOptions} onChange={(p) => updateTask(task.id, { priority: p })} label="Prioridad" className={iconBtn} align="right">
+          <PriorityIcon priority={task.priority} />
+        </Menu>
+      </span>
       <Field
         label="Fecha límite"
         type="date"
         value={task.dueDate}
         onCommit={(v) => updateTask(task.id, { dueDate: v })}
-        className="!w-[132px] shrink-0 text-[12.5px] text-ink-3"
+        className="ml-12 !w-[140px] shrink-0 text-[13px] text-ink-3 sm:ml-0"
       />
       <Menu
         value={task.assigneeId}
@@ -202,7 +210,7 @@ function TaskRow({ task }: { task: Task }) {
         onClick={() => deleteTask(task.id)}
         title="Eliminar tarea"
         aria-label="Eliminar tarea"
-        className={cx(iconBtn, "opacity-0 focus:opacity-100 group-hover:opacity-100")}
+        className={cx(iconBtn, "hidden opacity-0 focus:opacity-100 group-hover:opacity-100 sm:flex")}
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
@@ -282,7 +290,7 @@ function ProjectPage({ project }: { project: Project }) {
           </Prop>
           <PropDivider />
           <Prop label="Presupuesto">
-            <Field label="Presupuesto" type="number" value={String(project.budget)} onCommit={(v) => set({ budget: Number(v) || 0 })} />
+            <Field label="Presupuesto" type="number" value={String(project.budget)} display={(v) => formatCurrency(Number(v) || 0)} onCommit={(v) => set({ budget: Number(v) || 0 })} />
           </Prop>
           <Prop label="Inicio">
             <Field label="Fecha de inicio" type="date" value={project.startDate} onCommit={(v) => set({ startDate: v })} />
@@ -299,11 +307,12 @@ function ProjectPage({ project }: { project: Project }) {
         </>
       }
     >
-      <Field
+      <Area
+        oneLine
         label="Nombre del proyecto"
         value={project.name}
         onCommit={(v) => v.trim() && set({ name: v.trim() })}
-        className="-ml-2 h-12 text-[24px] font-semibold"
+        className="-ml-2 !py-1 !text-[22px] font-semibold !leading-tight !text-ink md:!text-[26px]"
       />
       <Area
         label="Resumen"

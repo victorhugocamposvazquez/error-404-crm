@@ -38,9 +38,11 @@ export function useOverlay(open: boolean) {
 
 const BTN = {
   primary: "bg-btn text-btn-ink hover:bg-btn-hover",
-  outline: "border border-line text-ink-2 hover:bg-hover hover:text-ink",
-  ghost: "text-ink-3 hover:bg-hover hover:text-ink",
-  danger: "text-ink-3 hover:bg-danger-soft hover:text-danger",
+  /** llamar, confirmar: la acción que hace avanzar el trabajo */
+  action: "bg-action text-action-ink hover:bg-action-hover",
+  outline: "border border-line-strong bg-surface text-ink hover:bg-hover",
+  ghost: "text-ink-2 hover:bg-hover hover:text-ink",
+  danger: "text-ink-2 hover:bg-danger-soft hover:text-danger",
 };
 
 export function Btn({
@@ -55,7 +57,7 @@ export function Btn({
       type="button"
       {...props}
       className={cx(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-50",
         BTN[variant],
         className
       )}
@@ -70,7 +72,7 @@ export function Kbd({ children, inverse }: { children: React.ReactNode; inverse?
   return (
     <kbd
       className={cx(
-        "rounded border px-1 font-sans text-[10.5px] leading-[1.4]",
+        "hidden rounded border px-1 font-sans text-[10.5px] leading-[1.4] md:inline",
         inverse ? "border-btn-ink/25 text-btn-ink/70" : "border-line text-ink-4"
       )}
     >
@@ -80,7 +82,7 @@ export function Kbd({ children, inverse }: { children: React.ReactNode; inverse?
 }
 
 export const iconBtn =
-  "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition hover:bg-hover hover:text-ink";
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-ink-2 transition hover:bg-hover hover:text-ink";
 
 export function Tabs<T extends string>({
   value,
@@ -92,7 +94,7 @@ export function Tabs<T extends string>({
   options: { value: T; label: string; count?: number }[];
 }) {
   return (
-    <div className="flex items-center gap-0.5">
+    <div className="flex flex-wrap items-center gap-1.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -100,19 +102,21 @@ export function Tabs<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
           className={cx(
-            "flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] transition",
-            o.value === value ? "bg-hover font-medium text-ink" : "text-ink-3 hover:bg-hover hover:text-ink"
+            "flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13.5px] transition",
+            o.value === value
+              ? "border-btn bg-btn font-semibold text-btn-ink"
+              : "border-line-strong bg-surface font-medium text-ink-2 hover:text-ink"
           )}
         >
           {o.label}
-          {o.count !== undefined && <span className="tabular-nums text-ink-4">{o.count}</span>}
+          {o.count !== undefined && <span className={cx("tabular-nums", o.value === value ? "opacity-80" : "text-ink-3")}>{o.count}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-/** Cabecera de vista: título, pestañas a la izquierda y acciones a la derecha. */
+/** Cabecera de vista: la división en la que se está, el título, las acciones y, debajo, las pestañas. */
 export function ViewHeader({
   title,
   scope,
@@ -120,22 +124,26 @@ export function ViewHeader({
   children,
 }: {
   title: string;
-  /** división en la que se está, si la hay */
+  /** división en la que se está (o «Todas las divisiones»); las vistas del espacio no la pasan */
   scope?: string;
   left?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <header className="flex h-[56px] shrink-0 items-center gap-4 border-b border-line px-7">
-      {scope && (
-        <>
-          <span className="text-[14px] text-ink-3">{scope}</span>
-          <ChevronRight className="-mx-1.5 h-3 w-3 text-ink-4" />
-        </>
-      )}
-      <h1 className="text-[14px] font-medium text-ink">{title}</h1>
-      {left}
-      <div className="ml-auto flex items-center gap-1.5">{children}</div>
+    <header className="shrink-0 px-4 pb-4 pt-5 md:px-8 md:pt-7">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="min-w-0 flex-1 basis-[220px]">
+          {scope && (
+            <p className="mb-1 flex items-center gap-2 text-[13.5px] font-semibold text-div-ink">
+              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-div" />
+              {scope}
+            </p>
+          )}
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[30px]">{title}</h1>
+        </div>
+        {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      </div>
+      {left && <div className="mt-4">{left}</div>}
     </header>
   );
 }
@@ -162,7 +170,7 @@ export function FilterInput({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <label className="flex h-8 w-[220px] items-center gap-2 rounded-md border border-line px-2.5 text-ink-3 focus-within:border-line-strong">
+    <label className="flex h-10 w-full items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-ink-3 focus-within:border-line-strong sm:w-[240px]">
       <Search className="h-3.5 w-3.5 shrink-0" />
       <input
         ref={ref}
@@ -171,7 +179,7 @@ export function FilterInput({
         onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLInputElement).blur()}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full bg-transparent text-[13px] text-ink placeholder:text-ink-4 focus:outline-none"
+        className="w-full bg-transparent text-[14px] text-ink placeholder:text-ink-4 focus:outline-none"
       />
       <Kbd>/</Kbd>
     </label>
@@ -180,7 +188,7 @@ export function FilterInput({
 
 export function Empty({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-4 px-6 py-24 text-center text-[14px] leading-relaxed text-ink-3">
+    <div className="flex flex-col items-center gap-4 px-6 py-20 text-center text-[15px] leading-relaxed text-ink-3">
       <p className="max-w-[380px]">{children}</p>
       {action}
     </div>
@@ -257,7 +265,7 @@ export interface Option<T extends string> {
 }
 
 export const propBtn =
-  "flex h-8 w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-left text-[13.5px] text-ink transition hover:bg-hover";
+  "flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 text-left text-[14px] text-ink transition hover:bg-hover";
 
 /** Botón que abre una lista de opciones. Flechas, Intro o el número de la opción para elegir. */
 export function Menu<T extends string>({
@@ -338,7 +346,7 @@ export function Menu<T extends string>({
           role="listbox"
           aria-label={label}
           className={cx(
-            "absolute z-40 mt-1.5 max-h-[320px] min-w-[224px] overflow-y-auto rounded-lg border border-line bg-surface p-1.5 shadow-xl",
+            "absolute z-40 mt-1.5 max-h-[360px] min-w-[236px] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-xl",
             align === "right" ? "right-0" : "left-0"
           )}
         >
@@ -354,14 +362,14 @@ export function Menu<T extends string>({
                 if (o.value !== value) onChange(o.value);
               }}
               className={cx(
-                "flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[13px]",
+                "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px]",
                 i === idx ? "bg-hover text-ink" : "text-ink-2"
               )}
             >
               {o.icon}
               <span className="flex-1 truncate">{o.label}</span>
               {o.value === value && <Check className="h-3.5 w-3.5 text-ink-3" />}
-              {i < 9 && <span className="w-3 text-right text-[11px] tabular-nums text-ink-4">{i + 1}</span>}
+              {i < 9 && <span className="hidden w-3 text-right text-[11px] tabular-nums text-ink-4 md:inline">{i + 1}</span>}
             </button>
           ))}
         </div>
@@ -429,7 +437,8 @@ export function GroupedList<T extends { id: string }>({
   if (!visible.length) return <>{empty}</>;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-master">
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8 md:pb-8">
+      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
       {visible.map((g) => {
         const isClosed = closed.has(g.key);
         return (
@@ -445,7 +454,7 @@ export function GroupedList<T extends { id: string }>({
                   return next;
                 })
               }
-              className="sticky top-0 z-10 flex h-11 w-full items-center gap-2.5 border-b border-line-subtle bg-surface px-7 text-left text-[13px] font-medium text-ink"
+              className="flex h-11 w-full items-center gap-2.5 border-b border-line-subtle bg-surface px-4 text-left text-[13px] font-semibold text-ink-2 md:px-5"
             >
               <ChevronRight className={cx("h-3 w-3 text-ink-4 transition-transform", !isClosed && "rotate-90")} />
               {g.icon}
@@ -463,7 +472,7 @@ export function GroupedList<T extends { id: string }>({
                   data-on={focus === item.id}
                   onClick={() => onOpen(item)}
                   onMouseEnter={() => setFocus(item.id)}
-                  className="flex h-[52px] cursor-default items-center gap-4 border-b border-line-subtle px-7 text-[14px] data-[on=true]:bg-hover"
+                  className="flex min-h-[56px] cursor-pointer items-center gap-3 border-b border-line-subtle px-4 text-[14.5px] data-[on=true]:bg-hover md:gap-4 md:px-5"
                 >
                   {row(item)}
                 </div>
@@ -471,6 +480,7 @@ export function GroupedList<T extends { id: string }>({
           </section>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -508,7 +518,7 @@ export function DetailPage({
 
   return (
     <div className="flex h-full min-w-0 flex-col bg-canvas">
-      <header className="flex h-[56px] shrink-0 items-center gap-2 border-b border-line px-5">
+      <header className="flex h-[60px] shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:gap-2 md:px-5">
         <button type="button" onClick={onBack} title="Volver (Esc)" aria-label="Volver" className={iconBtn}>
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -528,11 +538,16 @@ export function DetailPage({
         </nav>
         <div className="ml-auto flex items-center gap-1.5">{actions}</div>
       </header>
-      <div className="flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[800px] px-14 pb-28 pt-14">{children}</div>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+        <div className="min-w-0 flex-1 lg:overflow-y-auto">
+          <div className="mx-auto w-full max-w-[880px] p-4 md:p-8">
+            <div className="rounded-2xl border border-line bg-surface px-5 py-6 md:px-9 md:py-9">{children}</div>
+          </div>
         </div>
-        <aside aria-label="Propiedades" className="w-[328px] shrink-0 space-y-2 overflow-y-auto border-l border-line px-6 py-8">
+        <aside
+          aria-label="Propiedades"
+          className="w-full shrink-0 space-y-2 border-t border-line bg-surface px-4 py-6 lg:w-[340px] lg:overflow-y-auto lg:border-l lg:border-t-0 lg:px-6 lg:py-8"
+        >
           {aside}
         </aside>
       </div>
@@ -543,7 +558,7 @@ export function DetailPage({
 export function Prop({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-9 items-center gap-2">
-      <span className="w-[104px] shrink-0 pl-2 text-[13px] text-ink-3">{label}</span>
+      <span className="w-[104px] shrink-0 pl-2 text-[13.5px] text-ink-3">{label}</span>
       <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
@@ -565,9 +580,9 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-16">
+    <section className="mt-12">
       <div className="mb-5 flex h-10 items-center gap-2.5 border-b border-line-subtle">
-        <h2 className="text-[14px] font-medium text-ink">{title}</h2>
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         {meta !== undefined && <span className="text-[12.5px] tabular-nums text-ink-4">{meta}</span>}
         <div className="ml-auto flex items-center gap-1">{action}</div>
       </div>
@@ -579,7 +594,7 @@ export function Section({
 /* ── Campos que guardan al salir ─────────────────────────────────────────── */
 
 const quiet =
-  "w-full rounded-md border border-transparent bg-transparent px-2 text-ink placeholder:text-ink-4 transition hover:bg-hover focus:border-line focus:bg-surface focus:outline-none";
+  "w-full rounded-lg border border-transparent bg-transparent px-2 text-ink placeholder:text-ink-4 transition hover:border-line hover:bg-hover focus:border-line-strong focus:bg-surface focus:outline-none";
 
 /** Campo de una línea. Guarda al salir o con Intro; Esc deshace. Las fechas guardan al elegir. */
 export function Field({
@@ -589,6 +604,7 @@ export function Field({
   type = "text",
   placeholder,
   className,
+  display,
 }: {
   value: string;
   onCommit: (v: string) => void;
@@ -597,25 +613,33 @@ export function Field({
   type?: "text" | "number" | "date" | "email" | "tel";
   placeholder?: string;
   className?: string;
+  /** cómo se enseña el valor mientras no se edita, p. ej. «4.200 €» */
+  display?: (v: string) => string;
 }) {
   const [v, setV] = useState(value);
+  const [editing, setEditing] = useState(false);
   useEffect(() => setV(value), [value]);
+  const shown = display && !editing;
   return (
     <input
       aria-label={label}
-      type={type}
-      value={v}
+      type={shown ? "text" : type}
+      value={shown ? display(v) : v}
       placeholder={placeholder}
+      onFocus={() => setEditing(true)}
       onChange={(e) => {
         setV(e.target.value);
         if (type === "date") onCommit(e.target.value);
       }}
-      onBlur={() => v !== value && onCommit(v)}
+      onBlur={() => {
+        setEditing(false);
+        if (v !== value) onCommit(v);
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") setV(value);
       }}
-      className={cx(quiet, "h-8 text-[13.5px]", className)}
+      className={cx(quiet, "h-9 text-[14px]", className)}
     />
   );
 }
@@ -627,12 +651,15 @@ export function Area({
   label,
   placeholder,
   className,
+  oneLine = false,
 }: {
   value: string;
   onCommit: (v: string) => void;
   label: string;
   placeholder?: string;
   className?: string;
+  /** para títulos: una línea que salta a la siguiente si no cabe; Intro guarda */
+  oneLine?: boolean;
 }) {
   const [v, setV] = useState(value);
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -647,12 +674,18 @@ export function Area({
     <textarea
       ref={ref}
       aria-label={label}
-      rows={2}
+      rows={oneLine ? 1 : 2}
       value={v}
       placeholder={placeholder}
-      onChange={(e) => setV(e.target.value)}
+      onChange={(e) => setV(oneLine ? e.target.value.replace(/\n/g, " ") : e.target.value)}
       onBlur={() => v !== value && onCommit(v)}
-      className={cx(quiet, "resize-none py-2 text-[14px] leading-[1.75] text-ink-2", className)}
+      onKeyDown={(e) => {
+        if (oneLine && e.key === "Enter") {
+          e.preventDefault();
+          (e.target as HTMLTextAreaElement).blur();
+        }
+      }}
+      className={cx(quiet, "resize-none py-2 text-[15px] leading-[1.6] text-ink-2", className)}
     />
   );
 }
@@ -689,10 +722,10 @@ export function Dialog({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-4 pt-[14vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-3 pt-[8vh] md:px-4 md:pt-[14vh]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={label} className="w-full rounded-lg border border-line bg-surface shadow-2xl" style={{ maxWidth: width }}>
+      <div role="dialog" aria-modal="true" aria-label={label} className="w-full rounded-2xl border border-line bg-surface shadow-2xl" style={{ maxWidth: width }}>
         {children}
       </div>
     </div>

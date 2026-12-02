@@ -1,20 +1,72 @@
 @import "tailwindcss";
 
 /*
-  Sistema visual: oscuro por defecto, casi monocromo, denso.
-  Todos los colores de la interfaz salen de estas variables. En los componentes
-  se usan como utilidades (bg-canvas, text-ink-2, border-line…), nunca hex fijos.
-  El color se reserva para los estados (ok, warn, info, violet, danger).
+  Sistema visual: claro por defecto, con tarjetas blancas sobre un fondo gris suave.
+  El oscuro queda como tema alternativo. Todos los colores salen de estas variables;
+  en los componentes se usan como utilidades (bg-surface, text-ink-2, border-line…),
+  nunca hex fijos. El color tiene tres usos: los estados (ok, warn, info, violet,
+  danger), la acción principal de llamar o confirmar (action) y la división en la
+  que se está trabajando (div), que tiñe el menú y lo seleccionado.
 */
 :root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --canvas: #f2f4f6; /* fondo de la página */
+  --rail: #ffffff; /* menú lateral */
+  --master: #f2f4f6; /* fondo de las listas */
+  --surface: #ffffff; /* tarjetas, campos, paneles */
+  --hover: #eef1f4; /* relleno al pasar o seleccionar */
+  --line: #e4e7eb;
+  --line-subtle: #eef0f3;
+  --line-strong: #d5dae0;
+
+  --ink: #14171a;
+  --ink-2: #474e57;
+  --ink-3: #66707b;
+  --ink-4: #6f7782;
+
+  --btn: #14171a;
+  --btn-hover: #2a2f37;
+  --btn-ink: #ffffff;
+
+  /* acción principal: llamar, confirmar */
+  --action: #0f7b5f;
+  --action-hover: #0b6b52;
+  --action-ink: #ffffff;
+
+  --ok: #0b5e48;
+  --ok-soft: #e3f3ed;
+  --ok-line: #b9dccf;
+  --warn: #a8430a;
+  --warn-soft: #fcebdd;
+  --warn-line: #f3d3bc;
+  --info: #1d46c4;
+  --info-soft: #e8effe;
+  --info-line: #c9d8fb;
+  --violet: #5b32c9;
+  --violet-soft: #efeafe;
+  --danger: #b3261e;
+  --danger-soft: #fde8e6;
+
+  /* división: por defecto «todas», neutra */
+  --div: #14171a;
+  --div-on: #ffffff;
+  --div-soft: #e9ecf0;
+  --div-ink: #14171a;
+  --div-line: #d5dae0;
+
+  --scrim: rgb(20 23 26 / 0.45); /* velo tras los diálogos */
+}
+
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --canvas: #0f1012; /* fondo del contenido */
-  --rail: #0b0c0d; /* barra lateral */
-  --master: #0f1012; /* listas maestro */
-  --surface: #17181b; /* campos, fila seleccionada, paneles */
-  --hover: #1d1e22; /* relleno al pasar o seleccionar */
+  --canvas: #0f1012;
+  --rail: #0b0c0d;
+  --master: #0f1012;
+  --surface: #17181b;
+  --hover: #1d1e22;
   --line: #26272b;
   --line-subtle: #1b1c1f;
   --line-strong: #3a3b41;
@@ -22,12 +74,15 @@
   --ink: #eeeef0;
   --ink-2: #b4b5bb;
   --ink-3: #8a8b92;
-  --ink-4: #5e5f66;
+  --ink-4: #7c7d85;
 
-  /* botón principal: invertido respecto al fondo */
   --btn: #eeeef0;
   --btn-hover: #ffffff;
   --btn-ink: #0f1012;
+
+  --action: #5fcb9a;
+  --action-hover: #7ad8ae;
+  --action-ink: #0f1012;
 
   --ok: #5fcb9a;
   --ok-soft: #13231d;
@@ -43,46 +98,26 @@
   --danger: #f07575;
   --danger-soft: #2c1717;
 
-  --scrim: rgb(0 0 0 / 0.6); /* velo tras los diálogos */
+  --div: #eeeef0;
+  --div-on: #0f1012;
+  --div-soft: #1d1e22;
+  --div-ink: #eeeef0;
+  --div-line: #3a3b41;
+
+  --scrim: rgb(0 0 0 / 0.6);
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-
-  --canvas: #fdfdfc;
-  --rail: #f7f7f4;
-  --master: #faf9f7;
-  --surface: #ffffff;
-  --hover: #f1f1ed;
-  --line: #e4e4e0;
-  --line-subtle: #f0f0ec;
-  --line-strong: #d4d4ce;
-
-  --ink: #18181b;
-  --ink-2: #52525b;
-  --ink-3: #71717a;
-  --ink-4: #a1a1aa;
-
-  --btn: #18181b;
-  --btn-hover: #27272a;
-  --btn-ink: #ffffff;
-
-  --ok: #255a4c;
-  --ok-soft: #ecf5f2;
-  --ok-line: #d0e6de;
-  --warn: #9a5b13;
-  --warn-soft: #fdf4e7;
-  --warn-line: #f5e0c2;
-  --info: #3b4a9c;
-  --info-soft: #eef1fb;
-  --info-line: #dce2f6;
-  --violet: #6d28d9;
-  --violet-soft: #f5f3ff;
-  --danger: #b42318;
-  --danger-soft: #fef2f2;
-
-  --scrim: rgb(24 24 27 / 0.28);
-}
+/* Color de la división en la que se está (data-div en la raíz de la app). */
+[data-div="info"] { --div: #2f5be0; --div-on: #ffffff; --div-soft: #e8effe; --div-ink: #1d46c4; --div-line: #c9d8fb; }
+[data-div="warn"] { --div: #b26a00; --div-on: #ffffff; --div-soft: #fdf1dc; --div-ink: #8a5300; --div-line: #f0d9ae; }
+[data-div="violet"] { --div: #7c4ddb; --div-on: #ffffff; --div-soft: #efeafe; --div-ink: #5b32c9; --div-line: #d9ccfa; }
+[data-div="ok"] { --div: #0f7b5f; --div-on: #ffffff; --div-soft: #e3f3ed; --div-ink: #0b5e48; --div-line: #b9dccf; }
+[data-div="danger"] { --div: #c8382e; --div-on: #ffffff; --div-soft: #fde8e6; --div-ink: #b3261e; --div-line: #f5c6c1; }
+[data-theme="dark"] [data-div="info"] { --div: #8fa2f5; --div-on: #0f1012; --div-soft: #171c30; --div-ink: #b4c0fa; --div-line: #283056; }
+[data-theme="dark"] [data-div="warn"] { --div: #e0a458; --div-on: #0f1012; --div-soft: #2a2013; --div-ink: #f0c68e; --div-line: #45341c; }
+[data-theme="dark"] [data-div="violet"] { --div: #b79cf7; --div-on: #0f1012; --div-soft: #201a33; --div-ink: #d0bffa; --div-line: #3a2d5c; }
+[data-theme="dark"] [data-div="ok"] { --div: #5fcb9a; --div-on: #0f1012; --div-soft: #13231d; --div-ink: #8fddb9; --div-line: #1f3a30; }
+[data-theme="dark"] [data-div="danger"] { --div: #f07575; --div-on: #0f1012; --div-soft: #2c1717; --div-ink: #f7a3a3; --div-line: #4a2222; }
 
 @theme inline {
   --color-canvas: var(--canvas);
@@ -118,8 +153,17 @@
   --color-danger-soft: var(--danger-soft);
   --color-scrim: var(--scrim);
 
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-ink: var(--action-ink);
+  --color-div: var(--div);
+  --color-div-on: var(--div-on);
+  --color-div-soft: var(--div-soft);
+  --color-div-ink: var(--div-ink);
+  --color-div-line: var(--div-line);
+
+  --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  --font-display: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
 }
 
 @layer base {
@@ -135,10 +179,8 @@
     background-color: var(--canvas);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 14px;
-    line-height: 1.6;
-    letter-spacing: -0.003em;
-    font-feature-settings: "cv11", "calt";
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   h1,

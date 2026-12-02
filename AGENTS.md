@@ -8,29 +8,28 @@ Este documento define las reglas compartidas de arquitectura, diseño y flujo de
   - Esquema y políticas RLS: `supabase/migrations/` (fuente de verdad). Pruebas de permisos: `supabase/tests/`.
   - Clientes Supabase: `src/lib/supabase/client.ts` y `src/lib/supabase/server.ts`.
   - Estado de la app: `src/context/CrmContext.tsx`. Sin `.env.local` trabaja en local con datos de ejemplo; con Supabase, `src/components/auth/AuthGate.tsx` gestiona el acceso y `src/lib/data/` carga, guarda y escucha cambios.
-- **Vistas** (`src/components/views/`): generales `InicioView` (Mi trabajo) y `MensajesView` (Bandeja); por división `CaptacionView` (Oportunidades), `ClientesView`, `ProyectosView` y `FormacionView`; del espacio `CatalogoView` y `EquipoView`.
-- **Piezas de interfaz** (`src/components/ui/`): `kit.tsx` (listas agrupadas, menús, ficha, campos, diálogo), `status.tsx` (iconos y opciones de cada estado) y `Thread.tsx` (conversación). Alta rápida: `src/components/CreateDialog.tsx`.
+- **Vistas** (`src/components/views/`): `InicioView` (Hoy), `CaptacionView` (Oportunidades), `ClientesView`, `ProyectosView`, `MensajesView` (Chat) y `FormacionView`; del espacio `CatalogoView` y `EquipoView`.
+- **Navegación** (`src/components/layout/Sidebar.tsx`): `Sidebar` (escritorio), `MobileTopBar` y `MobileTabs` (móvil) y el selector de división, que va siempre arriba.
+- **Piezas de interfaz** (`src/components/ui/`): `kit.tsx` (cabeceras, listas agrupadas, menús, ficha, campos, diálogo), `status.tsx` (iconos y opciones de cada estado) y `Thread.tsx` (conversación). Alta rápida: `src/components/CreateDialog.tsx`.
 
 ## 2. Sistema de Diseño (OBLIGATORIO — No romper)
-Interfaz **oscura por defecto, densa y casi monocroma**, en la línea de Linear y con identidad propia; el tema claro está a un clic. Lo pidió Hugo el 1 dic 2026 y sustituye al estilo editorial claro anterior.
+Interfaz **clara por defecto: tarjetas blancas sobre fondo gris suave, letra grande y aire**; el tema oscuro está a un clic. Lo pidió Hugo el 2 dic 2026 (HUG-20) tras comparar tres direcciones en un lienzo, y sustituye al estilo oscuro, denso y casi monocromo anterior. Referencia visual: https://claude.ai/artifact/VJuCvw1mwRaMg7u5QUf6BF#page-unificada
 
 - **Colores: solo tokens.** Se definen para los dos temas en `src/app/globals.css` y se usan como utilidades:
-  - Fondos: `bg-canvas` (contenido), `bg-rail` (lateral), `bg-master` (listas), `bg-surface` (campos, fila seleccionada), `bg-hover` (al pasar o seleccionar).
+  - Fondos: `bg-canvas` (página), `bg-rail` (menú), `bg-surface` (tarjetas, campos), `bg-hover` (al pasar o seleccionar).
   - Bordes: `border-line`, `border-line-subtle`, `border-line-strong`.
-  - Texto: `text-ink`, `text-ink-2`, `text-ink-3`, `text-ink-4` (de más a menos peso).
-  - Botón principal: `bg-btn text-btn-ink hover:bg-btn-hover` (invertido respecto al fondo).
+  - Texto: `text-ink`, `text-ink-2`, `text-ink-3`, `text-ink-4` (de más a menos peso; todos pasan contraste sobre blanco).
+  - Botón principal: `bg-btn text-btn-ink hover:bg-btn-hover`. Acción que hace avanzar el trabajo (llamar, confirmar): `bg-action text-action-ink hover:bg-action-hover` (`<Btn variant="action">`).
+  - División: `bg-div text-div-on` (sólido), `bg-div-soft`, `text-div-ink`, `border-div-line`. Toman el color de la división en la que se está (`data-div` en la raíz, `CrmWorkspace`).
   - **Prohibido** `bg-[#…]`, `text-[#…]`, `bg-white`, `text-white` y `bg-black/…`: se ven bien en un tema y rompen el otro. `pnpm test` lo comprueba. Única excepción: los puntos de estado.
-- **El color es para los estados**: `ok`, `warn`, `info`, `violet` y `danger`, cada uno con su `-soft`. No hay color de acento: lo seleccionado es `bg-hover` + `text-ink`.
-- **Tipografía**: Inter, una sola familia. Base `14px`; filas de lista `14px`; navegación `13.5px`; metadatos `12.5–13px`; título de vista `14px`; título de ficha `24px`. `tabular-nums` en importes y contadores.
-- **Respiro** (lo pidió Hugo: nada apilado): filas de lista de `52px`, navegación de `36px`, cabeceras de `56px`, controles de `32px` (`h-8`). En las fichas, `64px` entre secciones y propiedades separadas. Radio `rounded-md`, divisores de `1px` y sin sombras salvo en lo que flota. Ante la duda, más aire.
-- **Teclado**: `C` crear, `⌘K` buscar, `/` filtrar, `J`/`K` o flechas para moverse, `Intro` abrir, `Esc` volver y `?` ver los atajos. `G` y después una letra cambia de vista: I Mi trabajo, M Bandeja, C Oportunidades, L Clientes, P Proyectos, F Formación, T Catálogo, E Equipo.
-- **Flujos** (los de Linear; lo pidió Hugo el 1 dic 2026):
-  - **Lista → ficha.** Cada vista es una lista de filas de una línea, agrupadas por estado (`GroupedList`). Abrir un registro lleva a su ficha a página completa (`DetailPage`): contenido a la izquierda y propiedades a la derecha.
-  - **Todo tiene enlace.** La ruta va en el hash (`#/d/<división>/<vista>/<id>`). Se navega con `openDetail`, `closeDetail` y `setActiveView`; el «atrás» es el del navegador.
-  - **Crear rápido, completar después.** `C` abre `CreateDialog` con lo mínimo; el resto se rellena en la ficha.
-  - **Editar en el sitio.** Las propiedades se cambian con `Menu` (flechas, Intro o el número de la opción) y los textos con `Field` y `Area`, que guardan al salir. No hay botón «Guardar».
-  - **Teclado primero.** Toda acción nueva debe poder hacerse sin ratón.
-- **Anti-patrones prohibidos**: paneles partidos o modales para ver o editar un registro; filas de varias líneas en las listas; cajas flotantes con sombra para listas o cifras; varias *pills* de color por fila.
+- **El color tiene tres usos y ninguno más**: estados (`ok`, `warn`, `info`, `violet`, `danger`, cada uno con su `-soft`), la acción principal (`action`) y la división (`div`, para el menú, lo seleccionado y el nombre de la división).
+- **Tipografía**: Figtree. Base `15px`; título de vista `26–30px`; filas `14.5px` con segunda línea de `13.5px`; nada por debajo de `12.5px`. `tabular-nums` en importes y contadores.
+- **Tamaños**: controles de `40px` (`h-10`), navegación de `44px`, filas de `56px` como mínimo. Radio de `10px` en controles y `rounded-2xl` en tarjetas. Las listas y las fichas van dentro de tarjetas, no a sangre.
+- **Móvil igual que escritorio**: todo tiene que funcionar a `390px`. Barra superior con la división y barra inferior con las cinco secciones; las filas ocultan lo secundario (`hidden sm:block`); las fichas apilan las propiedades debajo. Comprueba las dos anchuras antes de mezclar.
+- **Navegación**: un solo menú (Hoy, Oportunidades, Clientes, Proyectos y Chat; en «Más», Formación, Catálogo y Equipo). La división va siempre arriba, en el mismo sitio, y se conserva al cambiar de vista.
+- **Que se entienda sin aprender nada**: toda acción tiene un botón visible con texto; los estados llevan su nombre, no solo un icono; importes con `formatCurrency` y fechas con `formatDateES`. Los atajos de teclado (`C`, `⌘K`, `/`, `J`/`K`, `G` + letra, `?`) siguen, pero como extra.
+- **Flujos**: lista → ficha con enlace propio (`#/d/<división>/<vista>/<id>`, con `openDetail`, `closeDetail` y `setActiveView`); crear rápido con `CreateDialog` y completar en la ficha; editar en el sitio con `Menu`, `Field` y `Area`, que guardan al salir.
+- **Anti-patrones prohibidos**: acciones o estados que solo son un icono; una acción destructiva como único botón visible; importes o fechas sin formato; pantallas que no caben en móvil; color sin significado.
 - `src/app/design-lab` es un laboratorio anterior y no sigue este sistema.
 
 ## 3. Protocolo de Trabajo en Paralelo (Git)
@@ -71,8 +70,8 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Pruebas: `pnpm test` (motor de guardado), `supabase/tests/local-pg.sh` (permisos) y `tests/e2e/remote.py` (acceso y guardado de punta a punta).
 
 ## 8. Divisiones
-- Una **división** es una línea de negocio (Inmobiliaria, Reformas, A medida). Cada oportunidad, cliente y proyecto lleva `divisionId`, y el lateral muestra cada división con sus Oportunidades, Clientes, Proyectos y Formación.
-- `useScope()` (`src/components/views/scope.ts`) da la división en la que se está y filtra las listas. Mi trabajo y Bandeja muestran todas las divisiones.
+- Una **división** es una línea de negocio (Inmobiliaria, Reformas, A medida). Cada oportunidad, cliente y proyecto lleva `divisionId`. Se elige arriba del menú y todo lo que se ve es de esa división; «Todas las divisiones» lo junta. La app recuerda la última en la que se estuvo.
+- `useScope()` (`src/components/views/scope.ts`) da la división en la que se está y filtra las listas, también en Hoy y en Chat. Cada vista pasa su nombre a `ViewHeader` (`scope`).
 - Lo que se crea desde una división nace en ella. Al ganar una oportunidad, el cliente y el proyecto heredan su división.
 - **Formación** (`training_docs`): documentos por división y tipo (guion, objeciones, producto, proceso). La ficha de una oportunidad enlaza la formación de su división.
 - Un espacio nuevo arranca con las tres divisiones por defecto (`DEFAULT_DIVISIONS` en `CrmContext`).

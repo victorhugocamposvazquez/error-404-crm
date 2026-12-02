@@ -97,25 +97,29 @@ function LeadList() {
       <Menu value={l.stage} options={leadStageOptions} onChange={(s) => setStage(l, s)} label="Etapa" className={cx(iconBtn, "-ml-2")}>
         <LeadStageIcon stage={l.stage} />
       </Menu>
-      <span className="max-w-[38%] shrink-0 truncate font-medium text-ink">{l.companyName}</span>
-      <span className="min-w-0 flex-1 truncate text-ink-3">{l.title}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate font-semibold text-ink">{l.companyName}</span>
+        <span className="truncate text-[13.5px] text-ink-3">{l.title}</span>
+      </span>
       {!division && (
-        <span className="hidden w-24 shrink-0 truncate text-[12px] text-ink-3 xl:block">
+        <span className="hidden w-28 shrink-0 truncate text-[13px] text-ink-3 xl:block">
           {divisions.find((d) => d.id === l.divisionId)?.name}
         </span>
       )}
-      <span className={cx("w-14 shrink-0 text-right text-[12px] tabular-nums", isDue(l) ? "text-warn" : "text-ink-3")}>
+      <span className={cx("w-14 shrink-0 text-right text-[13px] tabular-nums", isDue(l) ? "font-semibold text-warn" : "text-ink-3")}>
         {l.nextFollowUp && formatDateES(l.nextFollowUp)}
       </span>
       <span className="w-20 shrink-0 text-right tabular-nums text-ink-2">{formatCurrency(l.estimatedValue)}</span>
-      <MemberAvatar member={getMember(l.ownerId)} size="sm" />
+      <span className="hidden sm:block">
+        <MemberAvatar member={getMember(l.ownerId)} size="sm" />
+      </span>
     </>
   );
 
   return (
     <div className="flex h-full min-w-0 flex-col">
       <ViewHeader
-        scope={division?.name}
+        scope={division?.name ?? "Todas las divisiones"}
         title="Oportunidades"
         left={
           <Tabs
@@ -147,7 +151,7 @@ function LeadList() {
       </ViewHeader>
 
       {board ? (
-        <div className="flex min-h-0 flex-1 gap-5 overflow-x-auto bg-master p-7">
+        <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto px-4 pb-6 md:px-8 md:pb-8">
           {groups.map((g) => (
             <div
               key={g.key}
@@ -156,7 +160,7 @@ function LeadList() {
                 const lead = leads.find((x) => x.id === e.dataTransfer.getData("text/plain"));
                 if (lead && lead.stage !== g.key) setStage(lead, g.key as LeadStage);
               }}
-              className="flex w-[296px] shrink-0 flex-col rounded-lg bg-surface"
+              className="flex w-[280px] shrink-0 flex-col rounded-2xl border border-line bg-hover"
             >
               <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 text-[13px] font-medium text-ink">
                 {g.icon}
@@ -171,7 +175,7 @@ function LeadList() {
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("text/plain", l.id)}
                     onClick={() => open(l)}
-                    className="cursor-default rounded-md border border-line bg-canvas px-4 py-3.5 hover:border-line-strong"
+                    className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-3.5 hover:border-line-strong"
                   >
                     <p className="truncate text-[14px] font-medium text-ink">{l.companyName}</p>
                     <p className="mt-0.5 truncate text-[13px] text-ink-3">{l.title}</p>
@@ -261,7 +265,7 @@ function LeadPage({ lead }: { lead: Lead }) {
             </Menu>
           </Prop>
           <Prop label="Valor">
-            <Field label="Valor estimado" type="number" value={String(lead.estimatedValue)} onCommit={(v) => set({ estimatedValue: Number(v) || 0 })} />
+            <Field label="Valor estimado" type="number" value={String(lead.estimatedValue)} display={(v) => formatCurrency(Number(v) || 0)} onCommit={(v) => set({ estimatedValue: Number(v) || 0 })} />
           </Prop>
           <Prop label="Servicio">
             <Menu value={lead.serviceType} options={serviceOptions} onChange={(v) => set({ serviceType: v })} label="Servicio">
@@ -300,11 +304,12 @@ function LeadPage({ lead }: { lead: Lead }) {
         </>
       }
     >
-      <Field
+      <Area
+        oneLine
         label="Empresa"
         value={lead.companyName}
         onCommit={(v) => v.trim() && set({ companyName: v.trim() })}
-        className="-ml-2 h-12 text-[24px] font-semibold"
+        className="-ml-2 !py-1 !text-[22px] font-semibold !leading-tight !text-ink md:!text-[26px]"
       />
       <Field
         label="Qué necesita"
@@ -318,7 +323,7 @@ function LeadPage({ lead }: { lead: Lead }) {
         title="Próximo paso"
         action={isOpen && <Btn onClick={() => completeLeadFollowUp(lead.id, 3)}>Hecho, repetir en 3 días</Btn>}
       >
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Field
             label="Próximo paso"
             value={lead.nextAction}

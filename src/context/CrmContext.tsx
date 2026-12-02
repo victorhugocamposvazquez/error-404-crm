@@ -485,14 +485,13 @@ export function CrmProvider({
       if (pendingG && Date.now() - pendingG < 1200 && GO[key]) {
         e.preventDefault();
         const view = GO[key];
-        const scoped = ["captacion", "clientes", "proyectos", "formacion"].includes(view);
-        setActiveView(view, scoped ? route.division ?? divisions[0]?.id ?? null : null);
+        setActiveView(view, route.division);
       }
       pendingG = 0;
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [openCreate, setActiveView, route.division, divisions]);
+  }, [openCreate, setActiveView, route.division]);
 
   const getMember = useCallback(
     (id: string) => team.find((m) => m.id === id),
@@ -527,9 +526,9 @@ export function CrmProvider({
       channel: ChatChannel = "interno"
     ) => {
       setSelectedChatTarget({ entityType, entityId, channel });
-      setActiveView("mensajes");
+      setActiveView("mensajes", route.division);
     },
-    []
+    [setActiveView, route.division]
   );
 
   const addLead = useCallback(

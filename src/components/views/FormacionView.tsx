@@ -35,7 +35,7 @@ function DocList() {
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <ViewHeader scope={division?.name} title="Formación">
+      <ViewHeader scope={division?.name ?? "Todas las divisiones"} title="Formación">
         <Btn variant="primary" onClick={create} disabled={!target}>
           <Plus className="h-3.5 w-3.5" />
           Nuevo documento
@@ -47,8 +47,10 @@ function DocList() {
         row={(d) => (
           <>
             <FileText className="h-3.5 w-3.5 shrink-0 text-ink-3" />
-            <span className="max-w-[45%] shrink-0 truncate font-medium text-ink">{d.title || "Sin título"}</span>
-            <span className="min-w-0 flex-1 truncate text-ink-3">{d.body.split("\n")[0]}</span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-semibold text-ink">{d.title || "Sin título"}</span>
+              <span className="truncate text-[13.5px] text-ink-3">{d.body.split("\n")[0]}</span>
+            </span>
             {!division && (
               <span className="w-24 shrink-0 truncate text-[12px] text-ink-3">
                 {divisions.find((x) => x.id === d.divisionId)?.name}
@@ -118,12 +120,13 @@ function DocPage({ doc }: { doc: TrainingDoc }) {
         </>
       }
     >
-      <Field
+      <Area
+        oneLine
         label="Título"
         value={doc.title}
         placeholder="Título del documento"
         onCommit={(v) => set({ title: v.trim() })}
-        className="-ml-2 h-12 text-[24px] font-semibold"
+        className="-ml-2 !py-1 !text-[22px] font-semibold !leading-tight !text-ink md:!text-[26px]"
       />
       <Area
         label="Contenido"

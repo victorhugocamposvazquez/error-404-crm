@@ -61,7 +61,7 @@ function ClientList() {
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <ViewHeader scope={division?.name} title="Clientes">
+      <ViewHeader scope={division?.name ?? "Todas las divisiones"} title="Clientes">
         <FilterInput value={query} onChange={setQuery} placeholder="Filtrar" />
         <Btn variant="primary" kbd="C" onClick={() => openCreate("client")}>
           <Plus className="h-3.5 w-3.5" />
@@ -78,18 +78,22 @@ function ClientList() {
               <span title={CLIENT_HEALTH_META[c.health].label} className="flex w-4 justify-center">
                 <HealthDot health={c.health} />
               </span>
-              <span className="max-w-[38%] shrink-0 truncate font-medium text-ink">{c.companyName}</span>
-              <span className="min-w-0 flex-1 truncate text-ink-3">{c.contactName}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate font-semibold text-ink">{c.companyName}</span>
+                <span className="truncate text-[13.5px] text-ink-3">{c.contactName}</span>
+              </span>
               {!division && (
-                <span className="hidden w-24 shrink-0 truncate text-[12px] text-ink-3 xl:block">
+                <span className="hidden w-28 shrink-0 truncate text-[13px] text-ink-3 xl:block">
                   {divisions.find((d) => d.id === c.divisionId)?.name}
                 </span>
               )}
-              <span className="hidden w-40 shrink-0 truncate text-[12px] text-ink-3 lg:block">{c.sector}</span>
-              <span className="w-24 shrink-0 text-right text-[12px] tabular-nums text-ink-3">
+              <span className="hidden w-44 shrink-0 truncate text-[13px] text-ink-3 lg:block">{c.sector}</span>
+              <span className="w-24 shrink-0 text-right text-[13px] tabular-nums text-ink-3">
                 {count === 1 ? "1 proyecto" : `${count} proyectos`}
               </span>
-              <MemberAvatar member={getMember(c.ownerId)} size="sm" />
+              <span className="hidden sm:block">
+                <MemberAvatar member={getMember(c.ownerId)} size="sm" />
+              </span>
             </>
           );
         }}
@@ -176,11 +180,12 @@ function ClientPage({ client }: { client: Client }) {
         </>
       }
     >
-      <Field
+      <Area
+        oneLine
         label="Empresa"
         value={client.companyName}
         onCommit={(v) => v.trim() && set({ companyName: v.trim() })}
-        className="-ml-2 h-12 text-[24px] font-semibold"
+        className="-ml-2 !py-1 !text-[22px] font-semibold !leading-tight !text-ink md:!text-[26px]"
       />
       <Area
         label="Notas del cliente"

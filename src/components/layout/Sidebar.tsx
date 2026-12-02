@@ -1,29 +1,35 @@
 "use client";
 
+// Navegación de la app: la división en la que se trabaja va siempre arriba y el menú
+// es el mismo en todas las pantallas. En escritorio es la barra lateral; en móvil,
+// una barra superior con la división y una barra inferior con las cinco secciones.
+
 import React, { useEffect, useState } from "react";
 import {
   Building2,
-  Compass,
-  ChevronRight,
+  ChevronsUpDown,
+  Columns3,
   FolderKanban,
   GraduationCap,
-  Home,
   Layers,
+  LayoutGrid,
   LogOut,
   MessageSquare,
   Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
   Plus,
   Search,
   Sun,
+  SunMedium,
   Users,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { ActiveView } from "@/types/crm";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Theme, applyTheme, currentTheme } from "@/lib/theme";
-import { Dot } from "@/components/ui/kit";
+import { Btn, Dialog, Dot, Menu, Option, cx, iconBtn } from "@/components/ui/kit";
+import { OPEN_LEAD_STAGES } from "@/components/ui/status";
+import { useScope } from "@/components/views/scope";
+import { isoDay } from "@/lib/id";
 
 type NavItem = {
   id: ActiveView;
@@ -31,283 +37,318 @@ type NavItem = {
   /** Segunda tecla del atajo «G + letra» */
   key: string;
   icon: React.ComponentType<{ className?: string }>;
+  /** peso del ancho en la barra inferior del móvil */
+  grow?: number;
 };
 
-const TOP: NavItem[] = [
-  { id: "inicio", label: "Mi trabajo", key: "I", icon: Home },
-  { id: "mensajes", label: "Bandeja", key: "M", icon: MessageSquare },
-];
-
-/** Lo que tiene cada división */
-const IN_DIVISION: NavItem[] = [
-  { id: "captacion", label: "Oportunidades", key: "C", icon: Compass },
+const MAIN: NavItem[] = [
+  { id: "inicio", label: "Hoy", key: "I", icon: SunMedium, grow: 0.8 },
+  { id: "captacion", label: "Oportunidades", key: "C", icon: Columns3, grow: 1.35 },
   { id: "clientes", label: "Clientes", key: "L", icon: Building2 },
   { id: "proyectos", label: "Proyectos", key: "P", icon: FolderKanban },
-  { id: "formacion", label: "Formación", key: "F", icon: GraduationCap },
+  { id: "mensajes", label: "Chat", key: "M", icon: MessageSquare, grow: 0.8 },
 ];
 
-const SPACE: NavItem[] = [
+const MORE: NavItem[] = [
+  { id: "formacion", label: "Formación", key: "F", icon: GraduationCap },
   { id: "catalogo", label: "Catálogo", key: "T", icon: Layers },
   { id: "equipo", label: "Equipo", key: "E", icon: Users },
 ];
 
-const iconBtn =
-  "flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-3 transition hover:bg-hover hover:text-ink";
+const ALL = "__todas";
+const NEW = "__nueva";
 
-export function Sidebar() {
-  const {
-    activeView,
-    setActiveView,
-    focusMode,
-    setFocusMode,
-    setCommandOpen,
-    currentUser,
-    divisionId,
-    divisions,
-    addDivision,
-    leads,
-    isRemote,
-    workspaceName,
-    signOut,
-  } = useCrm();
-
-  // Divisiones desplegadas: la actual (o la primera al entrar); el resto, plegadas, para no apilar el lateral.
-  const [opened, setOpened] = useState<Set<string>>(new Set());
-  const autoOpened = React.useRef(false);
-  useEffect(() => {
-    const want = divisionId ?? (autoOpened.current ? undefined : divisions[0]?.id);
-    if (!want) return;
-    autoOpened.current = true;
-    setOpened((prev) => (prev.has(want) ? prev : new Set(prev).add(want)));
-  }, [divisionId, divisions]);
-  const [adding, setAdding] = useState(false);
-  const [newName, setNewName] = useState("");
-  const [theme, setTheme] = useState<Theme>("dark");
+function useTheme() {
+  const [theme, setTheme] = useState<Theme>("light");
   useEffect(() => setTheme(currentTheme()), []);
-  const toggleTheme = () => {
+  const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
     applyTheme(next);
     setTheme(next);
   };
-  const themeLabel = theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro";
-  const ThemeIcon = theme === "dark" ? Sun : Moon;
+  return {
+    toggle,
+    label: theme === "dark" ? "Cambiar a tema claro" : "Cambiar a tema oscuro",
+    Icon: theme === "dark" ? Sun : Moon,
+  };
+}
 
-  const openLeads = (division: string) =>
-    leads.filter((l) => l.divisionId === division && l.stage !== "ganado" && l.stage !== "perdido").length;
-  const isOn = (view: ActiveView, division: string | null = null) =>
-    activeView === view && (divisionId ?? null) === division;
+/** Lo pendiente de cada sección dentro de la división en la que se está. */
+function useCounts(): Partial<Record<ActiveView, number>> {
+  const { leads, tasks, projects, currentUser } = useCrm();
+  const { division, inScope } = useScope();
+  const today = isoDay();
+  const openLeads = inScope(leads).filter((l) => OPEN_LEAD_STAGES.includes(l.stage));
+  const scopedProjects = inScope(projects);
+  const projectIds = new Set(scopedProjects.map((p) => p.id));
+  const dueLeads = openLeads.filter((l) => l.ownerId === currentUser.id && !!l.nextFollowUp && l.nextFollowUp <= today);
+  const dueTasks = tasks.filter(
+    (t) =>
+      t.status !== "hecho" &&
+      t.assigneeId === currentUser.id &&
+      !!t.dueDate &&
+      t.dueDate <= today &&
+      (!division || projectIds.has(t.projectId))
+  );
+  return {
+    inicio: dueLeads.length + dueTasks.length,
+    captacion: openLeads.length,
+    proyectos: scopedProjects.filter((p) => p.status !== "entregado" && p.status !== "pausado").length,
+  };
+}
 
-  const createDivision = () => {
-    if (newName.trim()) {
-      const d = addDivision(newName);
-      setActiveView("captacion", d.id);
+/** El selector de división: siempre en el mismo sitio, con su nombre y su color. */
+function DivisionSwitcher({ compact = false }: { compact?: boolean }) {
+  const { divisions, divisionId, activeView, setActiveView, addDivision } = useCrm();
+  const { division } = useScope();
+  const [adding, setAdding] = useState(false);
+  const [name, setName] = useState("");
+
+  const options: Option<string>[] = [
+    ...divisions.map((d) => ({ value: d.id, label: d.name, icon: <Dot tone={d.tone} /> })),
+    { value: ALL, label: "Todas las divisiones", icon: <LayoutGrid className="h-3.5 w-3.5 text-ink-3" /> },
+    { value: NEW, label: "Nueva división", icon: <Plus className="h-3.5 w-3.5 text-ink-3" /> },
+  ];
+  const pick = (value: string) => {
+    if (value === NEW) setAdding(true);
+    else setActiveView(activeView, value === ALL ? null : value);
+  };
+  const create = () => {
+    if (name.trim()) {
+      const d = addDivision(name);
+      setActiveView(activeView, d.id);
     }
-    setNewName("");
+    setName("");
     setAdding(false);
   };
 
-  // Barra estrecha: solo iconos
-  if (focusMode) {
-    return (
-      <aside className="flex h-screen w-[52px] shrink-0 flex-col items-center border-r border-line bg-rail py-3">
-        <button
-          onClick={() => setFocusMode(false)}
-          title="Mostrar la barra lateral"
-          className="mb-3 flex h-6 w-6 items-center justify-center rounded-[5px] bg-btn text-[10px] font-semibold text-btn-ink"
+  return (
+    <>
+      <Menu
+        value={divisionId ?? ALL}
+        options={options}
+        onChange={pick}
+        label="División"
+        className={cx(
+          "flex w-full items-center rounded-xl border border-div-line bg-div-soft text-left text-ink transition hover:border-div",
+          compact ? "h-11 gap-2.5 pl-1.5 pr-2.5" : "min-h-[60px] gap-3 px-3 py-2.5"
+        )}
+      >
+        <span
+          aria-hidden
+          className={cx(
+            "flex shrink-0 items-center justify-center rounded-[10px] bg-div text-div-on",
+            compact ? "h-8 w-8" : "h-9 w-9"
+          )}
         >
-          E4
-        </button>
-        <button onClick={() => setCommandOpen(true)} title="Buscar (⌘K)" className={`${iconBtn} mb-2`}>
-          <Search className="h-4 w-4" />
-        </button>
-        <nav className="flex flex-1 flex-col items-center gap-0.5">
-          {TOP.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveView(item.id)}
-              title={item.label}
-              aria-label={item.label}
-              className={`${iconBtn} ${isOn(item.id) ? "bg-hover text-ink" : ""}`}
-            >
-              <item.icon className="h-4 w-4" />
-            </button>
-          ))}
-          <span className="my-1.5 h-px w-5 bg-line" />
-          {divisions.map((d) => (
-            <button
-              key={d.id}
-              onClick={() => setActiveView("captacion", d.id)}
-              title={d.name}
-              aria-label={d.name}
-              className={`${iconBtn} ${divisionId === d.id ? "bg-hover" : ""}`}
-            >
-              <Dot tone={d.tone} />
-            </button>
-          ))}
-          <span className="my-1.5 h-px w-5 bg-line" />
-          {SPACE.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveView(item.id)}
-              title={item.label}
-              aria-label={item.label}
-              className={`${iconBtn} ${isOn(item.id) ? "bg-hover text-ink" : ""}`}
-            >
-              <item.icon className="h-4 w-4" />
-            </button>
-          ))}
-        </nav>
-        <button onClick={toggleTheme} title={themeLabel} aria-label={themeLabel} className={iconBtn}>
-          <ThemeIcon className="h-4 w-4" />
-        </button>
-        <button onClick={() => setFocusMode(false)} title="Mostrar nombres" className={`${iconBtn} mt-1`}>
-          <PanelLeftOpen className="h-4 w-4" />
-        </button>
-      </aside>
-    );
-  }
+          {division ? (
+            <span className="text-[15px] font-bold">{division.name.slice(0, 1).toUpperCase()}</span>
+          ) : (
+            <LayoutGrid className="h-4 w-4" />
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          {!compact && <span className="text-[12.5px] font-semibold leading-tight text-div-ink">División</span>}
+          <span className="truncate text-[15.5px] font-bold leading-tight">{division?.name ?? "Todas"}</span>
+        </span>
+        <ChevronsUpDown className="h-4 w-4 shrink-0 text-div-ink" />
+      </Menu>
 
-  const renderItem = (item: NavItem, division: string | null = null) => {
-    const Icon = item.icon;
-    const isActive = isOn(item.id, division);
-    const count = division && item.id === "captacion" ? openLeads(division) : 0;
+      <Dialog open={adding} onClose={() => setAdding(false)} label="Nueva división" width={440}>
+        <form
+          className="p-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            create();
+          }}
+        >
+          <h2 className="text-[17px] font-semibold text-ink">Nueva división</h2>
+          <p className="mt-1 text-[14px] text-ink-3">
+            Una división es una línea de negocio con sus oportunidades, clientes, proyectos, chat y formación.
+          </p>
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            aria-label="Nombre de la división"
+            placeholder="Nombre de la división"
+            className="mt-4 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-4 focus:border-ink-3 focus:outline-none"
+          />
+          <div className="mt-4 flex justify-end gap-2">
+            <Btn variant="outline" onClick={() => setAdding(false)}>
+              Cancelar
+            </Btn>
+            <Btn variant="primary" type="submit" disabled={!name.trim()}>
+              Crear división
+            </Btn>
+          </div>
+        </form>
+      </Dialog>
+    </>
+  );
+}
+
+/** Barra lateral de escritorio. */
+export function Sidebar() {
+  const { activeView, setActiveView, setCommandOpen, currentUser, divisionId, isRemote, workspaceName, signOut } = useCrm();
+  const counts = useCounts();
+  const theme = useTheme();
+
+  const item = (it: NavItem) => {
+    const isActive = activeView === it.id;
+    const count = counts[it.id] ?? 0;
     return (
       <button
-        key={`${division ?? ""}${item.id}`}
-        onClick={() => setActiveView(item.id, division)}
-        title={`G y después ${item.key}`}
+        key={it.id}
+        onClick={() => setActiveView(it.id, divisionId)}
+        title={`G y después ${it.key}`}
         aria-current={isActive ? "page" : undefined}
-        className={`flex h-9 w-full items-center gap-3 rounded-md text-[13.5px] transition ${division ? "pl-8 pr-2.5" : "px-2.5"} ${
-          isActive ? "bg-hover font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
-        }`}
+        className={cx(
+          "flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-[15px] transition",
+          isActive ? "bg-div-soft font-semibold text-div-ink" : "font-medium text-ink-2 hover:bg-hover hover:text-ink"
+        )}
       >
-        <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-ink" : "text-ink-3"}`} />
-        <span className="flex-1 truncate text-left">{item.label}</span>
-        {count > 0 && <span className="text-[12px] tabular-nums text-ink-4">{count}</span>}
+        <it.icon className="h-[18px] w-[18px] shrink-0" />
+        <span className="flex-1 truncate text-left">{it.label}</span>
+        {count > 0 && <span className={cx("text-[13px] tabular-nums", !isActive && "text-ink-3")}>{count}</span>}
       </button>
     );
   };
 
   return (
-    <aside className="flex h-screen w-[256px] shrink-0 flex-col border-r border-line bg-rail px-3.5 py-5">
-      {/* Espacio de trabajo */}
-      <div className="flex items-center justify-between pl-1.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[5px] bg-btn text-[10px] font-semibold text-btn-ink">
-            E4
-          </div>
-          <p className="truncate text-[13.5px] font-semibold text-ink">Error 404</p>
+    <aside className="hidden h-full w-[256px] shrink-0 flex-col gap-4 border-r border-line bg-rail px-3.5 py-5 md:flex">
+      <div className="flex items-center gap-2.5 px-2">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-btn text-[12px] font-bold text-btn-ink">
+          E4
         </div>
-        <button onClick={() => setFocusMode(true)} title="Ocultar nombres" className={iconBtn}>
-          <PanelLeftClose className="h-4 w-4" />
-        </button>
+        <p className="truncate text-[15.5px] font-semibold text-ink">{workspaceName || "Error 404"}</p>
       </div>
 
-      {/* Buscador */}
+      <DivisionSwitcher />
+
       <button
         onClick={() => setCommandOpen(true)}
-        className="mt-5 flex h-9 w-full items-center gap-2.5 rounded-md border border-line bg-canvas px-3 text-[13px] text-ink-3 transition hover:border-line-strong hover:text-ink"
+        className="flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-canvas px-3 text-[14px] text-ink-3 transition hover:border-line-strong hover:text-ink"
       >
-        <Search className="h-3.5 w-3.5" />
+        <Search className="h-4 w-4" />
         <span className="flex-1 text-left">Buscar</span>
-        <kbd className="font-sans text-[11px] text-ink-4">⌘K</kbd>
+        <kbd className="font-sans text-[11.5px] text-ink-4">⌘K</kbd>
       </button>
 
-      <nav className="mt-6 flex-1 overflow-y-auto">
-        <div className="space-y-1">{TOP.map((item) => renderItem(item))}</div>
-
-        <div className="mb-2 mt-9 flex items-center justify-between pl-2.5">
-          <p className="text-[12px] font-medium text-ink-4">Divisiones</p>
-          <button onClick={() => setAdding(true)} title="Nueva división" aria-label="Nueva división" className={`${iconBtn} h-6 w-6`}>
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
-        {divisions.map((d) => {
-          const isClosed = !opened.has(d.id);
-          return (
-            <div key={d.id} className={isClosed ? "mb-1" : "mb-5"}>
-              <button
-                onClick={() =>
-                  setOpened((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(d.id)) next.delete(d.id);
-                    else next.add(d.id);
-                    return next;
-                  })
-                }
-                aria-expanded={!isClosed}
-                title={d.description || d.name}
-                className="flex h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium text-ink transition hover:bg-hover"
-              >
-                <ChevronRight className={`h-3 w-3 shrink-0 text-ink-4 transition-transform ${isClosed ? "" : "rotate-90"}`} />
-                <Dot tone={d.tone} />
-                <span className="flex-1 truncate text-left">{d.name}</span>
-              </button>
-              {!isClosed && <div className="mt-1 space-y-1">{IN_DIVISION.map((item) => renderItem(item, d.id))}</div>}
-            </div>
-          );
-        })}
-        {adding && (
-          <input
-            autoFocus
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onBlur={createDivision}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") createDivision();
-              if (e.key === "Escape") {
-                setNewName("");
-                setAdding(false);
-              }
-            }}
-            aria-label="Nombre de la división"
-            placeholder="Nombre de la división"
-            className="mt-1 h-9 w-full rounded-md border border-line bg-canvas px-2.5 text-[13.5px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
-          />
-        )}
-        {divisions.length === 0 && !adding && (
-          <p className="px-2 text-[12px] leading-snug text-ink-4">
-            Crea una división por cada línea de negocio: cada una tendrá sus oportunidades, clientes, proyectos y formación.
-          </p>
-        )}
-
-        <p className="mb-2 mt-9 px-2.5 text-[12px] font-medium text-ink-4">Espacio</p>
-        <div className="space-y-1">{SPACE.map((item) => renderItem(item))}</div>
+      <nav className="flex-1 overflow-y-auto">
+        <div className="space-y-0.5">{MAIN.map(item)}</div>
+        <p className="mb-1.5 mt-6 px-3 text-[12.5px] font-semibold text-ink-3">Más</p>
+        <div className="space-y-0.5">{MORE.map(item)}</div>
       </nav>
 
-      {/* Pie */}
-      <div className="space-y-3.5 border-t border-line-subtle pt-4">
-        <div className="flex items-center gap-2 px-2 text-[12px] text-ink-3">
-          <span
-            className={`h-1.5 w-1.5 shrink-0 rounded-full ${isRemote ? "bg-[#16A34A]" : "bg-[#D97706]"}`}
-          />
-          <span className="truncate">
-            {isRemote ? workspaceName || "Espacio de trabajo" : "Datos de ejemplo"}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 pl-1.5">
-          <MemberAvatar member={currentUser} size="sm" />
+      <div className="space-y-3 border-t border-line-subtle pt-4">
+        {!isRemote && (
+          <p className="flex items-center gap-2 px-2 text-[12.5px] text-ink-3">
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#D97706]" />
+            Datos de ejemplo
+          </p>
+        )}
+        <div className="flex items-center gap-2.5 pl-1.5">
+          <MemberAvatar member={currentUser} size="lg" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium leading-tight text-ink">{currentUser.name}</p>
-            <p className="truncate text-[11.5px] leading-tight text-ink-3">{currentUser.roleLabel}</p>
+            <p className="truncate text-[14.5px] font-semibold leading-tight text-ink">{currentUser.name}</p>
+            <p className="truncate text-[13px] leading-tight text-ink-3">{currentUser.roleLabel}</p>
           </div>
-          <button type="button" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel} className={iconBtn}>
-            <ThemeIcon className="h-4 w-4" />
+          <button type="button" onClick={theme.toggle} title={theme.label} aria-label={theme.label} className={iconBtn}>
+            <theme.Icon className="h-4 w-4" />
           </button>
           {signOut && (
-            <button
-              type="button"
-              onClick={signOut}
-              title="Cerrar sesión"
-              aria-label="Cerrar sesión"
-              className={iconBtn}
-            >
+            <button type="button" onClick={signOut} title="Cerrar sesión" aria-label="Cerrar sesión" className={iconBtn}>
               <LogOut className="h-4 w-4" />
             </button>
           )}
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Barra superior del móvil: la división, buscar y lo demás. */
+export function MobileTopBar() {
+  const { setActiveView, setCommandOpen, currentUser, divisionId, signOut } = useCrm();
+  const theme = useTheme();
+
+  const options: Option<string>[] = [
+    ...MORE.map((it) => ({ value: it.id as string, label: it.label, icon: <it.icon className="h-4 w-4 text-ink-3" /> })),
+    { value: "tema", label: theme.label, icon: <theme.Icon className="h-4 w-4 text-ink-3" /> },
+    ...(signOut ? [{ value: "salir", label: "Cerrar sesión", icon: <LogOut className="h-4 w-4 text-ink-3" /> }] : []),
+  ];
+  const pick = (value: string) => {
+    if (value === "tema") theme.toggle();
+    else if (value === "salir") signOut?.();
+    else setActiveView(value as ActiveView, divisionId);
+  };
+
+  return (
+    <header className="flex shrink-0 items-center gap-2 border-b border-line bg-rail px-3 py-2 md:hidden">
+      <div className="min-w-0 flex-1">
+        <div className="max-w-[230px]">
+          <DivisionSwitcher compact />
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={() => setCommandOpen(true)}
+        aria-label="Buscar"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-2"
+      >
+        <Search className="h-[18px] w-[18px]" />
+      </button>
+      <Menu
+        value=""
+        options={options}
+        onChange={pick}
+        label="Más"
+        align="right"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+      >
+        <MemberAvatar member={currentUser} size="lg" />
+      </Menu>
+    </header>
+  );
+}
+
+/** Barra inferior del móvil: las cinco secciones, siempre a mano. */
+export function MobileTabs() {
+  const { activeView, setActiveView, divisionId } = useCrm();
+  const counts = useCounts();
+  return (
+    <nav
+      aria-label="Secciones"
+      className="flex shrink-0 border-t border-line bg-rail px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
+    >
+      {MAIN.map((it) => {
+        const isActive = activeView === it.id;
+        const count = counts[it.id] ?? 0;
+        return (
+          <button
+            key={it.id}
+            type="button"
+            onClick={() => setActiveView(it.id, divisionId)}
+            aria-current={isActive ? "page" : undefined}
+            style={{ flexGrow: it.grow ?? 1 }}
+            className={cx(
+              "flex min-h-[52px] basis-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px]",
+              isActive ? "font-bold text-div-ink" : "font-semibold text-ink-3"
+            )}
+          >
+            <span className="relative flex">
+              <it.icon className="h-5 w-5" />
+              {it.id === "inicio" && count > 0 && (
+                <span className="absolute -right-3 -top-1.5 min-w-[16px] rounded-full bg-btn px-1 text-center text-[10.5px] font-bold leading-4 text-btn-ink">
+                  {count}
+                </span>
+              )}
+            </span>
+            {it.label}
+          </button>
+        );
+      })}
+    </nav>
   );
 }

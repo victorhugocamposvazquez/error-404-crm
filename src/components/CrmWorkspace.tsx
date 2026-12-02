@@ -3,7 +3,8 @@
 import React from "react";
 import { Check } from "lucide-react";
 import { CrmProvider, useCrm } from "@/context/CrmContext";
-import { Sidebar } from "@/components/layout/Sidebar";
+import { MobileTabs, MobileTopBar, Sidebar } from "@/components/layout/Sidebar";
+import { useScope } from "@/components/views/scope";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { InicioView } from "@/components/views/InicioView";
 import { CaptacionView } from "@/components/views/CaptacionView";
@@ -18,6 +19,8 @@ import { Dialog, Kbd, keysBlocked } from "@/components/ui/kit";
 import { AuthGate } from "@/components/auth/AuthGate";
 import { FullScreenNote } from "@/components/auth/AuthScreens";
 
+const DIVISION_KEY = "error404_division";
+
 const SHORTCUTS: [string[], string][] = [
   [["C"], "Crear en la vista actual"],
   [["⌘", "K"], "Buscar y saltar a cualquier cosa"],
@@ -26,8 +29,8 @@ const SHORTCUTS: [string[], string][] = [
   [["K"], "Subir por la lista (también ↑)"],
   [["↵"], "Abrir el registro señalado"],
   [["Esc"], "Volver a la lista o cerrar"],
-  [["G", "I"], "Ir a Mi trabajo"],
-  [["G", "M"], "Ir a Bandeja"],
+  [["G", "I"], "Ir a Hoy"],
+  [["G", "M"], "Ir a Chat"],
   [["G", "C"], "Ir a Oportunidades"],
   [["G", "L"], "Ir a Clientes"],
   [["G", "P"], "Ir a Proyectos"],
@@ -67,13 +70,45 @@ function ShortcutsHelp() {
 }
 
 function WorkspaceInner() {
-  const { activeView, toastMessage, dataReady } = useCrm();
+  const { activeView, toastMessage, dataReady, divisions, divisionId, setActiveView } = useCrm();
+  const { division } = useScope();
+
+  // Al entrar sin ruta se vuelve a la última división en la que se estuvo.
+  const restored = React.useRef(false);
+  React.useEffect(() => {
+    if (!dataReady) return;
+    if (!restored.current) {
+      restored.current = true;
+      if (!window.location.hash) {
+        try {
+          const last = window.localStorage.getItem(DIVISION_KEY);
+          if (last && divisions.some((d) => d.id === last)) setActiveView("inicio", last);
+        } catch {
+          // sin almacenamiento: se entra en «Todas»
+        }
+      }
+      return;
+    }
+    try {
+      window.localStorage.setItem(DIVISION_KEY, divisionId ?? "");
+    } catch {
+      // sin almacenamiento: no se recuerda
+    }
+  }, [dataReady, divisions, divisionId, setActiveView]);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-canvas text-ink">
-      {dataReady ? <Sidebar /> : <FullScreenNote>Cargando tu espacio…</FullScreenNote>}
+    // data-div tiñe el menú y lo seleccionado con el color de la división en la que se está
+    <div data-div={division?.tone ?? "all"} className="flex h-dvh flex-col overflow-hidden bg-canvas text-ink md:flex-row">
+      {dataReady ? (
+        <>
+          <Sidebar />
+          <MobileTopBar />
+        </>
+      ) : (
+        <FullScreenNote>Cargando tu espacio…</FullScreenNote>
+      )}
 
-      <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {dataReady && activeView === "inicio" && <InicioView />}
         {dataReady && activeView === "captacion" && <CaptacionView />}
         {dataReady && activeView === "clientes" && <ClientesView />}
@@ -83,13 +118,14 @@ function WorkspaceInner() {
         {dataReady && activeView === "formacion" && <FormacionView />}
         {dataReady && activeView === "equipo" && <EquipoView />}
       </main>
+      {dataReady && <MobileTabs />}
 
       {dataReady && <CommandPalette />}
       {dataReady && <CreateDialog />}
       <ShortcutsHelp />
 
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 rounded-md border border-btn-hover bg-btn px-3 py-2 text-[13px] font-medium text-btn-ink shadow-lg">
+        <div className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-btn-hover bg-btn px-4 py-2.5 text-[14px] font-semibold text-btn-ink shadow-lg md:bottom-5 md:left-auto md:right-5 md:translate-x-0">
           <Check className="h-4 w-4 text-[#4ADE80]" />
           <span>{toastMessage}</span>
         </div>

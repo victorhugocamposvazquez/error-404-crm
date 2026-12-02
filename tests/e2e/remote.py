@@ -134,7 +134,7 @@ with sync_playwright() as p:
     ok("entra al CRM con su espacio", pg.locator("aside").first.get_by_text("Error 404 Studio").count() == 1)
     ok("solo se crean las divisiones; no sube datos de ejemplo", LOG == [("insert", "divisions", 3)], str(LOG))
     ok("empieza vacío", all(len(DB[t]) == 0 for t in ["leads", "clients", "projects", "tasks", "messages", "training_docs"]))
-    for v in ["Oportunidades", "Clientes", "Proyectos", "Formación", "Bandeja", "Catálogo", "Equipo", "Mi trabajo"]: nav(v)
+    for v in ["Oportunidades", "Clientes", "Proyectos", "Formación", "Chat", "Catálogo", "Equipo", "Hoy"]: nav(v)
     ok("todas las vistas aguantan sin datos", errs == [], str(errs[:3]))
     pg.screenshot(path="/tmp/crm-e2e.png")
     member = DB["workspace_members"][0]["id"]
@@ -163,6 +163,7 @@ with sync_playwright() as p:
        and DB["projects"][0]["owner_id"] == member and DB["tasks"][0]["assignee_id"] == member, str(LOG[n:]))
 
     nav("Proyectos"); pg.get_by_text("CRM de pacientes").first.click(); pg.wait_for_timeout(300)
+    pg.get_by_role("button", name="Chat del proyecto").click(); pg.wait_for_timeout(200)
     pg.get_by_label("Mensaje").fill("Primer mensaje real"); pg.get_by_role("button", name="Enviar").click(); pg.wait_for_timeout(700)
     msg = DB["messages"][0] if DB["messages"] else {}
     ok("mensaje guardado con autor real", msg.get("sender_id") == member and msg.get("content") == "Primer mensaje real", str(LOG[-1]))

@@ -78,7 +78,7 @@ function Progress({ done, total }: { done: number; total: number }) {
 }
 
 function ProjectList() {
-  const { projects, clients, tasks, messages, getMember, openDetail, openCreate, updateProject } = useCrm();
+  const { projects, clients, tasks, messages, getMember, openDetail, openCreate, openChat, updateProject } = useCrm();
   const { division, inScope } = useScope();
   const [tab, setTab] = useState<Tab>("activos");
   const [query, setQuery] = useState("");
@@ -143,13 +143,18 @@ function ProjectList() {
                 <span className="truncate text-[13.5px] text-ink-3">{clientName(p)}</span>
               </span>
               {msgCount > 0 && (
-                <span
-                  title={`${msgCount} mensajes en el chat del proyecto`}
-                  className="hidden shrink-0 items-center gap-1 text-[13px] tabular-nums text-ink-3 md:inline-flex"
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openChat("project", p.id);
+                  }}
+                  title={`Abrir chat del proyecto (${msgCount} mensajes)`}
+                  className="hidden shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[13px] tabular-nums text-ink-3 transition hover:bg-hover hover:text-ink md:inline-flex"
                 >
                   <MessageSquare className="h-3.5 w-3.5" />
                   {msgCount}
-                </span>
+                </button>
               )}
               <span className="hidden sm:block">
                 <Progress done={own.filter((t) => t.status === "hecho").length} total={own.length} />
@@ -158,8 +163,10 @@ function ProjectList() {
                 {p.targetDate && formatDateES(p.targetDate)}
               </span>
               <span className="hidden w-20 shrink-0 text-right tabular-nums text-ink-2 lg:block">{formatCurrency(p.budget)}</span>
-              <span className="hidden sm:block">
-                <MemberAvatar member={getMember(p.ownerId)} size="sm" />
+              <span className="hidden items-center -space-x-1.5 sm:flex">
+                {(p.memberIds?.length ? p.memberIds : [p.ownerId]).slice(0, 3).map((id) => (
+                  <MemberAvatar key={id} member={getMember(id)} size="sm" />
+                ))}
               </span>
             </>
           );
@@ -265,18 +272,24 @@ function ProjectPage({ project }: { project: Project }) {
       crumbs={[division ? `${division.name}: proyectos` : "Proyectos", project.name]}
       onBack={closeDetail}
       actions={
-        <Btn
-          variant="danger"
-          onClick={() => {
-            if (window.confirm(`¿Eliminar el proyecto ${project.name} y sus tareas?`)) {
-              deleteProject(project.id);
-              closeDetail();
-            }
-          }}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-          Eliminar
-        </Btn>
+        <div className="flex items-center gap-2">
+          <Btn variant="outline" onClick={() => openChat("project", project.id)}>
+            <MessageSquare className="h-3.5 w-3.5" />
+            Ir al chat
+          </Btn>
+          <Btn
+            variant="danger"
+            onClick={() => {
+              if (window.confirm(`¿Eliminar el proyecto ${project.name} y sus tareas?`)) {
+                deleteProject(project.id);
+                closeDetail();
+              }
+            }}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Eliminar
+          </Btn>
+        </div>
       }
       aside={
         <>

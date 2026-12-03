@@ -48,8 +48,8 @@ type NavItem = {
 const MAIN: NavItem[] = [
   { id: "inicio", label: "Hoy", key: "I", icon: SunMedium, grow: 0.8 },
   { id: "prospeccion", label: "Prospección", key: "R", icon: Target, grow: 1.25 },
+  { id: "clientes", label: "Empresas", key: "L", icon: Building2, mobile: false },
   { id: "captacion", label: "Oportunidades", key: "C", icon: Columns3, grow: 1.35 },
-  { id: "clientes", label: "Clientes", key: "L", icon: Building2, mobile: false },
   { id: "proyectos", label: "Proyectos", key: "P", icon: FolderKanban },
   { id: "mensajes", label: "Chat", key: "M", icon: MessageSquare, grow: 0.8 },
 ];

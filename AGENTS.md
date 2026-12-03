@@ -101,4 +101,5 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Vertical ↔ división por el nombre (`inmobiliarias` ↔ «Inmobiliaria»): en una división se ve su vertical; en «Todas», todo.
 - La nota (0–100) es la **prioridad de llamada**: se llama a todas y la nota decide el orden; no se usa para descartar ni se explica como «merece o no la pena». La calcula el motor de captura sumando tres partes con tope (`SCORE_PARTS`: contacto 40, presencia 25, oportunidad 35). Toda nota es un botón (`ScoreButton`) que enseña de dónde sale; la «i» junto al filtro (`ScoreHelp`) explica qué es. El CSV de la captura no trae ese detalle: se sube el JSON.
 - La ficha (`ProspectCard`) se abre al lado de la lista con `ProspectPane` (columna, cajón u hoja inferior), igual en Prospección y en la cola de llamadas de Hoy. Los enlaces que vienen de la captura pasan por `safeUrl`.
+- En Empresas, la pestaña «Prospectos» lee esa misma base con `useProspectList` (solo consulta; se trabajan en Prospección). No hay otra lista de prospectos ni muestras aparte.
 - El fichero de la captura contiene toda la base: no va al repositorio ni a `public/`.

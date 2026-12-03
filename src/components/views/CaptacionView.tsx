@@ -2,11 +2,12 @@
 
 // Oportunidades: lista agrupada por etapa (o tablero) y ficha a página completa.
 
-import React, { useState } from "react";
-import { Columns3, FileText, LayoutList, Plus, Trash2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { CalendarClock, Columns3, FileText, LayoutList, Mail, MessageSquareText, PhoneCall, Plus, Trash2, Users } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
-import { LEAD_STAGE_META, SERVICE_TYPE_META, formatCurrency, formatDateES } from "@/lib/format";
+import { LEAD_STAGE_META, SERVICE_TYPE_META, formatCurrency, formatDateES, formatMessageTime } from "@/lib/format";
 import { isoDay } from "@/lib/id";
+import { ACTIVITY_KIND_LABEL, ActivityKind, LeadActivity, appendActivity, loadActivities } from "@/lib/activity";
 import { Lead, LeadStage } from "@/types/crm";
 import {
   Area,
@@ -71,6 +72,7 @@ function LeadList() {
   const [tab, setTab] = useState<Tab>("activas");
   const [query, setQuery] = useState("");
   const [board, setBoard] = useState(false);
+  const [dragOverStage, setDragOverStage] = useState<string | null>(null);
   const today = isoDay();
 
   const scoped = inScope(leads);
@@ -136,15 +138,10 @@ function LeadList() {
         }
       >
         <FilterInput value={query} onChange={setQuery} placeholder="Filtrar" />
-        <button
-          type="button"
-          className={iconBtn}
-          onClick={() => setBoard((b) => !b)}
-          title={board ? "Ver como lista" : "Ver como tablero"}
-          aria-label={board ? "Ver como lista" : "Ver como tablero"}
-        >
+        <Btn variant="outline" onClick={() => setBoard((b) => !b)}>
           {board ? <LayoutList className="h-4 w-4" /> : <Columns3 className="h-4 w-4" />}
-        </button>
+          {board ? "Lista" : "Tablero"}
+        </Btn>
         <Btn variant="primary" kbd="C" onClick={() => openCreate("lead")}>
           <Plus className="h-3.5 w-3.5" />
           Nueva
@@ -156,14 +153,22 @@ function LeadList() {
           {groups.map((g) => (
             <div
               key={g.key}
-              onDragOver={(e) => e.preventDefault()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverStage(g.key);
+              }}
+              onDragLeave={() => setDragOverStage((prev) => (prev === g.key ? null : prev))}
               onDrop={(e) => {
                 const lead = leads.find((x) => x.id === e.dataTransfer.getData("text/plain"));
                 if (lead && lead.stage !== g.key) setStage(lead, g.key as LeadStage);
+                setDragOverStage(null);
               }}
-              className="flex w-[280px] shrink-0 flex-col rounded-2xl bg-line/50"
+              className={cx(
+                "flex w-[300px] shrink-0 flex-col rounded-2xl bg-line/50 transition",
+                dragOverStage === g.key && "ring-2 ring-div-line"
+              )}
             >
-              <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 text-[13px] font-medium text-ink">
+              <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 text-[13.5px] font-semibold text-ink">
                 {g.icon}
                 {g.label}
                 <span className="font-normal tabular-nums text-ink-4">{g.items.length}</span>
@@ -175,14 +180,21 @@ function LeadList() {
                     key={l.id}
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("text/plain", l.id)}
+                    onDragEnd={() => setDragOverStage(null)}
                     onClick={() => open(l)}
                     className="cursor-pointer rounded-xl bg-surface px-4 py-3.5 shadow-sm transition hover:shadow-raised"
                   >
-                    <p className="truncate text-[14px] font-medium text-ink">{l.companyName}</p>
+                    <p className="truncate text-[14.5px] font-semibold text-ink">{l.companyName}</p>
                     <p className="mt-0.5 truncate text-[13px] text-ink-3">{l.title}</p>
-                    <div className="mt-3.5 flex items-center gap-2 text-[12.5px] tabular-nums text-ink-2">
-                      <span>{formatCurrency(l.estimatedValue)}</span>
-                      <span className={cx("ml-auto", isDue(l) ? "text-warn" : "text-ink-3")}>
+                    {l.nextAction && (
+                      <div className="mt-2.5 flex items-start gap-2 rounded-lg bg-hover px-2.5 py-2 text-[12.5px] text-ink-2">
+                        <CalendarClock className={cx("mt-0.5 h-3.5 w-3.5 shrink-0", isDue(l) ? "text-warn" : "text-ink-3")} />
+                        <span className="line-clamp-2 leading-snug">{l.nextAction}</span>
+                      </div>
+                    )}
+                    <div className="mt-3 flex items-center gap-2 text-[12.5px] tabular-nums text-ink-2">
+                      <span className="font-medium">{formatCurrency(l.estimatedValue)}</span>
+                      <span className={cx("ml-auto", isDue(l) ? "font-semibold text-warn" : "text-ink-3")}>
                         {l.nextFollowUp && formatDateES(l.nextFollowUp)}
                       </span>
                       <MemberAvatar member={getMember(l.ownerId)} size="sm" />
@@ -227,8 +239,10 @@ function LeadPage({ lead }: { lead: Lead }) {
     completeLeadFollowUp,
     convertLeadToClientAndProject,
     team,
+    currentUser,
     getMember,
     divisions,
+    showToast,
     trainingDocs,
     openDetail,
   } = useCrm();
@@ -351,6 +365,8 @@ function LeadPage({ lead }: { lead: Lead }) {
         />
       </Section>
 
+      <LeadActivitySection leadId={lead.id} authorName={currentUser.name} onLogged={() => showToast("Actividad registrada")} />
+
       {docs.length > 0 && (
         <Section title={`Formación de ${division?.name ?? "la división"}`} meta={docs.length}>
           {docs.map((d) => (
@@ -383,5 +399,94 @@ function LeadPage({ lead }: { lead: Lead }) {
         )}
       </Section>
     </DetailPage>
+  );
+}
+
+const ACTIVITY_ICON: Record<ActivityKind, React.ComponentType<{ className?: string }>> = {
+  llamada: PhoneCall,
+  email: Mail,
+  reunion: Users,
+  nota: MessageSquareText,
+};
+
+function LeadActivitySection({
+  leadId,
+  authorName,
+  onLogged,
+}: {
+  leadId: string;
+  authorName: string;
+  onLogged: () => void;
+}) {
+  const [all, setAll] = useState<LeadActivity[]>([]);
+  const [kind, setKind] = useState<ActivityKind>("llamada");
+  const [summary, setSummary] = useState("");
+
+  useEffect(() => {
+    setAll(loadActivities());
+  }, [leadId]);
+
+  const items = all.filter((a) => a.leadId === leadId);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!summary.trim()) return;
+    setAll(appendActivity({ leadId, kind, authorName, summary: summary.trim() }));
+    setSummary("");
+    onLogged();
+  };
+
+  return (
+    <Section title="Actividad" meta={items.length || undefined}>
+      <form onSubmit={submit} className="mb-5 flex flex-wrap items-center gap-2">
+        <select
+          value={kind}
+          onChange={(e) => setKind(e.target.value as ActivityKind)}
+          aria-label="Tipo de actividad"
+          className="h-10 rounded-[10px] bg-hover px-3 text-[13.5px] font-medium text-ink focus:outline-none focus:ring-2 focus:ring-line-strong"
+        >
+          <option value="llamada">Llamada</option>
+          <option value="email">Correo</option>
+          <option value="reunion">Reunión</option>
+          <option value="nota">Nota</option>
+        </select>
+        <input
+          value={summary}
+          onChange={(e) => setSummary(e.target.value)}
+          placeholder="Registrar llamada, correo o resumen de reunión…"
+          aria-label="Resumen de actividad"
+          className="h-10 min-w-[200px] flex-1 rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:outline-none focus:ring-2 focus:ring-line-strong"
+        />
+        <Btn type="submit" variant="primary" disabled={!summary.trim()}>
+          Registrar
+        </Btn>
+      </form>
+
+      {items.length === 0 ? (
+        <p className="text-[13.5px] text-ink-3">Sin actividad registrada todavía.</p>
+      ) : (
+        <div className="divide-y divide-line-subtle">
+          {items.map((act) => {
+            const Icon = ACTIVITY_ICON[act.kind];
+            return (
+              <div key={act.id} className="flex items-start gap-3 py-3.5">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-hover text-ink-3">
+                  <Icon className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13.5px]">
+                    <span className="font-semibold text-ink">
+                      {ACTIVITY_KIND_LABEL[act.kind]} · {act.authorName}
+                    </span>
+                    <span className="text-[12.5px] text-ink-4">{formatMessageTime(act.createdAt)}</span>
+                  </div>
+                  <p className="mt-1 text-[14px] leading-relaxed text-ink-2">{act.summary}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Section>
   );
 }

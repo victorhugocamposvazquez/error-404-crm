@@ -206,7 +206,7 @@ export async function fetchProspectsPage(params: {
         { count: "exact" }
       )
       .eq("workspace_id", workspaceId)
-      .not("status", "in", "(promoted,discarded,do_not_contact)");
+      .in("status", ["raw", "enriching", "enriched", "qualified"]);
 
     if (q) {
       const safe = q.replace(/[,%()]/g, " ").trim();

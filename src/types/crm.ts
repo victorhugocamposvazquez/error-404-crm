@@ -69,6 +69,8 @@ export interface TeamMember {
 export interface Lead {
   id: string;
   divisionId: string;
+  /** La empresa (cliente) a la que pertenece, cuando ya existe su ficha. */
+  clientId?: string;
   title: string;
   companyName: string;
   contactName: string;

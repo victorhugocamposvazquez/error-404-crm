@@ -53,6 +53,8 @@ import { useScope } from "@/components/views/scope";
 import { ProspectCard } from "@/components/prospects/ProspectCard";
 import { ProspectPane, ProspectRow } from "@/components/prospects/parts";
 import { PAGE, useProspectList, useProspectsApi, useVerticalScope } from "@/components/prospects/useProspects";
+import { leadsOfClient } from "@/lib/companies";
+import { ContactActions } from "@/components/ui/ContactActions";
 
 type EmpresaTab = "clientes" | "oportunidades" | "prospectos";
 
@@ -301,9 +303,7 @@ function ClientPage({ client }: { client: Client }) {
   const { updateClient, deleteClient, closeDetail, leads, projects, team, getMember, divisions, openDetail, openCreate } = useCrm();
   const set = (patch: Partial<Client>) => updateClient(client.id, patch);
   const ownProjects = projects.filter((p) => p.clientId === client.id);
-  const linkedLeads = leads.filter(
-    (l) => l.companyName.trim().toLowerCase() === client.companyName.trim().toLowerCase()
-  );
+  const linkedLeads = leadsOfClient(client, leads);
   const owner = getMember(client.ownerId);
   const division = divisions.find((d) => d.id === client.divisionId);
 
@@ -378,6 +378,7 @@ function ClientPage({ client }: { client: Client }) {
         onCommit={(v) => v.trim() && set({ companyName: v.trim() })}
         className="-ml-2 !py-1 !text-[22px] font-semibold !leading-tight !text-ink md:!text-[26px]"
       />
+      <ContactActions name={client.contactName} phone={client.phone} email={client.email} />
       <Area
         label="Notas de la empresa"
         value={client.notes}
@@ -390,14 +391,14 @@ function ClientPage({ client }: { client: Client }) {
         title="Oportunidades"
         meta={linkedLeads.length}
         action={
-          <Btn onClick={() => openCreate("lead")}>
+          <Btn onClick={() => openCreate("lead", { clientId: client.id })}>
             <Plus className="h-3.5 w-3.5" />
             Nueva oportunidad
           </Btn>
         }
       >
         {linkedLeads.length === 0 ? (
-          <p className="text-[13.5px] text-ink-3">Sin oportunidades registradas con este nombre de empresa.</p>
+          <p className="text-[13.5px] text-ink-3">Esta empresa aún no tiene oportunidades.</p>
         ) : (
           linkedLeads.map((l) => (
             <button

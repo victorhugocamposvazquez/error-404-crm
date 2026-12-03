@@ -185,6 +185,12 @@ test("la forma canónica es estable tras pasar por Postgres", () => {
   // Así devuelve Postgres las fechas y los vacíos:
   const stored: Row = { ...sent, created_at: "2026-12-01T10:00:00+00:00", next_follow_up: null };
   assert.deepEqual(toRow("leads", fromRow("leads", stored), WS), sent);
+  // El enlace con la empresa va y vuelve; sin enlace se guarda null y no aparece al leer.
+  assert.equal(sent.client_id, null);
+  assert.equal("clientId" in fromRow("leads", stored), false);
+  const linked = toRow("leads", { ...lead1, clientId: "c1" }, WS);
+  assert.equal(linked.client_id, "c1");
+  assert.deepEqual(toRow("leads", fromRow("leads", { ...linked }), WS), linked);
 
   const sentProject = toRow("projects", project1, WS);
   assert.equal(sentProject.target_date, null);

@@ -11,6 +11,7 @@ import { Btn, Dialog, Dot, Menu, Tabs } from "@/components/ui/kit";
 import { ClientStatusDot, LeadStageIcon, clientStatusOptions, divisionOptions, leadStageOptions, memberOptions, serviceOptions } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { DateField } from "@/components/ui/dates";
+import { clientForLead, sameCompany } from "@/lib/companies";
 
 const chip =
   "flex h-8 max-w-[200px] items-center gap-2 rounded-lg bg-hover px-2.5 text-[13px] text-ink-2 transition hover:text-ink";
@@ -37,7 +38,9 @@ function CreateForm({ initial }: { initial: CreateState }) {
   const { divisions, clients, team, currentUser } = crm;
   const presetClient = clients.find((c) => c.id === initial.clientId);
   const [kind, setKind] = useState<CreateKind>(initial.kind);
-  const [name, setName] = useState("");
+  // Una oportunidad abierta desde la ficha de una empresa nace con sus datos y enlazada a ella.
+  const fromClient = initial.kind === "lead" ? presetClient : undefined;
+  const [name, setName] = useState(fromClient?.companyName ?? "");
   const [second, setSecond] = useState("");
   const [division, setDivision] = useState(presetClient?.divisionId || crm.divisionId || divisions[0]?.id || "");
   const [owner, setOwner] = useState(currentUser.id);
@@ -46,8 +49,8 @@ function CreateForm({ initial }: { initial: CreateState }) {
   const [service, setService] = useState<ServiceType>("crm_producto");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState(fromClient?.email ?? "");
+  const [phone, setPhone] = useState(fromClient?.phone ?? "");
   const [sector, setSector] = useState("");
   const [notes, setNotes] = useState("");
   const [clientId, setClientId] = useState(initial.clientId ?? "");
@@ -63,15 +66,23 @@ function CreateForm({ initial }: { initial: CreateState }) {
     .map((c) => ({ value: c.id, label: c.companyName }));
   const client = clients.find((c) => c.id === clientId);
   const ready = !!name.trim() && (kind !== "project" || !!client);
+  // La empresa que ya tiene ficha con ese nombre: la oportunidad se enlaza a ella y no se da de alta dos veces.
+  const known =
+    kind === "project" || !name.trim()
+      ? undefined
+      : fromClient && sameCompany(name, fromClient.companyName)
+      ? fromClient
+      : clientForLead({ divisionId: division, companyName: name }, clients);
 
   const submit = () => {
     if (!ready) return;
     if (kind === "lead") {
       crm.addLead({
         divisionId: division,
+        clientId: known?.id,
         companyName: name.trim(),
         title: second.trim(),
-        contactName: "",
+        contactName: known?.contactName ?? "",
         email: email.trim(),
         phone: phone.trim(),
         serviceType: service,
@@ -161,6 +172,23 @@ function CreateForm({ initial }: { initial: CreateState }) {
           aria-label={copy.second}
           className="mt-3 w-full bg-transparent text-[14.5px] text-ink-2 placeholder:text-ink-4 focus:outline-none"
         />
+        {known && (
+          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-info-soft px-3 py-2 text-[13.5px] text-info" role="status">
+            {kind === "lead" ? `${known.companyName} ya es cliente: la oportunidad queda en su ficha.` : `Ya hay una empresa que se llama ${known.companyName}.`}
+            {kind === "client" && (
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() => {
+                  crm.closeCreate();
+                  crm.openDetail("clientes", known.id, known.divisionId || null);
+                }}
+              >
+                Abrir su ficha
+              </button>
+            )}
+          </p>
+        )}
         {kind === "client" && (
           <textarea
             rows={2}

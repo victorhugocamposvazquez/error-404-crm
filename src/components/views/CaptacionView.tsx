@@ -3,7 +3,7 @@
 // Oportunidades: lista agrupada por etapa (o tablero) y ficha a página completa.
 
 import React, { useState } from "react";
-import { CalendarClock, Columns3, FileText, LayoutList, Mail, MessageSquareText, PhoneCall, Plus, Trash2, Users } from "lucide-react";
+import { Building2, CalendarClock, Columns3, FileText, LayoutList, Mail, MessageSquareText, PhoneCall, Plus, Trash2, Users } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { LEAD_STAGE_META, SERVICE_TYPE_META, formatCurrency, formatDateES, formatMessageTime } from "@/lib/format";
 import { isoDay } from "@/lib/id";
@@ -43,6 +43,8 @@ import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { useScope } from "@/components/views/scope";
 import { DateField, quietDate } from "@/components/ui/dates";
 import { useLeadActivities, useLogActivity } from "@/components/activity/useActivities";
+import { ContactActions } from "@/components/ui/ContactActions";
+import { clientForLead } from "@/lib/companies";
 
 type Tab = "activas" | "ganadas" | "descartadas" | "todas";
 const TAB_STAGES: Record<Tab, LeadStage[]> = {
@@ -257,6 +259,8 @@ function LeadPage({ lead }: { lead: Lead }) {
     trainingDocs,
     openDetail,
   } = useCrm();
+  const { clients } = useCrm();
+  const company = clientForLead(lead, clients);
   const setStage = useStageChange();
   const set = (patch: Partial<Lead>) => updateLead(lead.id, patch);
   const division = divisions.find((d) => d.id === lead.divisionId);
@@ -344,6 +348,17 @@ function LeadPage({ lead }: { lead: Lead }) {
         onCommit={(v) => set({ title: v })}
         className="-ml-2 mt-2 text-[15px] text-ink-2"
       />
+      <ContactActions name={lead.contactName} phone={lead.phone} email={lead.email} />
+      {company && (
+        <button
+          type="button"
+          onClick={() => openDetail("clientes", company.id)}
+          className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-ink-2 hover:text-ink hover:underline"
+        >
+          <Building2 className="h-3.5 w-3.5" />
+          Ya es cliente: abrir la ficha de {company.companyName}
+        </button>
+      )}
 
       <Section
         title="Próximo paso"

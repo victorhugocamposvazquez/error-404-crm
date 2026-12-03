@@ -125,6 +125,7 @@ export function toRow<K extends CollectionKey>(
         id: l.id,
         workspace_id: workspaceId,
         division_id: orNull(l.divisionId),
+        client_id: orNull(l.clientId),
         title: l.title,
         company_name: l.companyName,
         contact_name: l.contactName,
@@ -254,6 +255,7 @@ export function fromRow<K extends CollectionKey>(key: K, r: Row): Item<K> {
         return {
           id: str(r.id),
           divisionId: str(r.division_id),
+          ...(r.client_id ? { clientId: str(r.client_id) } : {}),
           title: str(r.title),
           companyName: str(r.company_name),
           contactName: str(r.contact_name),

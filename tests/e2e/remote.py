@@ -202,6 +202,7 @@ with sync_playwright() as p:
        and lead.get("stage") == "ganado" and DB["projects"][0]["client_id"] == DB["clients"][0]["id"]
        and DB["projects"][0]["division_id"] == inmo and DB["clients"][0]["division_id"] == inmo
        and DB["projects"][0]["owner_id"] == member and DB["tasks"][0]["assignee_id"] == member, str(LOG[n:]))
+    ok("la oportunidad ganada queda enlazada con su empresa por identificador", lead.get("client_id") == DB["clients"][0]["id"], str(lead.get("client_id")))
 
     nav("Proyectos"); pg.get_by_text("CRM de pacientes").first.click(); pg.wait_for_timeout(300)
     pg.get_by_role("button", name="Chat del equipo").click(); pg.wait_for_timeout(200)

@@ -110,6 +110,14 @@ select t.expect('C no ve la actividad de otro espacio', (select count(*) from le
 select t.must_fail('C no apunta actividad en una oportunidad ajena', format($q$insert into lead_activities (workspace_id, lead_id, kind, summary) values (%L, %L, 'nota', 'x')$q$, :'ws', :'lead1'));
 set request.jwt.claim.sub = :'B';
 
+-- ── Una oportunidad enlazada con su empresa ────────────────────────────
+insert into clients (id, workspace_id, company_name, contact_name, email) values ('55555555-5555-5555-5555-555555555555', :'ws', 'Beta', 'Lola', 'l@beta.es');
+update leads set client_id = '55555555-5555-5555-5555-555555555555' where id = :'lead1';
+select t.expect('la oportunidad queda enlazada con su empresa', (select count(*) from leads where id = :'lead1' and client_id = '55555555-5555-5555-5555-555555555555')::bigint, 1);
+select t.must_fail('no se enlaza con una empresa que no existe', format($q$update leads set client_id = '66666666-6666-6666-6666-666666666666' where id = %L$q$, :'lead1'));
+delete from clients where id = '55555555-5555-5555-5555-555555555555';
+select t.expect('al borrar la empresa, la oportunidad se queda sin enlace', (select count(*) from leads where id = :'lead1' and client_id is null)::bigint, 1);
+
 -- ── anon ───────────────────────────────────────────────────────────────
 reset request.jwt.claim.sub; set role anon;
 select t.must_fail('anon sin acceso a leads', 'select count(*) from leads');

@@ -108,3 +108,8 @@ Para evitar conflictos trabajando dos agentes a la vez:
 ## 11. Actividad de las oportunidades
 - Llamadas, correos, reuniones y notas de una oportunidad van a la tabla `lead_activities` (historial: se añade, no se edita ni se borra). Acceso con `createActivitiesApi(remoteSession)` (`src/lib/data/activities.ts`) y los ganchos `useLeadActivities` / `useLogActivity`; sin Supabase se quedan en el navegador.
 - Todo lo que sea «algo pasó con esta empresa» se apunta ahí (o en `prospect_events` si aún es prospecto), no en `localStorage` ni en las notas.
+
+## 12. Empresas
+- Una oportunidad pertenece a una empresa por identificador: `lead.clientId` (`leads.client_id`). Se rellena al convertirla en cliente y al crearla desde la ficha de la empresa. El nombre solo se compara para las anteriores al enlace y para no dar de alta la misma empresa dos veces (`src/lib/companies.ts`: `leadsOfClient`, `clientForLead`, `sameCompany`).
+- Convertir una oportunidad de una empresa que ya es cliente crea el proyecto, no otro cliente.
+- Contacto y acciones (llamar, WhatsApp, correo) van arriba en las fichas, con `ContactActions`.

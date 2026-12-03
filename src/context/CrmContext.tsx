@@ -46,6 +46,7 @@ import { SyncClient, createSync } from "@/lib/data/sync";
 import { loadAll, subscribeLive } from "@/lib/data/remote";
 import { plainText, refToken, threadKey, toggleReaction } from "@/lib/chat";
 import { PROJECT_STATUS_META } from "@/lib/format";
+import { clientForLead } from "@/lib/companies";
 
 const STORAGE_KEY = "error404_crm_state_v3";
 const READS_KEY = "error404_chat_reads";
@@ -574,7 +575,7 @@ export function CrmProvider({
         createdAt: new Date().toISOString(),
       };
       setLeads((prev) => [newLead, ...prev]);
-      showToast(`Oportunidad "${newLead.companyName}" añadida a captación`);
+      showToast(`Oportunidad de ${newLead.companyName} añadida`);
       return newLead;
     },
     [showToast]
@@ -666,7 +667,9 @@ export function CrmProvider({
       const lead = leads.find((l) => l.id === leadId);
       if (!lead) return;
 
-      const newClientId = newId();
+      // Si la empresa ya tiene ficha (enlazada o con el mismo nombre en su división), no se crea otra.
+      const existing = clientForLead(lead, clients);
+      const newClientId = existing?.id ?? newId();
       const newProjectId = newId();
       const today = isoDay();
 
@@ -711,16 +714,18 @@ export function CrmProvider({
       };
 
       setLeads((prev) =>
-        prev.map((l) => (l.id === leadId ? { ...l, stage: "ganado" } : l))
+        prev.map((l) => (l.id === leadId ? { ...l, stage: "ganado", clientId: newClientId } : l))
       );
-      setClients((prev) => [newClient, ...prev]);
+      if (!existing) setClients((prev) => [newClient, ...prev]);
       setProjects((prev) => [newProject, ...prev]);
       setTasks((prev) => [starterTask, ...prev]);
       showToast(
-        `${lead.companyName} convertido en cliente y proyecto activo`
+        existing
+          ? `Proyecto nuevo para ${existing.companyName}, que ya era cliente`
+          : `${lead.companyName} convertido en cliente y proyecto activo`
       );
     },
-    [leads, currentUser, showToast]
+    [leads, clients, currentUser, showToast]
   );
 
   const createProjectFromTemplate = useCallback(
@@ -974,6 +979,8 @@ export function CrmProvider({
         projects.filter((p) => p.clientId === id).map((p) => p.id)
       );
       setClients((prev) => prev.filter((c) => c.id !== id));
+      // Sus oportunidades se quedan, ya sin enlace (la base hace lo mismo al borrar la empresa).
+      setLeads((prev) => prev.map((l) => (l.clientId === id ? { ...l, clientId: undefined } : l)));
       if (linkedProjIds.size > 0) {
         setProjects((prev) => prev.filter((p) => !linkedProjIds.has(p.id)));
         setTasks((prev) =>

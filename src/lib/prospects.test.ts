@@ -353,7 +353,7 @@ test("la nota trae sus tres partes cuando la captura las guardó", () => {
   assert.deepEqual(full.scoreParts, { contactability: 35, presence: 16, opportunity: 35 });
   const bare = rowToProspect({ id: "p", company_name: "Uno", score: 60, score_breakdown: {} });
   assert.equal(bare.scoreParts, null);
-  assert.equal(scoreBand(86).label, "Muy buena candidata");
-  assert.equal(scoreBand(60).label, "Buena candidata");
-  assert.equal(scoreBand(59).label, "Candidata floja");
+  assert.equal(scoreBand(86).label, "Prioridad alta");
+  assert.equal(scoreBand(60).label, "Prioridad media");
+  assert.equal(scoreBand(59).label, "Prioridad baja");
 });

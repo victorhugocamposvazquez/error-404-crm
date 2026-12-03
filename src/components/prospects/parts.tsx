@@ -121,7 +121,7 @@ export function ScoreButton({ prospect: p, size = "md" }: { prospect: Scored; si
   );
 }
 
-/** La «i» que explica qué es la nota. Va dentro de la caja del filtro, a su izquierda, y toma su color. */
+/** La «i» que explica qué es la nota: el orden en que se llama, no a quién. Va dentro de la caja del filtro, a su izquierda, y toma su color. */
 export function ScoreHelp() {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -144,8 +144,8 @@ export function ScoreHelp() {
           <div className="p-5">
             <h3 className="text-[16px] font-semibold text-ink">Qué es la nota</h3>
             <p className="mt-1.5 text-[14px] leading-relaxed text-ink-2">
-              Un número de 0 a 100 que dice cuánto merece la pena llamar a una empresa. Lo calcula la captura con lo que encuentra de ella en internet (su
-              web, Google Maps y sus redes) y suma tres cosas:
+              La prioridad de llamada, de 0 a 100. Se llama a todas las empresas: la nota solo decide a cuáles primero. La calcula la captura con lo que
+              encuentra de cada una en internet (su web, Google Maps y sus redes) y suma tres cosas:
             </p>
             <dl className="mt-4 space-y-3">
               {SCORE_PARTS.map((part) => (
@@ -172,7 +172,9 @@ export function ScoreHelp() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[13.5px] leading-relaxed text-ink-3">Pulsa la nota de cualquier empresa para ver de dónde sale la suya.</p>
+            <p className="mt-4 text-[13.5px] leading-relaxed text-ink-3">
+              En la cola de llamadas de Hoy salen primero las de más nota. Pulsa la nota de cualquier empresa para ver de dónde sale la suya.
+            </p>
           </div>
         </Popover>
       )}

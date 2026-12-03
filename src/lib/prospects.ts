@@ -12,7 +12,7 @@ export type Outcome = "no_answer" | "callback" | "interested" | "not_interested"
 export type WorkState = "sin_llamar" | "seguimiento" | "interesada" | "descartada" | "no_contactar";
 
 /**
- * De qué está hecha la nota. La calcula el motor de captura (scoring.ts) y estos topes
+ * De qué está hecha la nota, que marca la prioridad de llamada. La calcula el motor de captura (scoring.ts) y estos topes
  * son los suyos: si cambian allí, hay que cambiarlos aquí.
  */
 export type ScorePart = "contactability" | "presence" | "opportunity";
@@ -22,11 +22,14 @@ export const SCORE_PARTS: { key: ScorePart; label: string; max: number; hint: st
   { key: "opportunity", label: "Oportunidad", max: 35, hint: "Es independiente y decide sola, y le faltan cosas en digital: web, programa inmobiliario, chat…" },
 ];
 
-/** Cómo se lee una nota de un vistazo; el color de la interfaz sigue estos mismos cortes. */
+/**
+ * Cómo se lee una nota de un vistazo. La nota no decide a quién se llama (se llama a
+ * todas): decide el orden. El color de la interfaz sigue estos mismos cortes.
+ */
 export function scoreBand(score: number): { tone: "ok" | "info" | "muted"; label: string } {
-  if (score >= 80) return { tone: "ok", label: "Muy buena candidata" };
-  if (score >= 60) return { tone: "info", label: "Buena candidata" };
-  return { tone: "muted", label: "Candidata floja" };
+  if (score >= 80) return { tone: "ok", label: "Prioridad alta" };
+  if (score >= 60) return { tone: "info", label: "Prioridad media" };
+  return { tone: "muted", label: "Prioridad baja" };
 }
 
 export interface Prospect {

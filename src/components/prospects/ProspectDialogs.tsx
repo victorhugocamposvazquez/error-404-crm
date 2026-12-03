@@ -216,7 +216,7 @@ export function AssignDialog({
       <form onSubmit={give} className="p-5 md:p-6">
         <h2 className={title}>Repartir empresas</h2>
         <p className={lead}>
-          Se entregan las de mejor nota que nadie tiene todavía{hasFilters(filters) ? ", dentro de los filtros que has puesto" : ""}. Le aparecerán en
+          Se entregan primero las de más nota que nadie tiene todavía{hasFilters(filters) ? ", dentro de los filtros que has puesto" : ""}. Le aparecerán en
           Hoy, en su cola de llamadas.
         </p>
         <div className="mt-5 grid gap-4 sm:grid-cols-[1fr_140px]">

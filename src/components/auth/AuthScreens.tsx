@@ -7,16 +7,9 @@ import React, { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ArrowRight,
-  CheckCircle2,
   Eye,
   EyeOff,
-  FolderKanban,
-  Layers,
   Lock,
-  MessageSquare,
-  Radio,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 
 const fieldCls =
@@ -39,127 +32,86 @@ function authError(message: string): string {
   return "No se ha podido completar. Inténtalo de nuevo.";
 }
 
-/** Panel derecho tecnológico: arquitectura visual con rejilla SVG y telemetría viva del CRM. */
+/** Panel derecho tecnológico y conceptual: geometría abstracta limpia, sin datos ficticios. */
 function TechShowcasePanel() {
   return (
-    <aside className="relative hidden overflow-hidden bg-rail md:flex md:flex-col md:justify-between md:p-8 lg:p-12 xl:p-16">
-      {/* Rejilla técnica sutil en SVG (respeta tema claro y oscuro) */}
+    <aside className="relative hidden overflow-hidden bg-rail md:flex md:flex-col md:justify-between md:p-10 lg:p-14 xl:p-16">
+      {/* Rejilla técnica sutil */}
       <svg
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full text-line-strong opacity-45"
+        className="pointer-events-none absolute inset-0 h-full w-full text-line-strong opacity-35"
       >
         <defs>
-          <pattern id="auth-tech-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="currentColor" strokeWidth="0.7" />
+          <pattern id="auth-tech-grid" width="36" height="36" patternUnits="userSpaceOnUse">
+            <path d="M 36 0 L 0 0 0 36" fill="none" stroke="currentColor" strokeWidth="0.6" />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#auth-tech-grid)" />
       </svg>
 
-      {/* Halo radial suave */}
+      {/* Halos atmosféricos suaves */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-div-soft opacity-80 blur-3xl"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full bg-info-soft opacity-70 blur-3xl"
+        className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-info-soft opacity-65 blur-3xl"
       />
 
-      {/* Cabecera tecnológica */}
+      {/* Cabecera minimalista */}
       <div className="relative z-10 flex items-center justify-between">
-        <div className="inline-flex items-center gap-2.5 rounded-full bg-surface px-3.5 py-1.5 text-[13px] font-medium text-ink-2 shadow-sm">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
-          </span>
+        <span className="inline-flex items-center gap-2 rounded-full bg-surface px-3.5 py-1.5 text-[12.5px] font-medium text-ink-2 shadow-sm">
+          <span className="h-1.5 w-1.5 rounded-full bg-ok" />
           <span>Error 404 · Studio OS</span>
-        </div>
-        <span className="font-mono text-[12.5px] text-ink-3">v2.0 · Realtime</span>
+        </span>
+        <span className="font-mono text-[12px] tracking-wider text-ink-4">SYSTEM // 01</span>
       </div>
 
-      {/* Mensaje central + tarjeta de producto en vivo */}
-      <div className="relative z-10 my-auto py-10">
-        <h2 className="max-w-md text-[30px] font-semibold leading-[1.15] tracking-tight text-ink xl:text-[34px]">
-          Tu operativa comercial y tus proyectos en un solo sistema.
+      {/* Composición conceptual central */}
+      <div className="relative z-10 my-auto flex flex-col items-center py-8 text-center">
+        <div className="relative flex h-64 w-64 items-center justify-center lg:h-72 lg:w-72">
+          <svg viewBox="0 0 280 280" className="h-full w-full" aria-hidden="true">
+            {/* Órbitas concéntricas */}
+            <circle cx="140" cy="140" r="124" fill="none" stroke="currentColor" className="text-line-strong opacity-50" strokeWidth="1" strokeDasharray="3 6" />
+            <circle cx="140" cy="140" r="88" fill="none" stroke="currentColor" className="text-line-strong opacity-75" strokeWidth="1" />
+            <circle cx="140" cy="140" r="52" fill="none" stroke="currentColor" className="text-div-ink opacity-35" strokeWidth="1.2" />
+
+            {/* Ejes de precisión */}
+            <line x1="140" y1="8" x2="140" y2="272" stroke="currentColor" className="text-line-strong opacity-30" strokeWidth="0.8" />
+            <line x1="8" y1="140" x2="272" y2="140" stroke="currentColor" className="text-line-strong opacity-30" strokeWidth="0.8" />
+
+            {/* Líneas de conexión entre nodos */}
+            <line x1="140" y1="140" x2="202" y2="78" stroke="currentColor" className="text-div-ink opacity-35" strokeWidth="1" />
+            <line x1="140" y1="140" x2="78" y2="202" stroke="currentColor" className="text-info opacity-35" strokeWidth="1" />
+            <line x1="140" y1="140" x2="220" y2="184" stroke="currentColor" className="text-ok opacity-35" strokeWidth="1" />
+
+            {/* Nodos orbitales */}
+            <circle cx="202" cy="78" r="5.5" className="fill-div" />
+            <circle cx="78" cy="202" r="4.5" className="fill-info" />
+            <circle cx="220" cy="184" r="4.5" className="fill-ok" />
+            <circle cx="66" cy="96" r="3.5" className="fill-ink-4" />
+          </svg>
+
+          {/* Núcleo central */}
+          <div className="absolute flex h-16 w-16 items-center justify-center rounded-2xl bg-surface shadow-card">
+            <span className="font-mono text-[15px] font-semibold tracking-tight text-ink">E4</span>
+          </div>
+        </div>
+
+        <h2 className="mt-6 max-w-sm text-[26px] font-semibold leading-[1.2] tracking-tight text-ink lg:text-[30px]">
+          Claridad operativa en un solo lugar.
         </h2>
-        <p className="mt-4 max-w-md text-[15.5px] leading-relaxed text-ink-2">
-          Captura leads, organiza divisiones, controla entregas y coordina al equipo con chat contextual en tiempo real.
+        <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink-3">
+          Empresas, oportunidades, proyectos y conversación de equipo en calma.
         </p>
-
-        {/* Preview interactivo de telemetría del CRM */}
-        <div className="mt-8 space-y-3 rounded-2xl bg-surface p-5 shadow-card">
-          <div className="flex items-center justify-between border-b border-line-subtle pb-3">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-              <Layers className="h-4 w-4 text-div-ink" />
-              <span>Flujo operativo en vivo</span>
-            </div>
-            <span className="rounded-md bg-div-soft px-2 py-0.5 font-mono text-[12px] font-medium text-div-ink">
-              Sincronizado
-            </span>
-          </div>
-
-          <div className="space-y-2.5 pt-1">
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-hover px-3.5 py-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-div-ink shadow-sm">
-                  <FolderKanban className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] font-semibold text-ink">CRM Pacientes · Clínica Aura</p>
-                  <p className="truncate text-[12.5px] text-ink-3">CRM a medida · 4/6 tareas</p>
-                </div>
-              </div>
-              <span className="shrink-0 rounded-md bg-ok-soft px-2 py-0.5 text-[12px] font-medium tabular-nums text-ok">
-                67%
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-hover px-3.5 py-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-info shadow-sm">
-                  <MessageSquare className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] font-semibold text-ink">Chat de equipo · Norte Inmo</p>
-                  <p className="truncate text-[12.5px] text-ink-3">«Migración de 420 propiedades lista»</p>
-                </div>
-              </div>
-              <span className="shrink-0 rounded-md bg-info-soft px-2 py-0.5 text-[12px] font-medium text-info">
-                Ahora
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-3 rounded-xl bg-hover px-3.5 py-3">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-ok shadow-sm">
-                  <CheckCircle2 className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-[14px] font-semibold text-ink">Cola de llamadas · Hoy</p>
-                  <p className="truncate text-[12.5px] text-ink-3">Seguimientos priorizados por división</p>
-                </div>
-              </div>
-              <span className="shrink-0 font-mono text-[12px] tabular-nums text-ink-3">3 hoy</span>
-            </div>
-          </div>
-        </div>
       </div>
 
-      {/* Pie técnico con 3 pilares */}
-      <div className="relative z-10 grid grid-cols-3 gap-3 border-t border-line-subtle pt-5 text-[12.5px] text-ink-2">
-        <div className="flex items-center gap-2">
-          <Radio className="h-4 w-4 shrink-0 text-ok" />
-          <span>Tiempo real</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 shrink-0 text-div-ink" />
-          <span>Acceso RLS</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 shrink-0 text-info" />
-          <span>Multi-división</span>
-        </div>
+      {/* Pie conceptual */}
+      <div className="relative z-10 flex items-center justify-between border-t border-line-subtle pt-5 font-mono text-[12px] text-ink-4">
+        <span>TIEMPO REAL</span>
+        <span>MULTI-DIVISIÓN</span>
+        <span>PRIVADO</span>
       </div>
     </aside>
   );

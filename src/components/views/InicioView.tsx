@@ -1,13 +1,15 @@
 "use client";
 
-// Hoy: lo que toca hacer en la división en la que se está, ordenado por fecha.
+// Hoy: la cola del día con «Llamar» + resultado de llamada, y tus tareas ordenadas por fecha.
 
 import React, { useState } from "react";
+import { Phone, PhoneCall, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
+import { CALL_OUTCOME_META, CallOutcome, appendActivity } from "@/lib/activity";
 import { Lead, Task } from "@/types/crm";
-import { Empty, Group, GroupedList, Menu, Tabs, ViewHeader, cx, iconBtn } from "@/components/ui/kit";
+import { Btn, Empty, Group, GroupedList, Menu, Tabs, ViewHeader, cx, iconBtn } from "@/components/ui/kit";
 import {
   DUE_BUCKETS,
   LeadStageIcon,
@@ -21,10 +23,24 @@ import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { useScope } from "@/components/views/scope";
 
 export function InicioView() {
-  const { leads, tasks, projects, divisions, currentUser, getMember, openDetail, updateTaskStatus } = useCrm();
+  const {
+    leads,
+    tasks,
+    projects,
+    divisions,
+    currentUser,
+    getMember,
+    openDetail,
+    updateLead,
+    moveLeadStage,
+    updateTaskStatus,
+    showToast,
+  } = useCrm();
   const { division, inScope } = useScope();
   const [tab, setTab] = useState<"seguimientos" | "tareas">("seguimientos");
   const [who, setWho] = useState<"mios" | "equipo">("mios");
+  const [callingLeadId, setCallingLeadId] = useState<string | null>(null);
+  const [callNote, setCallNote] = useState("");
   const today = isoDay();
   const week = isoDay(7);
   const mine = who === "mios";
@@ -39,6 +55,43 @@ export function InicioView() {
       (!mine || t.assigneeId === currentUser.id) &&
       (!division || projectIds.has(t.projectId))
   );
+
+  const callingLead = leads.find((l) => l.id === callingLeadId) || null;
+
+  const logCallOutcome = (lead: Lead, outcome: CallOutcome) => {
+    const meta = CALL_OUTCOME_META[outcome];
+    const summary = callNote.trim()
+      ? `${meta.label} — ${callNote.trim()}`
+      : `${meta.label}${lead.nextAction ? ` (${lead.nextAction})` : ""}`;
+
+    appendActivity({
+      leadId: lead.id,
+      kind: outcome === "reunion" ? "reunion" : "llamada",
+      outcome,
+      authorName: currentUser.name,
+      summary,
+    });
+
+    if (outcome === "descartado") {
+      moveLeadStage(lead.id, "perdido");
+    } else {
+      const nextStage =
+        outcome === "reunion"
+          ? "discovery"
+          : lead.stage === "nuevo" && outcome === "contesto"
+            ? "contactado"
+            : lead.stage;
+      updateLead(lead.id, {
+        stage: nextStage,
+        nextFollowUp: isoDay(meta.nextDays),
+        nextAction: callNote.trim() || meta.defaultNextAction,
+      });
+      showToast(`${lead.companyName}: ${meta.label} · próximo paso en ${meta.nextDays}d`);
+    }
+
+    setCallNote("");
+    setCallingLeadId(null);
+  };
 
   function byDue<T extends { id: string }>(items: T[], date: (x: T) => string): Group<T>[] {
     return DUE_BUCKETS.map((b) => ({
@@ -80,6 +133,71 @@ export function InicioView() {
         />
       </ViewHeader>
 
+      {tab === "seguimientos" && callingLead && (
+        <div className="px-4 pb-4 md:px-8">
+          <div className="rounded-2xl bg-surface p-5 shadow-card">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[13px] font-medium text-ink-3">Llamada en curso</p>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <h2 className="text-[18px] font-semibold text-ink">{callingLead.companyName}</h2>
+                  {callingLead.contactName && (
+                    <span className="text-[14.5px] text-ink-2">{callingLead.contactName}</span>
+                  )}
+                  {callingLead.phone && (
+                    <a
+                      href={`tel:${callingLead.phone}`}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-div-soft px-2.5 py-1 text-[13.5px] font-medium text-div-ink transition hover:opacity-90"
+                    >
+                      <Phone className="h-3.5 w-3.5" />
+                      {callingLead.phone}
+                    </a>
+                  )}
+                </div>
+                {callingLead.nextAction && (
+                  <p className="mt-1 text-[13.5px] text-ink-3">Motivo: {callingLead.nextAction}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCallingLeadId(null);
+                  setCallNote("");
+                }}
+                aria-label="Cerrar panel de llamada"
+                className={iconBtn}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-3">
+              <input
+                value={callNote}
+                onChange={(e) => setCallNote(e.target.value)}
+                placeholder="Resumen breve de la llamada o próximo paso (opcional)…"
+                aria-label="Resumen de la llamada"
+                className="h-10 w-full rounded-[10px] bg-hover px-3.5 text-[14.5px] text-ink placeholder:text-ink-4 focus:outline-none focus:ring-2 focus:ring-line-strong"
+              />
+              <div className="flex flex-wrap items-center gap-2">
+                <Btn variant="action" onClick={() => logCallOutcome(callingLead, "contesto")}>
+                  Contestó (+3 días)
+                </Btn>
+                <Btn variant="outline" onClick={() => logCallOutcome(callingLead, "no_contesto")}>
+                  No contestó (+1 día)
+                </Btn>
+                <Btn variant="primary" onClick={() => logCallOutcome(callingLead, "reunion")}>
+                  Reunión agendada
+                </Btn>
+                <Btn variant="danger" onClick={() => logCallOutcome(callingLead, "descartado")}>
+                  Descartar
+                </Btn>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {tab === "seguimientos" ? (
         <GroupedList<Lead>
           key="seguimientos"
@@ -97,6 +215,19 @@ export function InicioView() {
               )}
               <span className={dateCls(l.nextFollowUp)}>{l.nextFollowUp && formatDateES(l.nextFollowUp)}</span>
               <span className="hidden w-20 shrink-0 text-right tabular-nums text-ink-2 sm:block">{formatCurrency(l.estimatedValue)}</span>
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCallingLeadId(l.id);
+                  setCallNote("");
+                }}
+                className="shrink-0"
+              >
+                <Btn variant="action">
+                  <PhoneCall className="h-3.5 w-3.5" />
+                  Llamar
+                </Btn>
+              </span>
               <span className="hidden sm:block">
                 <MemberAvatar member={getMember(l.ownerId)} size="sm" />
               </span>

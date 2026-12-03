@@ -347,9 +347,13 @@ export const INITIAL_TASKS: Task[] = [
 /** Instante de ejemplo: hace `daysAgo` días a la hora indicada. */
 function at(daysAgo: number, time: string): string {
   const [h, m] = time.split(":").map(Number);
-  const d = new Date();
+  const now = Date.now();
+  const d = new Date(now);
   d.setDate(d.getDate() - daysAgo);
   d.setHours(h, m, 0, 0);
+  // Un mensaje de ejemplo «de hoy» no puede ser del futuro: si a esta hora aún no toca,
+  // se deja en los últimos minutos, conservando el orden entre ellos.
+  if (d.getTime() > now) return new Date(now - (24 * 60 - (h * 60 + m)) * 1000).toISOString();
   return d.toISOString();
 }
 

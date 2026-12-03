@@ -4,7 +4,7 @@
 // el estado del proyecto, sus tareas, el equipo y los mensajes fijados.
 
 import React, { useState } from "react";
-import { ArrowUpRight, Mail, Phone, Pin, Plus, UserPlus, X } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Mail, Phone, Pin, Plus, UserPlus, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { plainText, teamOf } from "@/lib/chat";
 import { PROJECT_STATUS_META, formatCurrency, formatDateES, formatMessageTime } from "@/lib/format";
@@ -14,6 +14,7 @@ import { Menu, cx, iconBtn } from "@/components/ui/kit";
 import { ProjectStatusIcon, TaskStatusIcon, memberOptions, projectStatusOptions } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { teamMessages } from "@/components/chat/useChats";
+import { usePeek } from "@/components/chat/Peek";
 
 function Block({ title, meta, action, children }: { title: string; meta?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
   return (
@@ -96,6 +97,7 @@ export function ContextPanel({
 }) {
   const { projects, clients, tasks, messages, currentUser, getMember, openDetail, updateProject, updateTaskStatus, addTask } = useCrm();
   const [draft, setDraft] = useState("");
+  const peek = usePeek();
   const project = projects.find((p) => p.id === projectId);
   if (!project) return null;
   const client = clients.find((c) => c.id === project.clientId);
@@ -126,12 +128,16 @@ export function ContextPanel({
       <Block title="Cliente">
         {client ? (
           <>
-            <button type="button" onClick={() => openDetail("clientes", client.id)} className={cx(link, "w-full text-left")}>
+            <button
+              type="button"
+              onClick={() => (peek ? peek.open({ kind: "client", id: client.id }) : openDetail("clientes", client.id))}
+              className={cx(link, "w-full text-left")}
+            >
               <span className="flex min-w-0 flex-1 flex-col py-1">
                 <span className="truncate font-semibold">{client.companyName}</span>
                 <span className="truncate text-[13.5px] text-ink-3">{client.contactName || "Sin persona de contacto"}</span>
               </span>
-              <ArrowUpRight className="h-4 w-4 shrink-0 text-ink-3" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-ink-3" />
             </button>
             {client.phone && (
               <a href={`tel:${client.phone.replace(/\s+/g, "")}`} className={cx(link, "font-semibold text-action")}>
@@ -209,13 +215,17 @@ export function ContextPanel({
             >
               <TaskStatusIcon status={t.status} />
             </button>
-            <span className="flex min-w-0 flex-1 flex-col py-1">
+            <button
+              type="button"
+              onClick={() => (peek ? peek.open({ kind: "task", id: t.id }) : openDetail("proyectos", project.id))}
+              className="flex min-w-0 flex-1 flex-col rounded-lg px-1.5 py-1 text-left hover:bg-hover"
+            >
               <span className="text-[14.5px] leading-snug text-ink">{t.title}</span>
               <span className={cx("text-[13px]", t.dueDate && t.dueDate <= today ? "font-semibold text-warn" : "text-ink-3")}>
                 {getMember(t.assigneeId)?.name.split(" ")[0] ?? "Sin asignar"}
                 {t.dueDate && ` · ${formatDateES(t.dueDate)}`}
               </span>
-            </span>
+            </button>
           </div>
         ))}
         <div className="mt-2 flex items-center gap-1.5">

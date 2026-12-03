@@ -1,11 +1,14 @@
 "use client";
 
-// Chat de equipo de un proyecto, como una ventana de mensajería: mis mensajes a la derecha
-// con el color de la división, los del resto a la izquierda con su cara, y en medio los
-// días, los avisos y las tareas, que viven en la conversación como tarjetas.
+// Chat de equipo de un proyecto, con el aspecto de la mensajería que todo el mundo conoce:
+// mis mensajes a la derecha en verde, los del resto a la izquierda en blanco con su nombre,
+// la hora dentro del globo y un fondo de garabatos. Lo propio del CRM va encima: accesos
+// directos al cliente y al proyecto, tareas como tarjetas y fichas que se abren sin salir.
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
+  Ban,
+  Building2,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -13,9 +16,11 @@ import {
   CornerUpLeft,
   ListPlus,
   Pencil,
+  Phone,
   Pin,
   PinOff,
   Search,
+  Smile,
   Trash2,
   X,
 } from "lucide-react";
@@ -27,6 +32,7 @@ import {
   buildTokens,
   fold,
   groupForDisplay,
+  initialsOf,
   mentionToken,
   mentionsOf,
   noticeOf,
@@ -36,15 +42,17 @@ import {
   refToken,
   teamOf,
   threadKey,
+  toneOf,
 } from "@/lib/chat";
 import { PROJECT_STATUS_META, formatClock, formatDateES, formatDayLabel, formatMessageTime } from "@/lib/format";
 import { isoDay } from "@/lib/id";
 import { ChatMessage, Task } from "@/types/crm";
 import { Btn, Dialog, Menu, cx, iconBtn, keysBlocked, useOverlay } from "@/components/ui/kit";
-import { PROJECT_STATUSES, TaskStatusIcon, memberOptions } from "@/components/ui/status";
+import { PROJECT_STATUSES, ProjectStatusIcon, TaskStatusIcon, memberOptions } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Composer } from "@/components/chat/Composer";
 import { MessageBody } from "@/components/chat/MessageBody";
+import { usePeek } from "@/components/chat/Peek";
 import { teamMessages } from "@/components/chat/useChats";
 
 const input =
@@ -134,7 +142,7 @@ function Face({ message }: { message: ChatMessage }) {
       .slice(0, 2)
       .toUpperCase();
   return (
-    <span aria-hidden className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface text-[12.5px] font-semibold text-ink-2 ring-1 ring-line">
+    <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-[11.5px] font-semibold text-ink-2 shadow-sm">
       {initials}
     </span>
   );
@@ -143,6 +151,7 @@ function Face({ message }: { message: ChatMessage }) {
 /** Una tarea dentro de la conversación: se ve de quién es y para cuándo, y se marca sin salir del chat. */
 function TaskCard({ task, caption, time, compact = false }: { task: Task; caption?: string; time?: string; compact?: boolean }) {
   const { getMember, updateTaskStatus, openDetail } = useCrm();
+  const peek = usePeek();
   const done = task.status === "hecho";
   const late = !done && !!task.dueDate && task.dueDate <= isoDay();
   const toggle = (e: React.MouseEvent) => {
@@ -150,7 +159,7 @@ function TaskCard({ task, caption, time, compact = false }: { task: Task; captio
     updateTaskStatus(task.id, done ? "pendiente" : "hecho");
   };
   return (
-    <div className={cx("w-full border border-line bg-surface text-left", compact ? "rounded-2xl p-1" : "rounded-[20px] p-2.5 shadow-sm")}>
+    <div className={cx("w-full bg-surface text-left shadow-sm", compact ? "rounded-[10px] p-1" : "rounded-2xl p-2.5")}>
       {caption && (
         <p className="flex items-center gap-1.5 px-1.5 pb-1.5 text-[12.5px] text-ink-3">
           <ListPlus className="h-3.5 w-3.5 shrink-0" />
@@ -172,7 +181,8 @@ function TaskCard({ task, caption, time, compact = false }: { task: Task; captio
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            openDetail("proyectos", task.projectId);
+            if (peek) peek.open({ kind: "task", id: task.id });
+            else openDetail("proyectos", task.projectId);
           }}
           className="min-w-0 flex-1 py-0.5 text-left"
         >
@@ -283,7 +293,22 @@ function ActionSheet({
   );
 }
 
-const tool = "flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full px-2 text-ink-2 transition hover:bg-hover hover:text-ink";
+/** Colores para el nombre de cada persona dentro de su globo, como en un grupo de WhatsApp. */
+const NAME_TONES = ["text-info", "text-violet", "text-warn", "text-ok", "text-danger"];
+
+const beside = "flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition hover:bg-hover hover:text-ink";
+const menuItem = "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[14.5px] text-ink transition hover:bg-hover";
+const shortcut =
+  "flex h-8 max-w-[260px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13.5px] font-medium text-ink-2 transition hover:border-line-strong hover:text-ink";
+
+/** El pico del primer globo de cada persona. */
+function Tail({ mine }: { mine: boolean }) {
+  return (
+    <svg aria-hidden viewBox="0 0 8 13" className={cx("absolute top-0 h-[13px] w-2", mine ? "-right-2 -scale-x-100 text-bubble" : "-left-2 text-surface")}>
+      <path fill="currentColor" d="M8 0H1.6C.2 0-.3 1 .6 2.2L8 12z" />
+    </svg>
+  );
+}
 
 export function Conversation({
   projectId,
@@ -293,9 +318,11 @@ export function Conversation({
   onTitle,
   actions,
   focus,
+  shortcutsOnlyNarrow = false,
 }: {
   projectId: string;
   title: string;
+  /** por defecto, quién está en el chat */
   subtitle?: string;
   /** en móvil, volver a la lista de chats */
   onBack?: () => void;
@@ -304,11 +331,14 @@ export function Conversation({
   actions?: React.ReactNode;
   /** mensaje al que saltar; `n` cambia para repetir el salto al mismo */
   focus?: { id: string; n: number } | null;
+  /** con la ficha lateral a la vista (pantalla ancha) sobran los accesos al cliente y al proyecto */
+  shortcutsOnlyNarrow?: boolean;
 }) {
   const {
     messages,
     tasks,
     projects,
+    clients,
     currentUser,
     getMember,
     sendMessage,
@@ -323,7 +353,9 @@ export function Conversation({
     chatReadsReady,
     markChatRead,
     showToast,
+    openDetail,
   } = useCrm();
+  const peek = usePeek();
   const me = currentUser.id;
   const project = projects.find((p) => p.id === projectId);
   const team = project ? teamOf(project, tasks) : [];
@@ -335,6 +367,27 @@ export function Conversation({
   const [editing, setEditing] = useState<ChatMessage | null>(null);
   const [taskFor, setTaskFor] = useState<ChatMessage | null>(null);
   const [sheetFor, setSheetFor] = useState<ChatMessage | null>(null);
+  /** mensaje con las reacciones o el menú abiertos (en escritorio, al lado del globo) */
+  const [reactFor, setReactFor] = useState<string | null>(null);
+  const [menuFor, setMenuFor] = useState<{ id: string; up: boolean } | null>(null);
+  useEffect(() => {
+    if (!reactFor && !menuFor) return;
+    const close = () => {
+      setReactFor(null);
+      setMenuFor(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      close();
+    };
+    window.addEventListener("click", close);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      window.removeEventListener("click", close);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [reactFor, menuFor]);
   const [selected, setSelected] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
@@ -385,15 +438,17 @@ export function Conversation({
     if (mark) mark.scrollIntoView({ block: "center" });
     else toBottom();
   }, [chatReadsReady, projectId, rows, toBottom]);
-  const count = useRef(list.length);
+  const known = useRef<{ chat: string; ids: Set<string> }>({ chat: projectId, ids: new Set(list.map((m) => m.id)) });
   const bottom = useRef(true);
   useEffect(() => {
-    const added = list.length - count.current;
-    count.current = list.length;
-    if (added <= 0) return;
-    if (bottom.current || list[list.length - 1].senderId === me) toBottom();
-    else setFresh((n) => n + added);
-  }, [list, me, toBottom]);
+    const before = known.current;
+    known.current = { chat: projectId, ids: new Set(list.map((m) => m.id)) };
+    if (before.chat !== projectId) return;
+    const added = list.filter((m) => !before.ids.has(m.id));
+    if (!added.length) return;
+    if (bottom.current || added.some((m) => m.senderId === me)) toBottom();
+    else setFresh((n) => n + added.length);
+  }, [list, projectId, me, toBottom]);
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
@@ -565,6 +620,11 @@ export function Conversation({
     ? list.filter((m) => m.kind !== "system" && !m.deleted && (fold(plainText(m.content)).includes(q) || fold(m.senderName).includes(q)))
     : [];
 
+  const copy = (m: ChatMessage) => {
+    void navigator.clipboard?.writeText(plainText(m.content));
+    showToast("Texto copiado");
+  };
+
   const sheetActions: SheetAction[] = sheetFor
     ? [
         { label: "Responder", icon: <CornerUpLeft className="h-5 w-5" />, run: () => startReply(sheetFor) },
@@ -577,10 +637,7 @@ export function Conversation({
         {
           label: "Copiar el texto",
           icon: <Copy className="h-5 w-5" />,
-          run: () => {
-            void navigator.clipboard?.writeText(plainText(sheetFor.content));
-            showToast("Texto copiado");
-          },
+          run: () => copy(sheetFor),
         },
         ...(sheetFor.senderId === me
           ? [
@@ -597,14 +654,118 @@ export function Conversation({
     const reactions = Object.entries(m.reactions ?? {}).filter(([, ids]) => ids.length);
     const marked = selected === m.id || flash === m.id;
     const task = m.taskId ? tasks.find((t) => t.id === m.taskId) : undefined;
+    const open = selected === m.id || reactFor === m.id || menuFor?.id === m.id;
+
+    // Acciones del mensaje: aparecen al pasar por él. Con sitio van al lado del globo; en una
+    // conversación estrecha, flotando sobre su esquina. En pantallas táctiles no se pintan:
+    // ahí tocar el globo abre la hoja inferior.
+    const side = !m.deleted && (
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={cx(
+          "absolute -top-4 z-10 hidden shrink-0 items-center gap-0.5 rounded-full bg-surface p-0.5 shadow-md ring-1 ring-line md:flex",
+          mine ? "left-4" : "right-4",
+          "@2xl:relative @2xl:inset-auto @2xl:self-start @2xl:bg-transparent @2xl:p-0 @2xl:shadow-none @2xl:ring-0",
+          open ? "visible" : "invisible [@media(hover:hover)]:group-hover:visible"
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setMenuFor(null);
+            setReactFor(reactFor === m.id ? null : m.id);
+          }}
+          title="Reaccionar"
+          aria-label="Reaccionar"
+          aria-expanded={reactFor === m.id}
+          className={beside}
+        >
+          <Smile className="h-[18px] w-[18px]" />
+        </button>
+        <button type="button" onClick={() => startReply(m)} title="Responder (R)" aria-label="Responder" className={beside}>
+          <CornerUpLeft className="h-[18px] w-[18px]" />
+        </button>
+        <button type="button" onClick={() => setTaskFor(m)} title="Crear una tarea con este mensaje (T)" aria-label="Crear tarea" className={beside}>
+          <ListPlus className="h-[18px] w-[18px]" />
+        </button>
+        <button
+          type="button"
+          onClick={(e) => {
+            setReactFor(null);
+            const up = e.currentTarget.getBoundingClientRect().top > window.innerHeight * 0.55;
+            setMenuFor(menuFor?.id === m.id ? null : { id: m.id, up });
+          }}
+          title="Más acciones"
+          aria-label="Más acciones"
+          aria-haspopup="menu"
+          aria-expanded={menuFor?.id === m.id}
+          className={beside}
+        >
+          <ChevronDown className="h-[18px] w-[18px]" />
+        </button>
+
+        {reactFor === m.id && (
+          <div
+            role="group"
+            aria-label="Reacciones"
+            className={cx("absolute -top-12 z-20 flex rounded-full bg-surface p-1 shadow-xl ring-1 ring-line", mine ? "left-0" : "right-0")}
+          >
+            {QUICK_REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                onClick={() => {
+                  reactToMessage(m.id, emoji);
+                  setReactFor(null);
+                }}
+                aria-label={`Reaccionar con ${emoji}`}
+                className="flex h-10 w-10 items-center justify-center rounded-full text-[21px] transition hover:scale-110 hover:bg-hover"
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+        )}
+        {menuFor?.id === m.id && (
+          <div
+            role="menu"
+            aria-label="Más acciones del mensaje"
+            className={cx("absolute z-20 w-56 rounded-xl bg-surface p-1 shadow-xl ring-1 ring-line", menuFor.up ? "bottom-9" : "top-9", mine ? "left-0" : "right-0")}
+          >
+            <button type="button" role="menuitem" onClick={() => (setMenuFor(null), pinMessage(m.id))} className={menuItem}>
+              {m.pinned ? <PinOff className="h-4 w-4 text-ink-3" /> : <Pin className="h-4 w-4 text-ink-3" />}
+              {m.pinned ? "Soltar" : "Fijar"}
+            </button>
+            <button type="button" role="menuitem" onClick={() => (setMenuFor(null), copy(m))} className={menuItem}>
+              <Copy className="h-4 w-4 text-ink-3" />
+              Copiar el texto
+            </button>
+            {mine && (
+              <>
+                <button type="button" role="menuitem" onClick={() => (setMenuFor(null), startEdit(m))} className={menuItem}>
+                  <Pencil className="h-4 w-4 text-ink-3" />
+                  Editar
+                </button>
+                <button type="button" role="menuitem" onClick={() => (setMenuFor(null), remove(m))} className={cx(menuItem, "!text-danger hover:!bg-danger-soft")}>
+                  <Trash2 className="h-4 w-4" />
+                  Borrar
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    );
+
     return (
       <div
         key={m.id}
         id={`msg-${m.id}`}
-        className={cx("group relative flex gap-2 px-2 md:px-4", head ? "mt-3.5" : "mt-1", mine ? "justify-end" : "justify-start")}
+        className={cx("group relative flex items-start gap-1.5 px-2 md:px-5", head ? "mt-3" : "mt-[3px]", mine ? "justify-end" : "justify-start")}
       >
-        {!mine && <div className="w-9 shrink-0">{head && <Face message={m} />}</div>}
-        <div className={cx("flex min-w-0 max-w-[86%] flex-col md:max-w-[min(76%,600px)]", mine ? "items-end" : "items-start")}>
+        {!mine && <div className="w-8 shrink-0">{head && <Face message={m} />}</div>}
+        {mine && side}
+        <div className={cx("flex min-w-0 max-w-[84%] flex-col @2xl:max-w-[min(66%,560px)]", mine ? "items-end" : "items-start")}>
           <div
             onClick={(e) => {
               e.stopPropagation();
@@ -613,17 +774,14 @@ export function Conversation({
               else setSelected(m.id);
             }}
             className={cx(
-              "relative max-w-full rounded-[20px] px-3.5 py-2 transition-shadow",
-              m.deleted
-                ? "border border-dashed border-line-strong text-ink-3"
-                : mine
-                ? "bg-div text-div-on"
-                : "border border-line bg-surface text-ink",
-              head && (mine ? "rounded-tr-md" : "rounded-tl-md"),
-              marked && "ring-2 ring-div ring-offset-2 ring-offset-canvas"
+              "relative max-w-full rounded-[10px] px-2.5 pb-1.5 pt-1.5 text-ink shadow-sm",
+              mine ? "bg-bubble" : "bg-surface",
+              head && (mine ? "rounded-tr-none" : "rounded-tl-none"),
+              marked && "ring-2 ring-action"
             )}
           >
-            {head && !mine && !m.deleted && <p className="pb-0.5 text-[13px] font-semibold text-div-ink">{m.senderName}</p>}
+            {head && <Tail mine={mine} />}
+            {head && !mine && <p className={cx("pb-0.5 text-[13px] font-semibold leading-snug", toneOf(m.senderId, NAME_TONES))}>{m.senderName}</p>}
             {m.replyToId && !m.deleted && (
               <button
                 type="button"
@@ -632,18 +790,21 @@ export function Conversation({
                   if (original) jump(original.id);
                 }}
                 className={cx(
-                  "mb-1.5 mt-0.5 block w-full max-w-full rounded-lg border-l-[3px] px-2 py-1 text-left text-[13.5px] leading-snug",
-                  mine ? "border-div-on/70 bg-div-on/15" : "border-div bg-hover"
+                  "mb-1 mt-0.5 block w-full max-w-full rounded-md border-l-4 px-2 py-1 text-left text-[13.5px] leading-snug",
+                  mine ? "border-action bg-surface/55" : "border-div bg-hover"
                 )}
               >
-                <span className={cx("block font-semibold", !mine && "text-div-ink")}>{original ? original.senderName.split(" ")[0] : "Mensaje"}</span>
-                <span className={cx("line-clamp-1", mine ? "opacity-85" : "text-ink-2")}>
-                  {original && !original.deleted ? plainText(original.content) : "Mensaje eliminado"}
+                <span className={cx("block font-semibold", original ? toneOf(original.senderId, NAME_TONES) : "text-ink-2")}>
+                  {original ? (original.senderId === me ? "Tú" : original.senderName.split(" ")[0]) : "Mensaje"}
                 </span>
+                <span className="line-clamp-1 text-ink-2">{original && !original.deleted ? plainText(original.content) : "Mensaje eliminado"}</span>
               </button>
             )}
             {m.deleted ? (
-              <p className="text-[14.5px] italic">Mensaje eliminado</p>
+              <p className="flex items-center gap-1.5 pr-1 text-[14.5px] italic text-ink-3">
+                <Ban className="h-3.5 w-3.5 shrink-0" />
+                {mine ? "Eliminaste este mensaje" : "Se eliminó este mensaje"}
+              </p>
             ) : (
               <>
                 <MessageBody
@@ -652,32 +813,34 @@ export function Conversation({
                   after={
                     <span
                       aria-hidden
-                      className={cx("inline-block h-3", m.editedAt ? (m.pinned ? "w-[114px]" : "w-[98px]") : m.pinned ? "w-[62px]" : "w-[46px]")}
+                      className="inline-block h-3"
+                      style={{ width: 40 + (mine ? 18 : 0) + (m.editedAt ? 50 : 0) + (m.pinned ? 16 : 0) }}
                     />
                   }
                 />
                 <span
                   className={cx(
-                    "pointer-events-none absolute bottom-[7px] right-3.5 flex items-center gap-1 text-[11.5px] tabular-nums",
-                    mine ? "text-div-on/75" : "text-ink-3"
+                    "pointer-events-none absolute bottom-[5px] right-2.5 flex items-center gap-1 text-[11.5px] tabular-nums",
+                    mine ? "text-bubble-meta" : "text-ink-3"
                   )}
                 >
                   {m.pinned && <Pin className="h-3 w-3" aria-label="Fijado" />}
                   {m.editedAt && <span>editado</span>}
                   {formatClock(m.createdAt)}
+                  {mine && <Check className="h-3.5 w-3.5" aria-label="Enviado" />}
                 </span>
               </>
             )}
           </div>
 
           {task && !m.deleted && (
-            <div className="mt-1 w-[320px] max-w-full">
+            <div className="mt-[3px] w-[320px] max-w-full">
               <TaskCard task={task} compact />
             </div>
           )}
 
           {reactions.length > 0 && (
-            <div className={cx("relative z-[1] -mt-1.5 flex flex-wrap gap-1", mine ? "justify-end pr-2" : "pl-2")}>
+            <div className={cx("relative z-[1] -mt-1 flex flex-wrap gap-1", mine ? "justify-end pr-1.5" : "pl-1.5")}>
               {reactions.map(([emoji, ids]) => (
                 <button
                   key={emoji}
@@ -687,75 +850,18 @@ export function Conversation({
                   aria-label={`${emoji} ${ids.length}`}
                   aria-pressed={ids.includes(me)}
                   className={cx(
-                    "flex h-7 items-center gap-1 rounded-full border px-2 text-[13px] font-semibold tabular-nums shadow-sm",
-                    ids.includes(me) ? "border-div bg-div-soft text-div-ink" : "border-line bg-surface text-ink-2"
+                    "flex h-6 items-center gap-1 rounded-full bg-surface px-1.5 text-[12.5px] font-semibold tabular-nums shadow-sm ring-1",
+                    ids.includes(me) ? "text-ink ring-action" : "text-ink-2 ring-line"
                   )}
                 >
                   <span>{emoji}</span>
-                  {ids.length}
+                  {ids.length > 1 && ids.length}
                 </button>
               ))}
             </div>
           )}
         </div>
-
-        {!m.deleted && (
-          <div
-            role="toolbar"
-            aria-label="Acciones del mensaje"
-            className={cx(
-              "absolute -top-8 z-10 items-center rounded-full border border-line bg-surface p-0.5 shadow-lg",
-              mine ? "right-2 md:right-4" : "left-[52px] md:left-[60px]",
-              selected === m.id ? "flex" : "hidden [@media(hover:hover)]:group-hover:flex"
-            )}
-          >
-            {QUICK_REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                onClick={() => reactToMessage(m.id, emoji)}
-                title={`Reaccionar con ${emoji}`}
-                aria-label={`Reaccionar con ${emoji}`}
-                className={cx(tool, "text-[17px]")}
-              >
-                {emoji}
-              </button>
-            ))}
-            <span aria-hidden className="mx-1 h-5 w-px bg-line" />
-            <button type="button" onClick={() => startReply(m)} title="Responder (R)" aria-label="Responder" className={tool}>
-              <CornerUpLeft className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setTaskFor(m)}
-              title="Crear una tarea con este mensaje (T)"
-              aria-label="Crear tarea"
-              className={cx(tool, "px-3 text-[13.5px] font-semibold text-ink")}
-            >
-              <ListPlus className="h-4 w-4" />
-              Tarea
-            </button>
-            <button
-              type="button"
-              onClick={() => pinMessage(m.id)}
-              title={m.pinned ? "Soltar (F)" : "Fijar (F)"}
-              aria-label={m.pinned ? "Soltar" : "Fijar"}
-              className={cx(tool, m.pinned && "text-div-ink")}
-            >
-              {m.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
-            </button>
-            {mine && (
-              <>
-                <button type="button" onClick={() => startEdit(m)} title="Editar (E)" aria-label="Editar" className={tool}>
-                  <Pencil className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={() => remove(m)} title="Borrar" aria-label="Borrar" className={cx(tool, "hover:!bg-danger-soft hover:!text-danger")}>
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </>
-            )}
-          </div>
-        )}
+        {!mine && side}
       </div>
     );
   };
@@ -763,24 +869,24 @@ export function Conversation({
   /** Aviso automático: una tarea nueva se ve como tarjeta; lo demás, como una nota centrada. */
   const event = (m: ChatMessage) => {
     const notice = noticeOf(m.content);
-    const who = m.senderName.split(" ")[0];
+    const who = m.senderId === me ? "Tú" : m.senderName.split(" ")[0];
     const task = notice.type === "text" ? undefined : tasks.find((t) => t.id === notice.taskId);
     if (notice.type === "task_created" && task) {
       return (
-        <div key={m.id} className="mx-auto mt-3.5 w-full max-w-[480px] px-3">
-          <TaskCard task={task} caption={`${who} creó una tarea`} time={formatClock(m.createdAt)} />
+        <div key={m.id} className="mx-auto mt-3 w-full max-w-[460px] px-3">
+          <TaskCard task={task} caption={m.senderId === me ? "Creaste una tarea" : `${who} creó una tarea`} time={formatClock(m.createdAt)} />
         </div>
       );
     }
     const text =
       notice.type === "task_done"
-        ? `${who} completó «${notice.label}»`
+        ? `${m.senderName.split(" ")[0]} completó «${notice.label}»`
         : notice.type === "task_created"
-        ? `${who} creó la tarea «${notice.label}»`
-        : `${who} ${plainText(m.content)}`;
+        ? `${m.senderName.split(" ")[0]} creó la tarea «${notice.label}»`
+        : `${m.senderName.split(" ")[0]} ${plainText(m.content)}`;
     return (
-      <div key={m.id} className="mt-3.5 flex justify-center px-4">
-        <p className="flex max-w-full items-center gap-1.5 rounded-2xl bg-line px-3 py-1 text-center text-[13px] leading-snug text-ink-2">
+      <div key={m.id} className="mt-3 flex justify-center px-6">
+        <p className="flex max-w-full items-center gap-1.5 rounded-lg bg-surface/90 px-3 py-1 text-center text-[12.5px] leading-snug text-ink-2 shadow-sm">
           {notice.type === "task_done" && <Check className="h-3.5 w-3.5 shrink-0 text-ok" />}
           <span>{text}</span>
           <span className="shrink-0 tabular-nums text-ink-3">{formatClock(m.createdAt)}</span>
@@ -789,16 +895,26 @@ export function Conversation({
     );
   };
 
+  // Accesos directos: el cliente, llamarle, el proyecto y lo fijado, a un toque y sin salir del chat.
+  const client = clients.find((c) => c.id === project?.clientId);
+  const pending = tasks.filter((t) => t.projectId === projectId && t.status !== "hecho").length;
+  const look = (kind: "client" | "project", id: string) => (peek ? peek.open({ kind, id }) : openDetail(kind === "client" ? "clientes" : "proyectos", id));
+  const narrow = shortcutsOnlyNarrow && "xl:hidden";
+  const members = team
+    .map((id) => (id === me ? "tú" : getMember(id)?.name.split(" ")[0]))
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-canvas">
-      <header className="flex h-[64px] shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:px-4">
+      <header className="flex h-[60px] shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:px-4">
         {onBack && (
           <button type="button" onClick={onBack} aria-label="Volver a los chats" title="Volver a los chats" className={cx(iconBtn, "md:hidden")}>
             <ChevronLeft className="h-5 w-5" />
           </button>
         )}
         {searching ? (
-          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full border border-line-strong bg-canvas px-3.5 text-ink-3">
+          <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-hover px-3.5 text-ink-3">
             <Search className="h-4 w-4 shrink-0" />
             <input
               autoFocus
@@ -818,18 +934,12 @@ export function Conversation({
           </label>
         ) : (
           <button type="button" onClick={onTitle} disabled={!onTitle} className="flex min-w-0 flex-1 items-center gap-3 px-1.5 text-left">
-            {team.length > 0 && (
-              <span aria-hidden className="hidden shrink-0 -space-x-1.5 sm:flex">
-                {team.slice(0, 3).map((id) => (
-                  <span key={id} className="rounded-full ring-2 ring-surface">
-                    <MemberAvatar member={getMember(id)} size="lg" />
-                  </span>
-                ))}
-              </span>
-            )}
+            <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-div-soft text-[13.5px] font-bold text-div-ink">
+              {initialsOf(project?.name ?? title)}
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold leading-tight text-ink">{title}</span>
-              {subtitle && <span className="block truncate text-[13px] text-ink-3">{subtitle}</span>}
+              <span className="block truncate text-[13px] text-ink-3">{subtitle ?? members}</span>
             </span>
           </button>
         )}
@@ -848,45 +958,91 @@ export function Conversation({
         {actions}
       </header>
 
-      {pinned.length > 0 && !q && (
-        <button
-          type="button"
-          onClick={() => {
-            // cada pulsación salta al fijado anterior al señalado
-            const at = pinned.findIndex((m) => m.id === selected);
-            jump(pinned[(at <= 0 ? pinned.length : at) - 1].id);
-          }}
-          className="flex h-12 shrink-0 items-center gap-3 border-b border-line bg-surface px-4 text-left hover:bg-hover md:px-5"
+      {project && !q && (
+        <div
+          role="group"
+          aria-label="Accesos directos"
+          className={cx(
+            "flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 py-2 [scrollbar-width:none] md:px-4",
+            narrow && !pinned.length && "xl:hidden"
+          )}
         >
-          <span aria-hidden className="h-7 w-[3px] shrink-0 rounded-full bg-div" />
-          <span className="min-w-0 flex-1 leading-tight">
-            <span className="block text-[12.5px] font-semibold text-div-ink">{pinned.length === 1 ? "Fijado" : `${pinned.length} fijados`}</span>
-            <span className="block truncate text-[13.5px] text-ink-2">{plainText(pinned[pinned.length - 1].content)}</span>
-          </span>
-          <Pin className="h-4 w-4 shrink-0 text-ink-3" />
-        </button>
+          {client && (
+            <button type="button" onClick={() => look("client", client.id)} title="Ver el cliente sin salir del chat" className={cx(shortcut, narrow)}>
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+              <span className="truncate">{client.companyName}</span>
+            </button>
+          )}
+          {client?.phone && (
+            <a
+              href={`tel:${client.phone.replace(/\s+/g, "")}`}
+              title={`Llamar al ${client.phone}`}
+              className={cx(
+                "flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-action px-3 text-[13.5px] font-semibold text-action-ink transition hover:bg-action-hover",
+                narrow
+              )}
+            >
+              <Phone className="h-3.5 w-3.5 shrink-0" />
+              Llamar{client.contactName ? ` a ${client.contactName.replace(/^(Dra?\.|Sra?\.|D\.|Dña\.)\s*/i, "").split(" ")[0]}` : ""}
+            </a>
+          )}
+          <button type="button" onClick={() => look("project", project.id)} title="Ver el proyecto y sus tareas sin salir del chat" className={cx(shortcut, narrow)}>
+            <ProjectStatusIcon status={project.status} />
+            <span className="truncate">
+              {PROJECT_STATUS_META[project.status].label}
+              {pending > 0 && `, ${pending} ${pending === 1 ? "tarea pendiente" : "tareas pendientes"}`}
+            </span>
+          </button>
+          {pinned.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                // cada pulsación salta al fijado anterior al señalado
+                const at = pinned.findIndex((m) => m.id === selected);
+                jump(pinned[(at <= 0 ? pinned.length : at) - 1].id);
+              }}
+              title="Ir al mensaje fijado"
+              className={shortcut}
+            >
+              <Pin className="h-3.5 w-3.5 shrink-0 text-ink-3" />
+              <span className="shrink-0 font-semibold text-ink">{pinned.length === 1 ? "Fijado" : `${pinned.length} fijados`}</span>
+              <span className="truncate text-ink-3">{plainText(pinned[pinned.length - 1].content)}</span>
+            </button>
+          )}
+        </div>
       )}
 
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <div ref={scroller} onScroll={onScroll} onClick={() => setSelected(null)} className="min-h-0 flex-1 overflow-y-auto pb-4 pt-3">
-          <div className="mx-auto w-full max-w-[860px]">
+      <div className="chat-wall flex min-h-0 flex-1 flex-col">
+        <div
+          ref={scroller}
+          onScroll={() => {
+            onScroll();
+            if (reactFor || menuFor) {
+              setReactFor(null);
+              setMenuFor(null);
+            }
+          }}
+          onClick={() => setSelected(null)}
+          className="min-h-0 flex-1 overflow-y-auto pb-4 pt-3"
+        >
+          <div className="@container mx-auto w-full max-w-[900px]">
             {q ? (
               found.length === 0 ? (
                 <p className="px-4 py-16 text-center text-[15px] text-ink-3">Nada en este chat con «{query.trim()}».</p>
               ) : (
-                <div className="px-2 md:px-4">
+                <div className="px-2 md:px-5">
                   <p className="px-2 pb-2 pt-2 text-[13.5px] font-semibold text-ink-3">{found.length === 1 ? "1 mensaje" : `${found.length} mensajes`}</p>
                   {found.map((m) => (
                     <button
                       key={m.id}
                       type="button"
                       onClick={() => jump(m.id)}
-                      className="mb-1.5 flex w-full gap-3 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left hover:border-line-strong"
+                      className="mb-1.5 flex w-full gap-3 rounded-[10px] bg-surface px-3 py-2.5 text-left shadow-sm transition hover:shadow"
                     >
                       <Face message={m} />
                       <span className="min-w-0 flex-1">
                         <span className="flex items-baseline gap-2">
-                          <span className="truncate text-[14.5px] font-semibold text-ink">{m.senderName}</span>
+                          <span className={cx("truncate text-[14.5px] font-semibold", toneOf(m.senderId, NAME_TONES))}>{m.senderName}</span>
                           <span className="shrink-0 text-[12.5px] text-ink-3">{formatMessageTime(m.createdAt)}</span>
                         </span>
                         <span className="line-clamp-2 text-[14.5px] text-ink-2">{plainText(m.content)}</span>
@@ -896,23 +1052,21 @@ export function Conversation({
                 </div>
               )
             ) : list.length === 0 ? (
-              <div className="mx-auto max-w-[400px] px-4 py-16 text-center text-[15px] leading-relaxed text-ink-3">
-                <p className="font-semibold text-ink-2">Aquí habla el equipo de este proyecto.</p>
-                <p className="mt-2">Escribe el primer mensaje. Con @ nombras a alguien, con # enlazas una tarea o al cliente, y con / das una orden.</p>
+              <div className="mx-auto mt-10 max-w-[380px] rounded-2xl bg-surface/90 px-5 py-5 text-center text-[14.5px] leading-relaxed text-ink-2 shadow-sm">
+                <p className="font-semibold text-ink">Aquí habla el equipo de este proyecto.</p>
+                <p className="mt-1.5">Escribe el primer mensaje. Con @ nombras a alguien, con # enlazas una tarea o al cliente, y con / das una orden.</p>
               </div>
             ) : (
               rows.map((row, i) =>
                 row.type === "day" ? (
                   <div key={`d${row.day}`} className="flex justify-center pt-4 first:pt-1">
-                    <span className="rounded-full border border-line bg-surface px-3 py-1 text-[12.5px] font-semibold text-ink-3 shadow-sm first-letter:uppercase">
+                    <span className="rounded-lg bg-surface/95 px-3 py-1 text-[12.5px] font-medium text-ink-2 shadow-sm first-letter:uppercase">
                       {formatDayLabel(row.day)}
                     </span>
                   </div>
                 ) : row.type === "new" ? (
-                  <div key={`n${i}`} data-new className="flex items-center gap-3 px-4 pt-4">
-                    <span aria-hidden className="h-px flex-1 bg-div-line" />
-                    <span className="rounded-full bg-div-soft px-3 py-1 text-[12.5px] font-semibold text-div-ink">Mensajes nuevos</span>
-                    <span aria-hidden className="h-px flex-1 bg-div-line" />
+                  <div key={`n${i}`} data-new className="mt-3 flex justify-center bg-surface/60 py-1.5">
+                    <span className="rounded-full bg-surface px-3.5 py-1 text-[12.5px] font-semibold text-ink-2 shadow-sm">Mensajes no leídos</span>
                   </div>
                 ) : row.message.kind === "system" ? (
                   event(row.message)
@@ -929,11 +1083,11 @@ export function Conversation({
             onClick={toBottom}
             aria-label={fresh ? `Bajar: ${fresh} mensajes nuevos` : "Bajar al último mensaje"}
             title="Bajar al último mensaje"
-            className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full border border-line bg-surface text-ink-2 shadow-lg md:right-5"
+            className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-2 shadow-lg md:right-5"
           >
             <ChevronDown className="h-5 w-5" />
             {fresh > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-div px-1.5 text-[12px] font-bold tabular-nums text-div-on">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-action px-1.5 text-[12px] font-bold tabular-nums text-action-ink">
                 {fresh}
               </span>
             )}

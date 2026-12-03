@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   buildTokens,
   groupForDisplay,
+  initialsOf,
+  toneOf,
   mentionsOf,
   noticeOf,
   parseCommand,
@@ -146,4 +148,18 @@ test("noticeOf deja el resto como texto", () => {
   assert.deepEqual(noticeOf("cambió el estado del proyecto a «En revisión»"), { type: "text" });
   assert.deepEqual(noticeOf("añadió a Clara al equipo"), { type: "text" });
   assert.deepEqual(noticeOf("creó la tarea sin enlazar"), { type: "text" });
+});
+
+test("initialsOf saca dos letras para la cara de un proyecto o de una persona", () => {
+  assert.equal(initialsOf("CRM Pacientes y Presupuestos · Aura"), "CP");
+  assert.equal(initialsOf("Web Editorial + Portal de Obra"), "WE");
+  assert.equal(initialsOf("Aura"), "AU");
+  assert.equal(initialsOf("  "), "?");
+});
+
+test("toneOf da siempre el mismo color a la misma persona", () => {
+  const tones = ["a", "b", "c", "d", "e"];
+  assert.equal(toneOf("m-clara", tones), toneOf("m-clara", tones));
+  assert.ok(tones.includes(toneOf("m-diego", tones)));
+  assert.equal(new Set(["m-clara", "m-diego", "m-elena", "m-hugo", "x1", "x2", "x3"].map((id) => toneOf(id, tones))).size > 2, true, "reparte entre varios colores");
 });

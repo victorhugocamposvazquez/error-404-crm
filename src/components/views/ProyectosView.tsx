@@ -43,6 +43,7 @@ import {
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Thread } from "@/components/ui/Thread";
 import { Conversation } from "@/components/chat/Conversation";
+import { PeekDialog, PeekProvider } from "@/components/chat/Peek";
 import { TeamEditor } from "@/components/chat/ContextPanel";
 import { teamMessages } from "@/components/chat/useChats";
 import { useScope } from "@/components/views/scope";
@@ -376,19 +377,18 @@ function ProjectPage({ project }: { project: Project }) {
           ref={chatBox}
           className="-mx-5 -mb-6 mt-5 h-[min(580px,62dvh)] overflow-hidden border-t border-line md:-mx-9 md:-mb-9 md:rounded-b-2xl"
         >
-          <Conversation
-            projectId={project.id}
-            title="Chat del equipo"
-            subtitle={teamOf(project, tasks)
-              .map((id) => getMember(id)?.name.split(" ")[0])
-              .filter(Boolean)
-              .join(", ")}
-            actions={
-              <Btn variant="outline" onClick={() => openChat("project", project.id)}>
-                Abrir en Chat
-              </Btn>
-            }
-          />
+          <PeekProvider>
+            <Conversation
+              projectId={project.id}
+              title="Chat del equipo"
+              actions={
+                <Btn variant="outline" onClick={() => openChat("project", project.id)}>
+                  Abrir en Chat
+                </Btn>
+              }
+            />
+            <PeekDialog chatProjectId={project.id} />
+          </PeekProvider>
         </div>
       ) : (
         <Section title="Con el cliente">

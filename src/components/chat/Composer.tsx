@@ -209,8 +209,8 @@ export function Composer({
   const round = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-hover hover:text-ink";
 
   return (
-    <div className="relative shrink-0 border-t border-line bg-surface px-2 pb-2 pt-2 md:px-4 md:pb-2.5">
-      <div className="relative mx-auto w-full max-w-[860px]">
+    <div className="relative shrink-0 border-t border-line bg-hover px-2 pb-2 pt-2 md:px-4 md:pb-2">
+      <div className="relative mx-auto w-full max-w-[900px]">
         {open && suggestions.length > 0 && (
           <div
             role="listbox"
@@ -241,10 +241,10 @@ export function Composer({
         )}
 
         {(replyTo || editing) && (
-          <div className="mb-2 flex items-center gap-2.5 rounded-2xl border-l-4 border-div bg-hover py-1.5 pl-3 pr-1.5">
-            {editing ? <Pencil className="h-4 w-4 shrink-0 text-div-ink" /> : <CornerUpLeft className="h-4 w-4 shrink-0 text-div-ink" />}
+          <div className="mb-2 flex items-center gap-2.5 rounded-xl border-l-4 border-action bg-surface py-1.5 pl-3 pr-1.5 shadow-sm">
+            {editing ? <Pencil className="h-4 w-4 shrink-0 text-action" /> : <CornerUpLeft className="h-4 w-4 shrink-0 text-action" />}
             <span className="min-w-0 flex-1 text-[13.5px] leading-snug">
-              <span className="block font-semibold text-div-ink">
+              <span className="block font-semibold text-action">
                 {editing ? "Editando tu mensaje" : `Respondiendo a ${replyTo?.senderName.split(" ")[0]}`}
               </span>
               <span className="block truncate text-ink-2">{plainText((editing ?? replyTo)?.content ?? "")}</span>
@@ -262,7 +262,7 @@ export function Composer({
                 key={s.symbol}
                 type="button"
                 onClick={() => insertSymbol(s.symbol)}
-                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-line-strong text-[14px] font-semibold text-ink-2"
+                className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-surface text-[14px] font-semibold text-ink-2 shadow-sm"
               >
                 <s.icon className="h-4 w-4" />
                 {s.label}
@@ -272,7 +272,7 @@ export function Composer({
         )}
 
         <div className="flex items-end gap-2">
-          <div className="flex min-h-12 min-w-0 flex-1 items-end rounded-[24px] border border-line-strong bg-canvas px-1 transition focus-within:border-ink-3 focus-within:bg-surface">
+          <div className="flex min-h-12 min-w-0 flex-1 items-end rounded-[24px] bg-surface px-1 shadow-sm ring-1 ring-transparent transition focus-within:ring-line-strong">
             <button
               type="button"
               onClick={() => setMore((m) => !m)}
@@ -343,7 +343,7 @@ export function Composer({
             disabled={!text.trim()}
             aria-label={editing ? "Guardar" : "Enviar"}
             title={editing ? "Guardar (Intro)" : "Enviar (Intro). Mayús + Intro salta de línea."}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-div text-div-on transition disabled:bg-hover disabled:text-ink-4"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-action text-action-ink shadow-sm transition hover:bg-action-hover disabled:bg-surface disabled:text-ink-4"
           >
             {editing ? <Check className="h-5 w-5" /> : <SendHorizontal className="h-5 w-5" />}
           </button>

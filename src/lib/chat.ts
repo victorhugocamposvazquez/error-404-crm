@@ -204,3 +204,17 @@ export function noticeOf(content: string): Notice {
   const ref = type && parseContent(content).find((p) => p.type === "ref" && p.kind === "task");
   return type && ref && ref.type === "ref" ? { type, taskId: ref.id, label: ref.label } : { type: "text" };
 }
+
+/** Dos letras para la cara de un proyecto: «CRM Pacientes…» → «CP». */
+export function initialsOf(name: string): string {
+  const words = name.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || /\p{N}/u.test(w));
+  if (!words.length) return "?";
+  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+}
+
+/** Elige, siempre igual para el mismo id, uno de los tonos dados (el color del nombre en el chat). */
+export function toneOf<T>(id: string, tones: T[]): T {
+  let hash = 0;
+  for (const ch of id) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return tones[hash % tones.length];
+}

@@ -10,13 +10,18 @@ import { RefKind, parseContent } from "@/lib/chat";
 import { formatDateES } from "@/lib/format";
 import { LeadStageIcon, ProjectStatusIcon, TaskStatusIcon } from "@/components/ui/status";
 import { cx } from "@/components/ui/kit";
+import { usePeek } from "@/components/chat/Peek";
 
 function RefChip({ kind, id, label, mine }: { kind: RefKind; id: string; label: string; mine: boolean }) {
   const { tasks, projects, clients, leads, openDetail, updateTaskStatus } = useCrm();
+  const peek = usePeek();
+  // En el chat una ficha se abre al lado, sin salir de la conversación; fuera de él, la ficha completa.
+  const show = (view: "proyectos" | "clientes" | "captacion", fullId: string) =>
+    peek ? peek.open({ kind, id }) : openDetail(view, fullId);
   const chip = cx(
     "mx-0.5 inline-flex max-w-[min(calc(100%-0.5rem),380px)] items-center gap-1.5 rounded-lg px-1.5 py-0.5 align-middle text-[14px] font-medium text-ink",
-    // dentro de un globo mío (de color) la ficha va en blanco; en el resto, sobre gris
-    mine ? "bg-surface" : "border border-line bg-canvas"
+    // dentro de un globo mío (verde) la ficha va en blanco; en el resto, sobre gris
+    mine ? "bg-surface/80" : "border border-line bg-canvas"
   );
   const title = "truncate text-left hover:underline";
 
@@ -42,7 +47,7 @@ function RefChip({ kind, id, label, mine }: { kind: RefKind; id: string; label: 
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            openDetail("proyectos", task.projectId);
+            show("proyectos", task.projectId);
           }}
           className={cx(title, done && "text-ink-3 line-through")}
         >
@@ -67,7 +72,7 @@ function RefChip({ kind, id, label, mine }: { kind: RefKind; id: string; label: 
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        openDetail(view, id);
+        show(view, id);
       }}
       className={cx(chip, "hover:underline")}
     >
@@ -103,10 +108,7 @@ export function MessageBody({
       return (
         <span
           key={i}
-          className={cx(
-            "rounded-md px-1 py-0.5 font-semibold",
-            mine ? "bg-div-on/20" : part.id === currentUser.id ? "bg-div text-div-on" : "bg-div-soft text-div-ink"
-          )}
+          className={cx("font-semibold", part.id === currentUser.id ? "rounded-md bg-action px-1 py-0.5 text-action-ink" : "text-info")}
         >
           @{part.label}
         </span>

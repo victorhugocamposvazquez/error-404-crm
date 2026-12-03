@@ -176,10 +176,18 @@ with sync_playwright() as p:
     named = DB["messages"][1] if len(DB["messages"]) > 1 else {}
     ok("nombrar a alguien guarda su ficha en el mensaje", named.get("content") == f"Oye @[Ana Admin](m:{member}) mira esto", str(named.get("content")))
     first = pg.locator(f"#msg-{msg.get('id')}")
-    first.hover(); first.get_by_role("button", name="Reaccionar con 👍").click(); pg.wait_for_timeout(700)
+    first.hover(); first.get_by_role("button", name="Reaccionar", exact=True).click()
+    first.get_by_role("button", name="Reaccionar con 👍").click(); pg.wait_for_timeout(700)
     ok("reacción guardada", DB["messages"][0].get("reactions") == {"👍": [member]}, str(DB["messages"][0].get("reactions")))
-    first.hover(); first.get_by_role("button", name="Fijar").click(); pg.wait_for_timeout(700)
+    first.hover(); first.get_by_role("button", name="Más acciones").click()
+    pg.get_by_role("menuitem", name="Fijar").click(); pg.wait_for_timeout(700)
     ok("mensaje fijado", DB["messages"][0].get("pinned") is True and pg.get_by_role("button", name="Fijado").count() == 1)
+    # Un acceso directo abre la ficha al lado: no se sale del chat ni cambia la dirección.
+    here = pg.evaluate("location.hash")
+    pg.get_by_role("group", name="Accesos directos").get_by_role("button").first.click(); pg.wait_for_timeout(300)
+    ok("un acceso directo abre la ficha sin salir del chat",
+       pg.get_by_role("dialog", name="Vista rápida").count() == 1 and pg.evaluate("location.hash") == here)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     box.fill("/estado en curso"); pg.keyboard.press("Enter"); pg.wait_for_timeout(900)
     notice = DB["messages"][-1]
     ok("la orden /estado cambia el proyecto y deja aviso en el chat",

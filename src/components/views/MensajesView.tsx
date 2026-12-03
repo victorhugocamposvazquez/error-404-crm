@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AtSign, PanelRight, Search } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
-import { fold, noticeOf, plainText, teamOf } from "@/lib/chat";
+import { fold, initialsOf, noticeOf, plainText } from "@/lib/chat";
 import { PROJECT_STATUS_META, formatClock, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
 import { ChatMessage } from "@/types/crm";
@@ -15,6 +15,7 @@ import { ProjectStatusIcon } from "@/components/ui/status";
 import { useScope } from "@/components/views/scope";
 import { Conversation } from "@/components/chat/Conversation";
 import { ContextPanel } from "@/components/chat/ContextPanel";
+import { PeekCard, PeekProvider, usePeek } from "@/components/chat/Peek";
 import { ChatSummary, teamMessages, useChats } from "@/components/chat/useChats";
 
 type Filter = "todos" | "sin_leer" | "nombran";
@@ -26,12 +27,6 @@ function shortTime(iso: string): string {
   if (local === isoDay()) return formatClock(iso);
   if (local === isoDay(-1)) return "Ayer";
   return formatDateES(local);
-}
-
-/** Dos letras para la cara de un proyecto: «CRM Pacientes…» → «CP». */
-function initialsOf(name: string): string {
-  const words = name.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1 || /\p{N}/u.test(w));
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? name).slice(0, 2)).toUpperCase();
 }
 
 function useIsDesktop() {
@@ -47,7 +42,16 @@ function useIsDesktop() {
 }
 
 export function MensajesView() {
-  const { detailId, divisionId, projects, clients, tasks, messages, currentUser, openDetail, closeDetail, setActiveView } = useCrm();
+  return (
+    <PeekProvider>
+      <ChatScreen />
+    </PeekProvider>
+  );
+}
+
+function ChatScreen() {
+  const { detailId, divisionId, projects, messages, currentUser, openDetail, closeDetail, setActiveView } = useCrm();
+  const peek = usePeek();
   const { division } = useScope();
   const chats = useChats();
   const desktop = useIsDesktop();
@@ -85,7 +89,6 @@ export function MensajesView() {
   }, [desktop, detailId, chats, auto]);
   const shownId = detailId ?? (desktop ? auto : null);
   const project = projects.find((p) => p.id === shownId);
-  const client = clients.find((c) => c.id === project?.clientId);
   const open = (id: string, messageId?: string) => {
     openDetail("mensajes", id, divisionId);
     setFocus(messageId ? { id: messageId, n: Date.now() } : null);
@@ -111,9 +114,24 @@ export function MensajesView() {
   }, []);
 
   // En pantallas estrechas la ficha tapa la conversación: al cambiar de chat se recoge.
+  // La vista rápida es del chat en el que se abrió: también se cierra.
+  const closePeek = peek?.close;
   useEffect(() => {
     if (!window.matchMedia("(min-width: 1280px)").matches) setInfo((v) => (v ? false : v));
-  }, [detailId]);
+    closePeek?.();
+  }, [detailId, closePeek]);
+  const peeking = !!peek?.target;
+  useEffect(() => {
+    if (!peeking) return;
+    // La vista rápida es lo que está más arriba: Esc la cierra antes que cualquier otra cosa.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || document.body.dataset.overlay || (e.target as HTMLElement).closest?.("input, textarea")) return;
+      e.stopImmediatePropagation();
+      closePeek?.();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [peeking, closePeek]);
 
   const unreadChats = chats.filter((c) => c.unread).length;
   const mentionChats = chats.filter((c) => c.mentioned).length;
@@ -143,7 +161,7 @@ export function MensajesView() {
             {division?.name ?? "Todas las divisiones"}
           </p>
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">Chat</h1>
-          <label className="mt-4 flex h-10 items-center gap-2 rounded-[10px] border border-line bg-canvas px-3 text-ink-3 focus-within:border-line-strong">
+          <label className="mt-4 flex h-10 items-center gap-2 rounded-full bg-hover px-3.5 text-ink-3 ring-1 ring-transparent focus-within:ring-line-strong">
             <Search className="h-4 w-4 shrink-0" />
             <input
               value={text}
@@ -154,7 +172,7 @@ export function MensajesView() {
               className="w-full bg-transparent text-[14.5px] text-ink placeholder:text-ink-4 focus:outline-none"
             />
           </label>
-          <div role="group" aria-label="Qué chats ver" className="mt-3 flex gap-1 rounded-[10px] bg-canvas p-1">
+          <div role="group" aria-label="Qué chats ver" className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
             {(
               [
                 ["todos", "Todos", 0],
@@ -168,8 +186,8 @@ export function MensajesView() {
                 onClick={() => setFilter(value)}
                 aria-pressed={filter === value}
                 className={cx(
-                  "flex h-8 flex-auto items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[13.5px] transition",
-                  filter === value ? "bg-surface font-semibold text-ink shadow-sm" : "font-medium text-ink-2 hover:text-ink"
+                  "flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13.5px] transition",
+                  filter === value ? "bg-bubble font-semibold text-ink" : "bg-hover font-medium text-ink-2 hover:text-ink"
                 )}
               >
                 {label}
@@ -198,11 +216,11 @@ export function MensajesView() {
                   onClick={() => open(chat.project.id, chat.hit?.id)}
                   aria-current={current ? "true" : undefined}
                   className={cx(
-                    "flex w-full items-center gap-3 rounded-2xl px-2.5 py-2.5 text-left transition",
-                    current ? "md:bg-div-soft" : "hover:bg-hover"
+                    "flex w-full items-center gap-3 rounded-xl px-2.5 py-2.5 text-left transition",
+                    current ? "md:bg-hover" : "hover:bg-hover"
                   )}
                 >
-                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-hover text-[14px] font-bold text-ink-2 ring-1 ring-line">
+                  <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-div-soft text-[14px] font-bold text-div-ink">
                     {initialsOf(chat.project.name)}
                     <span
                       title={PROJECT_STATUS_META[chat.project.status].label}
@@ -216,17 +234,17 @@ export function MensajesView() {
                       <span className={cx("min-w-0 flex-1 truncate text-[15px] text-ink", chat.unread ? "font-bold" : "font-semibold")}>
                         {chat.project.name}
                       </span>
-                      {m && <span className={cx("shrink-0 text-[12.5px] tabular-nums", chat.unread ? "font-semibold text-div-ink" : "text-ink-3")}>{shortTime(m.createdAt)}</span>}
+                      {m && <span className={cx("shrink-0 text-[12.5px] tabular-nums", chat.unread ? "font-semibold text-action" : "text-ink-3")}>{shortTime(m.createdAt)}</span>}
                     </span>
                     <span className="mt-0.5 flex items-center gap-2">
                       <span className={cx("min-w-0 flex-1 truncate text-[14px]", chat.unread ? "text-ink" : "text-ink-3")}>{preview(chat)}</span>
                       {chat.mentioned && (
-                        <span title="Te nombran" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-div-soft text-div-ink">
+                        <span title="Te nombran" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-action text-action-ink">
                           <AtSign className="h-3 w-3" />
                         </span>
                       )}
                       {chat.unread > 0 && (
-                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-div px-1.5 text-[12px] font-bold tabular-nums text-div-on">
+                        <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-action px-1.5 text-[12px] font-bold tabular-nums text-action-ink">
                           {chat.unread}
                         </span>
                       )}
@@ -245,7 +263,7 @@ export function MensajesView() {
           <Conversation
             projectId={project.id}
             title={project.name}
-            subtitle={`${client?.companyName ?? "Sin cliente"} · ${teamOf(project, tasks).length} en el equipo`}
+            shortcutsOnlyNarrow={info !== false}
             onBack={closeDetail}
             onTitle={toggleInfo}
             focus={focus}
@@ -268,8 +286,19 @@ export function MensajesView() {
         )}
       </div>
 
+      {/* Vista rápida de lo que se pulsa en el chat: ocupa el sitio de la ficha en pantallas
+          anchas, es un cajón en las medianas y una hoja inferior en el móvil. */}
+      {peeking && (
+        <>
+          <div aria-hidden onClick={closePeek} className="fixed inset-0 z-40 bg-scrim md:hidden" />
+          <div className="fixed inset-x-0 bottom-0 z-50 h-[84dvh] overflow-hidden rounded-t-[24px] bg-surface shadow-2xl md:absolute md:inset-x-auto md:inset-y-0 md:right-0 md:z-20 md:h-auto md:w-[360px] md:rounded-none md:border-l md:border-line xl:static xl:z-auto xl:w-[320px] xl:shrink-0 xl:shadow-none">
+            <PeekCard chatProjectId={project?.id} />
+          </div>
+        </>
+      )}
+
       {/* Ficha: fija en pantallas anchas; en el resto se abre encima de la conversación */}
-      {project && (
+      {project && !peeking && (
         <div
           className={cx(
             "absolute inset-y-0 right-0 z-20 w-full border-line shadow-2xl md:w-[340px] md:border-l xl:static xl:z-auto xl:w-[300px] xl:shrink-0 xl:shadow-none",

@@ -73,6 +73,30 @@ select t.must_fail('B no puede reescribir un mensaje de A con un upsert', format
 update leads set stage = 'contactado';
 select t.expect('B sí mueve leads', (select count(*) from leads where stage = 'contactado'), 1);
 
+-- ── Prospección: importar, filtrar, trabajar y medir ───────────────────
+insert into prospect_verticals (id, workspace_id, slug, name) values ('44444444-4444-4444-4444-444444444444', :'ws', 'inmobiliarias', 'Inmobiliarias');
+select t.expect('importar: entran dos y se saltan la repetida y la que no tiene clave', ((select public.import_prospects('44444444-4444-4444-4444-444444444444', $j$[
+  {"dedupe_key":"domain:uno.es","company_name":"Uno","postal_code":"15001","phone":"+34 981 000 000","whatsapp":"","score":80,"status":"qualified","tech_signals":{"realEstateSoftware":["Inmovilla"],"isFranchise":true,"franchiseName":"Tecnocasa"}},
+  {"dedupe_key":"domain:dos.es","company_name":"Dos","postal_code":"28010","phone":"+34 612 345 678","score":140,"status":"rara","additional_emails":["a@dos.es"]},
+  {"dedupe_key":"domain:dos.es","company_name":"Dos","postal_code":"28010","phone":"+34 612 345 678","score":140,"status":"rara"},
+  {"dedupe_key":"","company_name":"Sin clave"}
+]$j$::jsonb)) ->> 'nuevas')::bigint, 2);
+select t.expect('la provincia sale del código postal', (select count(*) from prospects where (dedupe_key = 'domain:uno.es' and province = 'A Coruña') or (dedupe_key = 'domain:dos.es' and province = 'Madrid')), 2);
+select t.expect('programa, franquicia y móvil quedan listos para filtrar', (select count(*) from prospects where (dedupe_key = 'domain:uno.es' and software = 'Inmovilla' and franchise = 'Tecnocasa' and not has_mobile) or (dedupe_key = 'domain:dos.es' and software = '' and franchise = '' and has_mobile and score = 100 and status = 'raw')), 2);
+update prospects set assigned_to = :'mb', attempts = 1, status = 'discarded', last_outcome = 'not_interested' where dedupe_key = 'domain:uno.es';
+select t.expect('reimportar actualiza la que ya estaba', ((select public.import_prospects('44444444-4444-4444-4444-444444444444', $j$[{"dedupe_key":"domain:uno.es","company_name":"Uno Renovada","postal_code":"15001","phone":"+34 981 000 000","score":90,"status":"qualified"}]$j$::jsonb)) ->> 'actualizadas')::bigint, 1);
+select t.expect('y no deshace el trabajo: estado cerrado, asignación e intentos', (select count(*) from prospects where dedupe_key = 'domain:uno.es' and company_name = 'Uno Renovada' and score = 90 and status = 'discarded' and assigned_to = :'mb' and attempts = 1), 1);
+select id as p1 from prospects where dedupe_key = 'domain:uno.es' \gset
+insert into prospect_events (workspace_id, prospect_id, member_id, member_name, kind, outcome) values (:'ws', :'p1', :'mb', 'Berto', 'call', 'not_interested');
+select t.must_fail('B no apunta una llamada a nombre de A', format($q$insert into prospect_events (workspace_id, prospect_id, member_id, member_name, kind, outcome) values (%L, %L, %L, 'Ana', 'call', 'interested')$q$, :'ws', :'p1', :'ma'));
+select t.must_fail('el historial no se edita', $q$update prospect_events set note = 'cambiado'$q$);
+select t.expect('medición: una llamada de B', (select coalesce(sum(total), 0) from public.prospect_stats(now() - interval '1 day') where member_id = :'mb')::bigint, 1);
+insert into prospect_segments (workspace_id, name, filters, created_by) values (:'ws', 'A Coruña sin programa', '{"province":"A Coruña"}', :'mb');
+set request.jwt.claim.sub = :'C';
+select t.expect('C no ve prospectos, historial ni segmentos', (select count(*) from prospects) + (select count(*) from prospect_events) + (select count(*) from prospect_segments), 0);
+select t.must_fail('C no importa en un espacio ajeno', $q$select public.import_prospects('44444444-4444-4444-4444-444444444444', '[{"dedupe_key":"x","company_name":"X"}]'::jsonb)$q$);
+set request.jwt.claim.sub = :'B';
+
 -- ── anon ───────────────────────────────────────────────────────────────
 reset request.jwt.claim.sub; set role anon;
 select t.must_fail('anon sin acceso a leads', 'select count(*) from leads');

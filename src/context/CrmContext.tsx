@@ -125,7 +125,7 @@ interface CrmContextValue {
   messages: ChatMessage[];
   templates: CrmTemplate[];
 
-  addLead: (lead: Omit<Lead, "id" | "createdAt">) => void;
+  addLead: (lead: Omit<Lead, "id" | "createdAt">) => Lead;
   updateLead: (id: string, patch: Partial<Lead>) => void;
   moveLeadStage: (id: string, stage: LeadStage) => void;
   completeLeadFollowUp: (id: string, days?: number) => void;
@@ -218,7 +218,7 @@ interface Route {
   division: string | null;
 }
 
-const VIEWS: ActiveView[] = ["inicio", "captacion", "clientes", "proyectos", "mensajes", "catalogo", "formacion", "equipo"];
+const VIEWS: ActiveView[] = ["inicio", "prospeccion", "captacion", "clientes", "proyectos", "mensajes", "catalogo", "formacion", "equipo"];
 const HOME: Route = { view: "inicio", id: null, division: null };
 
 /** #/vista[/id] para las vistas generales y #/d/división/vista[/id] dentro de una división. */
@@ -473,6 +473,7 @@ export function CrmProvider({
   useEffect(() => {
     const GO: Record<string, ActiveView> = {
       i: "inicio",
+      r: "prospeccion",
       c: "captacion",
       l: "clientes",
       p: "proyectos",
@@ -563,6 +564,7 @@ export function CrmProvider({
       };
       setLeads((prev) => [newLead, ...prev]);
       showToast(`Oportunidad "${newLead.companyName}" añadida a captación`);
+      return newLead;
     },
     [showToast]
   );

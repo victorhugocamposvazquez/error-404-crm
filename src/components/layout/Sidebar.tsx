@@ -20,6 +20,7 @@ import {
   Search,
   Sun,
   SunMedium,
+  Target,
   Users,
 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
@@ -40,12 +41,15 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   /** peso del ancho en la barra inferior del móvil */
   grow?: number;
+  /** false: en el móvil no va en la barra inferior, sino en el menú de la cuenta */
+  mobile?: false;
 };
 
 const MAIN: NavItem[] = [
   { id: "inicio", label: "Hoy", key: "I", icon: SunMedium, grow: 0.8 },
+  { id: "prospeccion", label: "Prospección", key: "R", icon: Target, grow: 1.25 },
   { id: "captacion", label: "Oportunidades", key: "C", icon: Columns3, grow: 1.35 },
-  { id: "clientes", label: "Clientes", key: "L", icon: Building2 },
+  { id: "clientes", label: "Clientes", key: "L", icon: Building2, mobile: false },
   { id: "proyectos", label: "Proyectos", key: "P", icon: FolderKanban },
   { id: "mensajes", label: "Chat", key: "M", icon: MessageSquare, grow: 0.8 },
 ];
@@ -284,7 +288,7 @@ export function MobileTopBar() {
   const theme = useTheme();
 
   const options: Option<string>[] = [
-    ...MORE.map((it) => ({ value: it.id as string, label: it.label, icon: <it.icon className="h-4 w-4 text-ink-3" /> })),
+    ...[...MAIN.filter((it) => it.mobile === false), ...MORE].map((it) => ({ value: it.id as string, label: it.label, icon: <it.icon className="h-4 w-4 text-ink-3" /> })),
     { value: "tema", label: theme.label, icon: <theme.Icon className="h-4 w-4 text-ink-3" /> },
     ...(signOut ? [{ value: "salir", label: "Cerrar sesión", icon: <LogOut className="h-4 w-4 text-ink-3" /> }] : []),
   ];
@@ -332,7 +336,7 @@ export function MobileTabs() {
       aria-label="Secciones"
       className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5 shadow-up md:hidden"
     >
-      {MAIN.map((it) => {
+      {MAIN.filter((it) => it.mobile !== false).map((it) => {
         const isActive = activeView === it.id;
         const count = counts[it.id] ?? 0;
         return (

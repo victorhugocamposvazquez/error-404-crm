@@ -54,6 +54,7 @@ import { Composer } from "@/components/chat/Composer";
 import { MessageBody } from "@/components/chat/MessageBody";
 import { usePeek } from "@/components/chat/Peek";
 import { teamMessages } from "@/components/chat/useChats";
+import { DateField } from "@/components/ui/dates";
 
 const input =
   "h-11 w-full rounded-[10px] bg-hover px-3 text-[15px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong";
@@ -115,10 +116,10 @@ function TaskDialog({ message, onClose }: { message: ChatMessage | null; onClose
               </Menu>
             </div>
           </div>
-          <label className="block text-[13.5px] font-semibold text-ink-2">
+          <div className="text-[13.5px] font-semibold text-ink-2">
             Para cuándo
-            <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={cx(input, "mt-1.5 font-normal")} />
-          </label>
+            <DateField value={dueDate} onChange={setDueDate} label="Para cuándo" className={cx(input, "mt-1.5 font-normal")} />
+          </div>
         </div>
         <div className="mt-6 flex justify-end gap-2">
           <Btn onClick={onClose}>Cancelar</Btn>

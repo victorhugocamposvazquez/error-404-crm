@@ -7,6 +7,7 @@ import { MobileTabs, MobileTopBar, Sidebar } from "@/components/layout/Sidebar";
 import { useScope } from "@/components/views/scope";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { InicioView } from "@/components/views/InicioView";
+import { ProspeccionView } from "@/components/views/ProspeccionView";
 import { CaptacionView } from "@/components/views/CaptacionView";
 import { ClientesView } from "@/components/views/ClientesView";
 import { ProyectosView } from "@/components/views/ProyectosView";
@@ -31,6 +32,7 @@ const SHORTCUTS: [string[], string][] = [
   [["Esc"], "Volver a la lista o cerrar"],
   [["G", "I"], "Ir a Hoy"],
   [["G", "M"], "Ir a Chat"],
+  [["G", "R"], "Ir a Prospección"],
   [["G", "C"], "Ir a Oportunidades"],
   [["G", "L"], "Ir a Clientes"],
   [["G", "P"], "Ir a Proyectos"],
@@ -133,6 +135,7 @@ function WorkspaceInner() {
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         {dataReady && activeView === "inicio" && <InicioView />}
+        {dataReady && activeView === "prospeccion" && <ProspeccionView />}
         {dataReady && activeView === "captacion" && <CaptacionView />}
         {dataReady && activeView === "clientes" && <ClientesView />}
         {dataReady && activeView === "proyectos" && <ProyectosView />}

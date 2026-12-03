@@ -8,7 +8,8 @@ from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright, expect
 
 APP = sys.argv[1]
-TABLES = ["workspaces","workspace_members","workspace_invites","divisions","training_docs","clients","leads","crm_templates","projects","tasks","messages"]
+TABLES = ["workspaces","workspace_members","workspace_invites","divisions","training_docs","clients","leads","crm_templates","projects","tasks","messages",
+          "prospect_verticals","prospects","prospect_events","prospect_segments"]
 DB = {t: [] for t in TABLES}
 USERS = {}
 LOG = []          # (operación, tabla, nº filas)
@@ -33,10 +34,17 @@ def uid_of(req):
 
 def match(row, q):
     for k, vals in q.items():
-        if k in ("select", "order", "limit", "columns", "on_conflict"): continue
-        v = vals[0]
-        if v.startswith("eq.") and str(row.get(k)) != v[3:]: return False
-        if v.startswith("in.(") and str(row.get(k)) not in v[4:-1].replace('"', "").split(","): return False
+        if k in ("select", "order", "limit", "offset", "columns", "on_conflict", "or"): continue
+        cur = row.get(k); txt = str(cur).lower() if isinstance(cur, bool) else str(cur)
+        for v in vals:
+            if v.startswith("eq.") and txt != v[3:]: return False
+            if v.startswith("neq.") and ("" if cur is None else txt) == v[4:]: return False
+            if v.startswith("in.(") and txt not in v[4:-1].replace('"', "").split(","): return False
+            if v.startswith("not.in.(") and txt in v[8:-1].split(","): return False
+            if v == "is.null" and cur is not None: return False
+            if v.startswith("gte.") and not (cur or 0) >= float(v[4:]): return False
+            if v.startswith("gt.") and not (cur or 0) > float(v[3:]): return False
+            if v.startswith("ilike.") and v[6:].strip("%*").lower() not in txt.lower(): return False
     return True
 
 def handle(route):
@@ -71,6 +79,22 @@ def handle(route):
         DB["workspace_members"].append({"id": str(uuid.uuid4()), "workspace_id": ws, "user_id": me, "full_name": body["p_full_name"], "email": user["email"], "role": "admin",
                                         "avatar_initials": "".join(w[0] for w in body["p_full_name"].split()[:2]).upper(), "role_label": "Dirección", "avatar_bg": "#EFEAE2", "created_at": now()})
         return out(200, ws)
+    if path == "/rest/v1/rpc/import_prospects":
+        new = upd = 0
+        for r in body["p_rows"]:
+            old = next((x for x in DB["prospects"] if x["dedupe_key"] == r["dedupe_key"]), None)
+            if old: old.update({k: v for k, v in r.items() if k != "status"}); upd += 1
+            else:
+                soft = ((r.get("tech_signals") or {}).get("realEstateSoftware") or [""])[0]
+                DB["prospects"].append({"id": str(uuid.uuid4()), "vertical_id": body["p_vertical"], "attempts": 0, "assigned_to": None, "next_action_at": None,
+                                        "software": soft, "franchise": "", "has_mobile": (r.get("phone") or "").replace(" ", "")[-9:][:1] in ("6", "7"), **r}); new += 1
+        LOG.append(("rpc", "import_prospects", len(body["p_rows"]))); return out(200, {"nuevas": new, "actualizadas": upd})
+    if path == "/rest/v1/rpc/prospect_stats":
+        groups = {}
+        for e in DB["prospect_events"]:
+            if e.get("kind") == "call" and e.get("outcome"):
+                key = (e["member_id"], e["member_name"], e["outcome"]); groups[key] = groups.get(key, 0) + 1
+        return out(200, [{"member_id": m, "member_name": name, "outcome": o, "total": t} for (m, name, o), t in groups.items()])
     if path.startswith("/rest/v1/"):
         table = path.split("/")[3]
         if req.method == "GET":
@@ -78,8 +102,13 @@ def handle(route):
             if "order" in q:
                 col, _, direction = q["order"][0].partition(".")
                 rows.sort(key=lambda r: str(r.get(col) or ""), reverse=direction.startswith("desc"))
+            total = len(rows)
+            if "offset" in q: rows = rows[int(q["offset"][0]):]
             if "limit" in q: rows = rows[: int(q["limit"][0])]
             if "vnd.pgrst.object" in (req.headers.get("accept") or ""): return out(200, rows[0]) if rows else out(406, {"message": "no rows"})
+            if "count=exact" in (req.headers.get("prefer") or ""):
+                span = f"0-{len(rows) - 1}" if rows else "*"
+                return route.fulfill(status=200, headers={**CORS, "content-type": "application/json", "content-range": f"{span}/{total}"}, body=json.dumps(rows))
             return out(200, rows)
         if table == FAIL["table"]: return out(400, {"message": "fallo simulado"})
         if req.method == "POST":
@@ -91,7 +120,10 @@ def handle(route):
                 if old and not upsert: return out(409, {"message": "duplicate key"})
                 if old: old.update(r)
                 else: DB[table].append({"created_at": now(), **r})
-            LOG.append(("upsert" if upsert else "insert", table, len(rows))); return out(201)
+            LOG.append(("upsert" if upsert else "insert", table, len(rows)))
+            if "return=representation" in (req.headers.get("prefer") or ""):
+                return out(201, rows[0] if "vnd.pgrst.object" in (req.headers.get("accept") or "") else rows)
+            return out(201)
         if req.method == "PATCH":
             hit = [r for r in DB[table] if match(r, q)]
             for r in hit: r.update(body)
@@ -134,7 +166,7 @@ with sync_playwright() as p:
     ok("entra al CRM con su espacio", pg.locator("aside").first.get_by_text("Error 404 Studio").count() == 1)
     ok("solo se crean las divisiones; no sube datos de ejemplo", LOG == [("insert", "divisions", 3)], str(LOG))
     ok("empieza vacío", all(len(DB[t]) == 0 for t in ["leads", "clients", "projects", "tasks", "messages", "training_docs"]))
-    for v in ["Oportunidades", "Clientes", "Proyectos", "Formación", "Chat", "Catálogo", "Equipo", "Hoy"]: nav(v)
+    for v in ["Prospección", "Oportunidades", "Clientes", "Proyectos", "Formación", "Chat", "Catálogo", "Equipo", "Hoy"]: nav(v)
     ok("todas las vistas aguantan sin datos", errs == [], str(errs[:3]))
     pg.screenshot(path="/tmp/crm-e2e.png")
     member = DB["workspace_members"][0]["id"]
@@ -207,6 +239,80 @@ with sync_playwright() as p:
     pg.get_by_label("Título").fill("Guion de primera llamada"); pg.get_by_label("Contenido").fill("Saluda y pregunta."); pg.get_by_label("Título").click(); pg.wait_for_timeout(700)
     doc = DB["training_docs"][0] if DB["training_docs"] else {}
     ok("documento de formación guardado en su división", doc.get("title") == "Guion de primera llamada" and doc.get("body") == "Saluda y pregunta." and doc.get("division_id") == inmo, str(doc))
+
+    # Prospección: subir el fichero de captura, repartir, llamar desde la cola de Hoy y pasar a oportunidad.
+    nav("Prospección"); pg.wait_for_timeout(500)
+    ok("prospección vacía invita a subir el fichero", pg.get_by_text("Todavía no hay empresas captadas").count() == 1)
+    capture = [{"dedupeKey": f"domain:agencia{i}.example", "companyName": f"Agencia {i}", "city": "A Coruña", "postalCode": "15001", "phone": f"+34 600 000 00{i}",
+                "email": f"hola@agencia{i}.example", "website": f"https://agencia{i}.example", "score": 60 + i * 10, "status": "qualified",
+                "techSignals": {"realEstateSoftware": ["Inmovilla"] if i == 1 else []}, "scoreBreakdown": {"reasons": ["Email corporativo válido"]}} for i in (1, 2, 3)]
+    capture.append({"companyName": "", "dedupeKey": "x"})
+    with open("/tmp/prospects-inmobiliarias.json", "w") as f: json.dump(capture, f)
+    pg.get_by_role("button", name="Subir empresas").first.click()
+    pg.get_by_label("Fichero de la captura").set_input_files("/tmp/prospects-inmobiliarias.json"); pg.wait_for_timeout(300)
+    ok("el fichero se lee antes de subir y avisa de lo que no entra", pg.get_by_text("3 empresas de inmobiliarias").count() == 1 and pg.get_by_text("1 fila sin nombre no se sube").count() == 1)
+    pg.get_by_role("button", name="Subir 3 empresas").click(); pg.wait_for_timeout(900)
+    ok("la subida crea la vertical y las empresas", len(DB["prospect_verticals"]) == 1 and DB["prospect_verticals"][0]["slug"] == "inmobiliarias"
+       and len(DB["prospects"]) == 3 and pg.get_by_text("3 empresas nuevas").count() == 1, str(LOG[-2:]))
+    pg.get_by_role("button", name="Ver la lista").click(); pg.wait_for_timeout(500)
+    ok("la lista las enseña de más a menos nota", pg.locator('[id^="prospect-"]').count() == 3 and "Agencia 3" in pg.locator('[id^="prospect-"]').first.inner_text())
+    pg.locator('[id^="prospect-"]').first.get_by_role("button", name="Nota 90 de 100").click(); pg.wait_for_timeout(300)
+    why = pg.get_by_role("dialog", name="De dónde sale la nota")
+    ok("pulsar una nota enseña de dónde sale, sin abrir la ficha", why.get_by_text("Email corporativo válido").count() == 1
+       and pg.get_by_role("complementary", name="Ficha de la empresa").count() == 0)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.get_by_role("button", name="Qué es la nota").click(); pg.wait_for_timeout(300)
+    ok("la «i» del filtro explica qué es la nota", pg.get_by_role("dialog", name="Qué es la nota").get_by_text("Fácil de contactar").count() == 1)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
+    pg.get_by_role("button", name="Programa", exact=True).click(); pg.get_by_role("option", name="Usa Inmovilla").click(); pg.wait_for_timeout(500)
+    ok("el filtro de programa va a la base", pg.locator('[id^="prospect-"]').count() == 1 and pg.get_by_text("Agencia 1").count() >= 1)
+    pg.get_by_role("button", name="Quitar filtros").click(); pg.wait_for_timeout(400)
+    pg.get_by_role("button", name="Repartir", exact=True).click(); pg.wait_for_timeout(500)
+    pg.get_by_label("Cuántas").fill("2"); pg.get_by_role("button", name="Repartir 2").click(); pg.wait_for_timeout(900)
+    mine = [x for x in DB["prospects"] if x.get("assigned_to") == member]
+    ok("repartir entrega las de mejor nota y lo apunta", sorted(x["company_name"] for x in mine) == ["Agencia 2", "Agencia 3"]
+       and len([e for e in DB["prospect_events"] if e["kind"] == "assign"]) == 2, str(LOG[-3:]))
+    nav("Hoy"); pg.get_by_role("button", name="Llamadas").click(); pg.wait_for_timeout(500)
+    ok("la cola de Hoy trae lo repartido", pg.get_by_text("Tienes 2 llamadas para hoy").count() == 1)
+    pg.get_by_role("button", name="Empezar a llamar").click(); pg.wait_for_timeout(400)
+    card = pg.get_by_role("complementary", name="Ficha de la empresa")
+    ok("la ficha abre con la mejor y su teléfono", card.get_by_role("heading", name="Agencia 3").count() == 1 and card.get_by_role("link", name="Llamar al +34 600 000 003").get_attribute("href") == "tel:+34600000003")
+    card.get_by_role("button", name="No contesta").click(); pg.wait_for_timeout(900)
+    a3 = next(x for x in DB["prospects"] if x["company_name"] == "Agencia 3")
+    call = next((e for e in DB["prospect_events"] if e["kind"] == "call"), {})
+    ok("«no contesta» apunta la llamada, programa el reintento y pasa a la siguiente",
+       a3.get("attempts") == 1 and a3.get("last_outcome") == "no_answer" and a3.get("next_action_at") and call.get("member_id") == member
+       and card.get_by_role("heading", name="Agencia 2").count() == 1, str(LOG[-3:]))
+    card.get_by_role("button", name="Interesada").click(); card.get_by_placeholder("Nombre de la persona").fill("Marta Souto")
+    card.get_by_role("button", name="Crear la oportunidad").click(); pg.wait_for_timeout(2600)
+    a2 = next(x for x in DB["prospects"] if x["company_name"] == "Agencia 2")
+    born = next((l for l in DB["leads"] if l.get("company_name") == "Agencia 2"), {})
+    ok("«interesada» crea la oportunidad en su división y la enlaza", a2.get("status") == "promoted" and born.get("contact_name") == "Marta Souto"
+       and born.get("division_id") == inmo and born.get("source") == "Prospección" and a2.get("promoted_lead_id") == born.get("id"), str((a2.get("status"), born)))
+    # Calendario propio: la fecha del próximo paso de la oportunidad recién creada.
+    card.get_by_role("button", name="Ver la oportunidad").click(); pg.wait_for_timeout(500)
+    pg.get_by_role("button", name="Fecha del próximo paso").click(); pg.wait_for_timeout(300)
+    picker = pg.get_by_role("dialog", name="Fecha del próximo paso")
+    ok("la fecha se elige en un calendario propio", picker.get_by_role("button", name="Mes siguiente").count() == 1 and pg.locator('input[type="date"]').count() == 0)
+    picker.get_by_role("button", name="Mañana", exact=True).click(); pg.wait_for_timeout(900)
+    from datetime import date, timedelta
+    ok("elegir «Mañana» guarda la fecha", born.get("next_follow_up") == (date.today() + timedelta(days=1)).isoformat(), str(born.get("next_follow_up")))
+    # Rellamada a un día y una hora concretos, con el calendario dentro de la ficha.
+    nav("Prospección"); pg.wait_for_timeout(400)
+    pg.locator('[id^="prospect-"]').filter(has_text="Agencia 1").click(); pg.wait_for_timeout(400)
+    card = pg.get_by_role("complementary", name="Ficha de la empresa")
+    card.get_by_role("button", name="Volver a llamar").click(); card.get_by_role("button", name="Otro día y hora").click(); pg.wait_for_timeout(300)
+    card.get_by_role("button", name="Mes siguiente").click(); pg.wait_for_timeout(200)
+    card.locator('[data-day$="-15"]').click()
+    card.get_by_role("group", name="Hora").get_by_role("button", name="12", exact=True).click()
+    card.get_by_role("group", name="Minutos").get_by_role("button", name=":30").click()
+    card.get_by_role("button", name="Apuntar la rellamada").click(); pg.wait_for_timeout(900)
+    a1 = next(x for x in DB["prospects"] if x["company_name"] == "Agencia 1")
+    at = datetime.fromisoformat(str(a1.get("next_action_at") or "1970-01-01T00:00:00Z").replace("Z", "+00:00")).astimezone()
+    ok("la rellamada queda para el día y la hora elegidos, y quien llama se la queda",
+       (at.day, at.hour, at.minute) == (15, 12, 30) and a1.get("last_outcome") == "callback" and a1.get("assigned_to") == member, str(a1.get("next_action_at")))
+    pg.get_by_role("button", name="Medición", exact=True).click(); pg.wait_for_timeout(500)
+    ok("la medición cuenta las llamadas por persona", pg.get_by_text("Ana Admin").count() >= 1 and pg.get_by_text("2 · 67 %").count() == 1)
 
     pg.get_by_role("button", name="Cerrar sesión").click()
     expect(pg.get_by_role("heading", name="Entra en tu espacio")).to_be_visible()

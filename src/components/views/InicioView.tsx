@@ -1,8 +1,9 @@
 "use client";
 
-// Hoy: lo que toca hacer en la división en la que se está, ordenado por fecha.
+// Hoy: lo que toca hacer en la división en la que se está: las llamadas de prospección
+// que te han repartido, los seguimientos de tus oportunidades y tus tareas, por fecha.
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useCrm } from "@/context/CrmContext";
 import { formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
@@ -19,11 +20,34 @@ import {
 } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { useScope } from "@/components/views/scope";
+import { CallQueue } from "@/components/prospects/CallQueue";
+import { useMyCalls } from "@/components/prospects/useProspects";
+
+type Tab = "llamadas" | "seguimientos" | "tareas";
+const TAB_KEY = "e404.hoy.tab";
 
 export function InicioView() {
   const { leads, tasks, projects, divisions, currentUser, getMember, openDetail, updateTaskStatus } = useCrm();
   const { division, inScope } = useScope();
-  const [tab, setTab] = useState<"seguimientos" | "tareas">("seguimientos");
+  const calls = useMyCalls();
+  const [tab, setTabState] = useState<Tab>("seguimientos");
+  // Se vuelve a la pestaña en la que se estaba: quien llama todo el día no tiene que elegirla cada vez.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(TAB_KEY);
+      if (saved === "llamadas" || saved === "tareas") setTabState(saved);
+    } catch {
+      /* sin almacenamiento, se empieza en Seguimientos */
+    }
+  }, []);
+  const setTab = (next: Tab) => {
+    setTabState(next);
+    try {
+      window.localStorage.setItem(TAB_KEY, next);
+    } catch {
+      /* da igual */
+    }
+  };
   const [who, setWho] = useState<"mios" | "equipo">("mios");
   const today = isoDay();
   const week = isoDay(7);
@@ -64,23 +88,29 @@ export function InicioView() {
             value={tab}
             onChange={setTab}
             options={[
+              { value: "llamadas", label: "Llamadas", count: calls.queue.length },
               { value: "seguimientos", label: "Seguimientos", count: myLeads.length },
               { value: "tareas", label: "Tareas", count: myTasks.length },
             ]}
           />
         }
       >
-        <Tabs
-          value={who}
-          onChange={setWho}
-          options={[
-            { value: "mios", label: "Míos" },
-            { value: "equipo", label: "Todo el equipo" },
-          ]}
-        />
+        {/* la cola de llamadas es siempre la de cada uno */}
+        {tab !== "llamadas" && (
+          <Tabs
+            value={who}
+            onChange={setWho}
+            options={[
+              { value: "mios", label: "Míos" },
+              { value: "equipo", label: "Todo el equipo" },
+            ]}
+          />
+        )}
       </ViewHeader>
 
-      {tab === "seguimientos" ? (
+      {tab === "llamadas" ? (
+        <CallQueue calls={calls} />
+      ) : tab === "seguimientos" ? (
         <GroupedList<Lead>
           key="seguimientos"
           groups={byDue(myLeads, (l) => l.nextFollowUp)}

@@ -47,6 +47,7 @@ import { PeekDialog, PeekProvider } from "@/components/chat/Peek";
 import { TeamEditor } from "@/components/chat/ContextPanel";
 import { teamMessages } from "@/components/chat/useChats";
 import { useScope } from "@/components/views/scope";
+import { DateField, quietDate } from "@/components/ui/dates";
 
 type Tab = "activos" | "entregados" | "pausados" | "todos";
 const TAB_STATUSES: Record<Tab, ProjectStatus[]> = {
@@ -193,12 +194,11 @@ function TaskRow({ task }: { task: Task }) {
           <PriorityIcon priority={task.priority} />
         </Menu>
       </span>
-      <Field
+      <DateField
         label="Fecha límite"
-        type="date"
         value={task.dueDate}
-        onCommit={(v) => updateTask(task.id, { dueDate: v })}
-        className="ml-12 !w-[140px] shrink-0 text-[13px] text-ink-3 sm:ml-0"
+        onChange={(v) => updateTask(task.id, { dueDate: v })}
+        className={cx(quietDate, "ml-12 !w-[140px] shrink-0 !text-[13px] !text-ink-3 sm:ml-0")}
       />
       <Menu
         value={task.assigneeId}
@@ -307,10 +307,10 @@ function ProjectPage({ project }: { project: Project }) {
             <Field label="Presupuesto" type="number" value={String(project.budget)} display={(v) => formatCurrency(Number(v) || 0)} onCommit={(v) => set({ budget: Number(v) || 0 })} />
           </Prop>
           <Prop label="Inicio">
-            <Field label="Fecha de inicio" type="date" value={project.startDate} onCommit={(v) => set({ startDate: v })} />
+            <DateField label="Fecha de inicio" value={project.startDate} onChange={(v) => set({ startDate: v })} />
           </Prop>
           <Prop label="Entrega">
-            <Field label="Fecha de entrega" type="date" value={project.targetDate} onCommit={(v) => set({ targetDate: v })} />
+            <DateField label="Fecha de entrega" value={project.targetDate} onChange={(v) => set({ targetDate: v })} />
           </Prop>
           <PropDivider />
           <Prop label="Avance">

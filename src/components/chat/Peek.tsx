@@ -34,6 +34,7 @@ import {
   taskStatusOptions,
 } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
+import { DateField } from "@/components/ui/dates";
 
 export interface PeekTarget {
   kind: RefKind;
@@ -162,12 +163,11 @@ function TaskPeek({ id }: { id: string }) {
           </Menu>
         </Row>
         <Row label="Fecha">
-          <input
-            type="date"
+          <DateField
             value={task.dueDate}
-            onChange={(e) => updateTask(task.id, { dueDate: e.target.value })}
-            aria-label="Fecha de la tarea"
-            className={cx(control, "bg-transparent focus:outline-none", late && "font-semibold text-warn")}
+            onChange={(dueDate) => updateTask(task.id, { dueDate })}
+            label="Fecha de la tarea"
+            className={cx(control, late && "font-semibold !text-warn")}
           />
         </Row>
         <Row label="Prioridad">
@@ -382,12 +382,11 @@ function LeadPeek({ id }: { id: string }) {
         className="!px-2 !text-[14.5px]"
       />
       <Row label="Para el">
-        <input
-          type="date"
+        <DateField
           value={lead.nextFollowUp}
-          onChange={(e) => updateLead(lead.id, { nextFollowUp: e.target.value })}
-          aria-label="Fecha del próximo paso"
-          className={cx(control, "bg-transparent focus:outline-none", late && "font-semibold text-warn")}
+          onChange={(nextFollowUp) => updateLead(lead.id, { nextFollowUp })}
+          label="Fecha del próximo paso"
+          className={cx(control, late && "font-semibold !text-warn")}
         />
       </Row>
       <Heading>Contacto</Heading>

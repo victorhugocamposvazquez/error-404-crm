@@ -33,6 +33,8 @@ Interfaz **clara por defecto: tarjetas blancas sobre fondo gris suave, letra gra
 - **Flujos**: lista → ficha con enlace propio (`#/d/<división>/<vista>/<id>`, con `openDetail`, `closeDetail` y `setActiveView`); crear rápido con `CreateDialog` y completar en la ficha; editar en el sitio con `Menu`, `Field` y `Area`, que guardan al salir.
 - **Anti-patrones prohibidos**: acciones o estados que solo son un icono; una acción destructiva como único botón visible; importes o fechas sin formato; pantallas que no caben en móvil; color sin significado.
 - `src/app/design-lab` es un laboratorio anterior y no sigue este sistema.
+- **Fechas:** nunca el calendario del navegador (`<input type="date">` y parecidos; lo vigila `pnpm test`). Usa `DateField` (botón que abre el mes entero, con atajos «Hoy», «Mañana», «En una semana»), o `Calendar` + `TimeChips` si hace falta la hora, de `src/components/ui/dates.tsx`.
+- **Globos:** lo que se abre junto a un botón sin ser un menú (una explicación, un calendario, el detalle de una nota) usa `Popover` (`src/components/ui/Popover.tsx`): se queda dentro de la pantalla y se cierra con Esc o pulsando fuera.
 
 ## 3. Protocolo de Trabajo en Paralelo (Git)
 Para evitar conflictos trabajando dos agentes a la vez:
@@ -88,3 +90,15 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Una tarea creada en el chat se pinta como tarjeta (`TaskCard`), y `noticeOf()` decide qué aviso es. Las acciones de un mensaje van al lado del globo (o flotando sobre él si la conversación es estrecha); en pantallas táctiles, tocar un mensaje las abre en una hoja inferior.
 - Lo leído se guarda por persona en este navegador (`chatReads`), no en el servidor.
 - En Supabase, un mensaje ajeno solo admite cambiar `reactions`, `pinned` y `task_id` (lo garantiza un disparador), y los mensajes se actualizan con `UPDATE`, nunca con upsert.
+
+## 10. Prospección
+
+- Un prospecto es una empresa captada a la que aún no se le ha vendido nada (tabla `prospects`, la rellena el motor de captura). Son decenas de miles: **no** van en `CrmContext`; se piden por páginas con `createProspectsApi(remoteSession)` (`src/lib/data/prospects.ts`), que sin Supabase trabaja en memoria con empresas inventadas.
+- Las reglas viven en `src/lib/prospects.ts`, sin interfaz y con pruebas: leer el fichero de captura (`parseCapture`), filtrar (`matches`), qué pasa tras cada llamada (`applyOutcome`) y la cola del día (`inQueue`, `sortQueue`).
+- `status` es el de la captura hasta que una llamada lo cierra (`promoted`, `discarded`, `do_not_contact`). El estado de trabajo que ve la gente (sin llamar, en seguimiento…) se deduce con `workState()` de `status` y `attempts`; no se guarda.
+- Cada llamada es un `applyOutcome` + una fila en `prospect_events` (historial: solo se añade, nunca se edita). «No contesta» reprograma solo; quien llama a una empresa sin dueño se la queda. «Interesada» crea la oportunidad (`leadFromProspect`) y enlaza `promoted_lead_id`.
+- Las empresas se suben desde la app (Prospección → Subir empresas) con la función `import_prospects`: volver a subir actualiza la captura sin tocar llamadas, reparto ni notas.
+- Vertical ↔ división por el nombre (`inmobiliarias` ↔ «Inmobiliaria»): en una división se ve su vertical; en «Todas», todo.
+- La nota (0–100) la calcula el motor de captura sumando tres partes con tope (`SCORE_PARTS`: contacto 40, presencia 25, oportunidad 35). Toda nota es un botón (`ScoreButton`) que enseña de dónde sale; la «i» junto al filtro (`ScoreHelp`) explica qué es. El CSV de la captura no trae ese detalle: se sube el JSON.
+- La ficha (`ProspectCard`) se abre al lado de la lista con `ProspectPane` (columna, cajón u hoja inferior), igual en Prospección y en la cola de llamadas de Hoy. Los enlaces que vienen de la captura pasan por `safeUrl`.
+- El fichero de la captura contiene toda la base: no va al repositorio ni a `public/`.

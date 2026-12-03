@@ -10,6 +10,7 @@ import { ClientStatus, LeadStage, ServiceType } from "@/types/crm";
 import { Btn, Dialog, Dot, Menu, Tabs } from "@/components/ui/kit";
 import { ClientStatusDot, LeadStageIcon, clientStatusOptions, divisionOptions, leadStageOptions, memberOptions, serviceOptions } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
+import { DateField } from "@/components/ui/dates";
 
 const chip =
   "flex h-8 max-w-[200px] items-center gap-2 rounded-lg bg-hover px-2.5 text-[13px] text-ink-2 transition hover:text-ink";
@@ -241,12 +242,11 @@ function CreateForm({ initial }: { initial: CreateState }) {
               aria-label={kind === "lead" ? "Valor estimado" : "Presupuesto"}
               className={`${chipInput} w-[128px]`}
             />
-            <input
-              type="date"
+            <DateField
               value={date}
-              onChange={(e) => setDate(e.target.value)}
-              aria-label={kind === "lead" ? "Fecha del próximo paso" : "Fecha de entrega"}
-              title={kind === "lead" ? "Fecha del próximo paso" : "Fecha de entrega"}
+              onChange={setDate}
+              label={kind === "lead" ? "Fecha del próximo paso" : "Fecha de entrega"}
+              placeholder={kind === "lead" ? "Próximo paso" : "Entrega"}
               className={`${chipInput} w-[146px]`}
             />
           </>

@@ -596,7 +596,7 @@ export function Section({
 const quiet =
   "w-full rounded-lg bg-transparent px-2 text-ink placeholder:text-ink-4 transition hover:bg-hover focus:bg-surface focus:shadow-md focus:outline-none";
 
-/** Campo de una línea. Guarda al salir o con Intro; Esc deshace. Las fechas guardan al elegir. */
+/** Campo de una línea. Guarda al salir o con Intro; Esc deshace. Para fechas, `DateField` (ui/dates). */
 export function Field({
   value,
   onCommit,
@@ -610,7 +610,7 @@ export function Field({
   onCommit: (v: string) => void;
   /** nombre accesible */
   label: string;
-  type?: "text" | "number" | "date" | "email" | "tel";
+  type?: "text" | "number" | "email" | "tel";
   placeholder?: string;
   className?: string;
   /** cómo se enseña el valor mientras no se edita, p. ej. «4.200 €» */
@@ -627,10 +627,7 @@ export function Field({
       value={shown ? display(v) : v}
       placeholder={placeholder}
       onFocus={() => setEditing(true)}
-      onChange={(e) => {
-        setV(e.target.value);
-        if (type === "date") onCommit(e.target.value);
-      }}
+      onChange={(e) => setV(e.target.value)}
       onBlur={() => {
         setEditing(false);
         if (v !== value) onCommit(v);

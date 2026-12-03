@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/status";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { useScope } from "@/components/views/scope";
+import { DateField, quietDate } from "@/components/ui/dates";
 
 type Tab = "activas" | "ganadas" | "descartadas" | "todas";
 const TAB_STAGES: Record<Tab, LeadStage[]> = {
@@ -331,12 +332,11 @@ function LeadPage({ lead }: { lead: Lead }) {
             onCommit={(v) => set({ nextAction: v })}
             className="-ml-2"
           />
-          <Field
+          <DateField
             label="Fecha del próximo paso"
-            type="date"
             value={lead.nextFollowUp}
-            onCommit={(v) => set({ nextFollowUp: v })}
-            className="!w-[150px] shrink-0"
+            onChange={(v) => set({ nextFollowUp: v })}
+            className={`${quietDate} !w-[160px] shrink-0`}
           />
         </div>
       </Section>

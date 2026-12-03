@@ -32,3 +32,12 @@ test("ningún componente usa colores fuera de los tokens", () => {
   }
   assert.deepEqual(problems, [], "usa los tokens de src/app/globals.css (bg-surface, text-ink, bg-btn…)");
 });
+
+test("las fechas usan el calendario propio, no el del navegador", () => {
+  const problems: string[] = [];
+  for (const file of [...files("src/components"), ...files("src/app")]) {
+    const source = readFileSync(file, "utf8");
+    for (const m of source.matchAll(/type=["'](date|datetime-local|time|month|week)["']/g)) problems.push(`${file}: ${m[0]}`);
+  }
+  assert.deepEqual(problems, [], "usa DateField, Calendar o TimeChips de src/components/ui/dates.tsx");
+});

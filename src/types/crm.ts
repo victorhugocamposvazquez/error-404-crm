@@ -171,6 +171,7 @@ export interface CrmTemplate {
 
 export type ActiveView =
   | "inicio"
+  | "prospeccion"
   | "captacion"
   | "clientes"
   | "proyectos"

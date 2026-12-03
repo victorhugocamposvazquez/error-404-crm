@@ -97,6 +97,19 @@ select t.expect('C no ve prospectos, historial ni segmentos', (select count(*) f
 select t.must_fail('C no importa en un espacio ajeno', $q$select public.import_prospects('44444444-4444-4444-4444-444444444444', '[{"dedupe_key":"x","company_name":"X"}]'::jsonb)$q$);
 set request.jwt.claim.sub = :'B';
 
+-- ── Actividad de una oportunidad: llamadas, correos, reuniones y notas ─
+select id as lead1 from leads where company_name = 'Beta' \gset
+insert into lead_activities (workspace_id, lead_id, member_id, member_name, kind, outcome, summary) values (:'ws', :'lead1', :'mb', 'Berto', 'llamada', 'contesto', 'Quieren demo el jueves');
+select t.expect('la actividad queda guardada y la ve el equipo', (select count(*) from lead_activities where lead_id = :'lead1' and summary = 'Quieren demo el jueves')::bigint, 1);
+select t.must_fail('B no apunta actividad a nombre de A', format($q$insert into lead_activities (workspace_id, lead_id, member_id, member_name, kind, summary) values (%L, %L, %L, 'Ana', 'nota', 'x')$q$, :'ws', :'lead1', :'ma'));
+select t.must_fail('solo los tipos de actividad conocidos', format($q$insert into lead_activities (workspace_id, lead_id, member_id, kind, summary) values (%L, %L, %L, 'paloma', 'x')$q$, :'ws', :'lead1', :'mb'));
+select t.must_fail('la actividad no se edita', $q$update lead_activities set summary = 'otra cosa'$q$);
+select t.must_fail('ni se borra suelta', $q$delete from lead_activities$q$);
+set request.jwt.claim.sub = :'C';
+select t.expect('C no ve la actividad de otro espacio', (select count(*) from lead_activities)::bigint, 0);
+select t.must_fail('C no apunta actividad en una oportunidad ajena', format($q$insert into lead_activities (workspace_id, lead_id, kind, summary) values (%L, %L, 'nota', 'x')$q$, :'ws', :'lead1'));
+set request.jwt.claim.sub = :'B';
+
 -- ── anon ───────────────────────────────────────────────────────────────
 reset request.jwt.claim.sub; set role anon;
 select t.must_fail('anon sin acceso a leads', 'select count(*) from leads');

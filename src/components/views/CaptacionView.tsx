@@ -2,12 +2,12 @@
 
 // Oportunidades: lista agrupada por etapa (o tablero) y ficha a página completa.
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { CalendarClock, Columns3, FileText, LayoutList, Mail, MessageSquareText, PhoneCall, Plus, Trash2, Users } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { LEAD_STAGE_META, SERVICE_TYPE_META, formatCurrency, formatDateES, formatMessageTime } from "@/lib/format";
 import { isoDay } from "@/lib/id";
-import { ACTIVITY_KIND_LABEL, ActivityKind, LeadActivity, appendActivity, loadActivities } from "@/lib/activity";
+import { ACTIVITY_KIND_LABEL, ActivityKind } from "@/lib/activity";
 import { Lead, LeadStage } from "@/types/crm";
 import {
   Area,
@@ -42,6 +42,7 @@ import {
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { useScope } from "@/components/views/scope";
 import { DateField, quietDate } from "@/components/ui/dates";
+import { useLeadActivities, useLogActivity } from "@/components/activity/useActivities";
 
 type Tab = "activas" | "ganadas" | "descartadas" | "todas";
 const TAB_STAGES: Record<Tab, LeadStage[]> = {
@@ -251,10 +252,8 @@ function LeadPage({ lead }: { lead: Lead }) {
     completeLeadFollowUp,
     convertLeadToClientAndProject,
     team,
-    currentUser,
     getMember,
     divisions,
-    showToast,
     trainingDocs,
     openDetail,
   } = useCrm();
@@ -377,7 +376,7 @@ function LeadPage({ lead }: { lead: Lead }) {
         />
       </Section>
 
-      <LeadActivitySection leadId={lead.id} authorName={currentUser.name} onLogged={() => showToast("Actividad registrada")} />
+      <LeadActivitySection leadId={lead.id} />
 
       {docs.length > 0 && (
         <Section title={`Formación de ${division?.name ?? "la división"}`} meta={docs.length}>
@@ -421,61 +420,84 @@ const ACTIVITY_ICON: Record<ActivityKind, React.ComponentType<{ className?: stri
   nota: MessageSquareText,
 };
 
-function LeadActivitySection({
-  leadId,
-  authorName,
-  onLogged,
-}: {
-  leadId: string;
-  authorName: string;
-  onLogged: () => void;
-}) {
-  const [all, setAll] = useState<LeadActivity[]>([]);
+const ACTIVITY_KINDS: ActivityKind[] = ["llamada", "email", "reunion", "nota"];
+const ACTIVITY_PROMPT: Record<ActivityKind, string> = {
+  llamada: "Qué se habló en la llamada",
+  email: "Qué decía el correo",
+  reunion: "Qué se acordó en la reunión",
+  nota: "Escribe la nota",
+};
+
+/** Lo hablado con la empresa de esta oportunidad. Se guarda en la base: lo ve todo el equipo. */
+function LeadActivitySection({ leadId }: { leadId: string }) {
+  const { showToast } = useCrm();
+  const { items, loading, error } = useLeadActivities(leadId);
+  const log = useLogActivity();
   const [kind, setKind] = useState<ActivityKind>("llamada");
   const [summary, setSummary] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState("");
 
-  useEffect(() => {
-    setAll(loadActivities());
-  }, [leadId]);
-
-  const items = all.filter((a) => a.leadId === leadId);
-
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!summary.trim()) return;
-    setAll(appendActivity({ leadId, kind, authorName, summary: summary.trim() }));
-    setSummary("");
-    onLogged();
+    if (!summary.trim() || busy) return;
+    setBusy(true);
+    setFailed("");
+    try {
+      await log({ leadId, kind, summary });
+      setSummary("");
+      showToast("Actividad registrada");
+    } catch (err) {
+      setFailed(err instanceof Error ? err.message : "No se pudo apuntar la actividad");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
     <Section title="Actividad" meta={items.length || undefined}>
-      <form onSubmit={submit} className="mb-5 flex flex-wrap items-center gap-2">
-        <select
-          value={kind}
-          onChange={(e) => setKind(e.target.value as ActivityKind)}
-          aria-label="Tipo de actividad"
-          className="h-10 rounded-[10px] bg-hover px-3 text-[13.5px] font-medium text-ink focus:outline-none focus:ring-2 focus:ring-line-strong"
-        >
-          <option value="llamada">Llamada</option>
-          <option value="email">Correo</option>
-          <option value="reunion">Reunión</option>
-          <option value="nota">Nota</option>
-        </select>
-        <input
-          value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          placeholder="Registrar llamada, correo o resumen de reunión…"
-          aria-label="Resumen de actividad"
-          className="h-10 min-w-[200px] flex-1 rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:outline-none focus:ring-2 focus:ring-line-strong"
-        />
-        <Btn type="submit" variant="primary" disabled={!summary.trim()}>
-          Registrar
-        </Btn>
+      <form onSubmit={submit} className="mb-5">
+        <div role="group" aria-label="Tipo de actividad" className="mb-2 flex flex-wrap gap-1.5">
+          {ACTIVITY_KINDS.map((k) => {
+            const Icon = ACTIVITY_ICON[k];
+            return (
+              <button
+                key={k}
+                type="button"
+                aria-pressed={kind === k}
+                onClick={() => setKind(k)}
+                className={cx(
+                  "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] transition",
+                  kind === k ? "bg-btn font-semibold text-btn-ink" : "bg-hover font-medium text-ink-2 hover:text-ink"
+                )}
+              >
+                <Icon className="h-3.5 w-3.5" />
+                {ACTIVITY_KIND_LABEL[k]}
+              </button>
+            );
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            placeholder={ACTIVITY_PROMPT[kind]}
+            aria-label="Resumen de actividad"
+            className="h-10 min-w-[200px] flex-1 rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
+          />
+          <Btn type="submit" variant="primary" disabled={!summary.trim() || busy}>
+            {busy ? "Guardando…" : "Registrar"}
+          </Btn>
+        </div>
+        {(failed || error) && (
+          <p role="alert" className="mt-2 rounded-[10px] bg-danger-soft px-3.5 py-2.5 text-[13.5px] text-danger">
+            {failed || error}
+          </p>
+        )}
       </form>
 
       {items.length === 0 ? (
-        <p className="text-[13.5px] text-ink-3">Sin actividad registrada todavía.</p>
+        <p className="text-[13.5px] text-ink-3">{loading ? "Cargando la actividad…" : "Sin actividad registrada todavía."}</p>
       ) : (
         <div className="divide-y divide-line-subtle">
           {items.map((act) => {

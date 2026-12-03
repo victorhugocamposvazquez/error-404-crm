@@ -9,7 +9,7 @@ from playwright.sync_api import sync_playwright, expect
 
 APP = sys.argv[1]
 TABLES = ["workspaces","workspace_members","workspace_invites","divisions","training_docs","clients","leads","crm_templates","projects","tasks","messages",
-          "prospect_verticals","prospects","prospect_events","prospect_segments"]
+          "prospect_verticals","prospects","prospect_events","prospect_segments","lead_activities"]
 DB = {t: [] for t in TABLES}
 USERS = {}
 LOG = []          # (operación, tabla, nº filas)
@@ -188,6 +188,12 @@ with sync_playwright() as p:
     pg.get_by_text("Clínica Sol").first.click(); pg.wait_for_timeout(300)
     pg.get_by_role("complementary", name="Propiedades").get_by_role("button", name="Etapa").click(); pg.get_by_role("option", name="Contactado").click(); pg.wait_for_timeout(700)
     ok("cambio de etapa: una sola escritura", LOG[-1] == ("upsert", "leads", 1) and lead.get("stage") == "contactado", str(LOG[-2:]))
+    pg.get_by_role("group", name="Tipo de actividad").get_by_role("button", name="Reunión").click()
+    pg.get_by_label("Resumen de actividad").fill("Demo con la doctora, piden presupuesto"); pg.get_by_role("button", name="Registrar").click(); pg.wait_for_timeout(700)
+    act = DB["lead_activities"][0] if DB["lead_activities"] else {}
+    ok("la actividad de la oportunidad se guarda en la base, firmada por quien la apunta",
+       act.get("lead_id") == lead.get("id") and act.get("member_id") == member and act.get("kind") == "reunion" and act.get("summary") == "Demo con la doctora, piden presupuesto"
+       and pg.get_by_text("Demo con la doctora, piden presupuesto").count() == 1, str(act))
 
     n = len(LOG)
     pg.get_by_role("button", name="Convertir en cliente y proyecto").click(); pg.wait_for_timeout(900)

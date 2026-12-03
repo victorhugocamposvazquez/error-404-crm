@@ -1,5 +1,6 @@
-// Historial local de actividad comercial (llamadas, correos, reuniones y notas).
-// Se guarda por navegador en localStorage; cuando se añada la tabla en Supabase se podrá sincronizar igual que el chat.
+// Actividad comercial de una oportunidad: llamadas, correos, reuniones y notas.
+// Con Supabase vive en la tabla `lead_activities` y la ve todo el equipo (src/lib/data/activities.ts).
+// Sin Supabase, en modo de ejemplo, se queda en este navegador.
 
 export type ActivityKind = "llamada" | "email" | "reunion" | "nota";
 
@@ -8,6 +9,8 @@ export type CallOutcome = "contesto" | "no_contesto" | "reunion" | "descartado";
 export interface LeadActivity {
   id: string;
   leadId: string;
+  /** quién la apuntó; falta en las de ejemplo */
+  memberId?: string;
   kind: ActivityKind;
   outcome?: CallOutcome;
   authorName: string;
@@ -98,4 +101,46 @@ export function appendActivity(entry: Omit<LeadActivity, "id" | "createdAt">): L
     }
   }
   return updated;
+}
+
+/* ── De la base y a la base ─────────────────────────────────────────────── */
+
+const KINDS: ActivityKind[] = ["llamada", "email", "reunion", "nota"];
+const OUTCOMES: CallOutcome[] = ["contesto", "no_contesto", "reunion", "descartado"];
+
+/** Lo que hace falta para apuntar una actividad. */
+export interface NewActivity {
+  leadId: string;
+  kind: ActivityKind;
+  outcome?: CallOutcome;
+  summary: string;
+  memberId: string;
+  memberName: string;
+}
+
+export function rowToActivity(r: Record<string, unknown>): LeadActivity {
+  const kind = KINDS.includes(r.kind as ActivityKind) ? (r.kind as ActivityKind) : "nota";
+  const outcome = OUTCOMES.includes(r.outcome as CallOutcome) ? (r.outcome as CallOutcome) : undefined;
+  return {
+    id: String(r.id),
+    leadId: String(r.lead_id),
+    ...(r.member_id ? { memberId: String(r.member_id) } : {}),
+    authorName: r.member_name ? String(r.member_name) : "",
+    kind,
+    ...(outcome ? { outcome } : {}),
+    summary: r.summary ? String(r.summary) : "",
+    createdAt: r.created_at ? String(r.created_at) : "",
+  };
+}
+
+export function activityToRow(a: NewActivity, workspaceId: string) {
+  return {
+    workspace_id: workspaceId,
+    lead_id: a.leadId,
+    member_id: a.memberId,
+    member_name: a.memberName,
+    kind: a.kind,
+    outcome: a.outcome ?? "",
+    summary: a.summary.trim(),
+  };
 }

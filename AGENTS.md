@@ -104,3 +104,7 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - La ficha (`ProspectCard`) se abre al lado de la lista con `ProspectPane` (columna, cajón u hoja inferior), igual en Prospección y en la cola de llamadas de Hoy. Los enlaces que vienen de la captura pasan por `safeUrl`.
 - En Empresas, la pestaña «Prospectos» es la misma base, la misma lista por páginas (`useProspectList` + `Pagination`) y la misma ficha (`ProspectCard`) que Prospección, limitada a las que siguen abiertas. No hay otra lista ni otra ficha de prospectos: lo nuevo se añade a estas.
 - El fichero de la captura contiene toda la base: no va al repositorio ni a `public/`.
+
+## 11. Actividad de las oportunidades
+- Llamadas, correos, reuniones y notas de una oportunidad van a la tabla `lead_activities` (historial: se añade, no se edita ni se borra). Acceso con `createActivitiesApi(remoteSession)` (`src/lib/data/activities.ts`) y los ganchos `useLeadActivities` / `useLogActivity`; sin Supabase se quedan en el navegador.
+- Todo lo que sea «algo pasó con esta empresa» se apunta ahí (o en `prospect_events` si aún es prospecto), no en `localStorage` ni en las notas.

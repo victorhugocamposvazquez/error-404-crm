@@ -8,7 +8,7 @@ import { Phone, PhoneCall, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
-import { CALL_OUTCOME_META, CallOutcome, appendActivity } from "@/lib/activity";
+import { CALL_OUTCOME_META, CallOutcome } from "@/lib/activity";
 import { Lead, Task } from "@/types/crm";
 import { Btn, Empty, Group, GroupedList, Menu, Tabs, ViewHeader, cx, iconBtn } from "@/components/ui/kit";
 import {
@@ -24,6 +24,7 @@ import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { useScope } from "@/components/views/scope";
 import { CallQueue } from "@/components/prospects/CallQueue";
 import { useMyCalls } from "@/components/prospects/useProspects";
+import { useLogActivity } from "@/components/activity/useActivities";
 
 type Tab = "llamadas" | "seguimientos" | "tareas";
 const TAB_KEY = "e404.hoy.tab";
@@ -44,6 +45,7 @@ export function InicioView() {
   } = useCrm();
   const { division, inScope } = useScope();
   const calls = useMyCalls();
+  const logActivity = useLogActivity();
   const [tab, setTabState] = useState<Tab>("seguimientos");
   // Se vuelve a la pestaña en la que se estaba: quien llama todo el día no tiene que elegirla cada vez.
   useEffect(() => {
@@ -88,13 +90,9 @@ export function InicioView() {
       ? `${meta.label} — ${callNote.trim()}`
       : `${meta.label}${lead.nextAction ? ` (${lead.nextAction})` : ""}`;
 
-    appendActivity({
-      leadId: lead.id,
-      kind: outcome === "reunion" ? "reunion" : "llamada",
-      outcome,
-      authorName: currentUser.name,
-      summary,
-    });
+    logActivity({ leadId: lead.id, kind: outcome === "reunion" ? "reunion" : "llamada", outcome, summary }).catch(() =>
+      showToast("La llamada no se pudo guardar en la actividad de la oportunidad")
+    );
 
     if (outcome === "descartado") {
       moveLeadStage(lead.id, "perdido");

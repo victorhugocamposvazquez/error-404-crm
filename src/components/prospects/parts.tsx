@@ -121,7 +121,7 @@ export function ScoreButton({ prospect: p, size = "md" }: { prospect: Scored; si
   );
 }
 
-/** La «i» que explica qué es la nota, junto a su filtro. */
+/** La «i» que explica qué es la nota. Va dentro de la caja del filtro, a su izquierda, y toma su color. */
 export function ScoreHelp() {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
@@ -135,7 +135,7 @@ export function ScoreHelp() {
         aria-expanded={open}
         title="Qué es la nota"
         onClick={() => setOpen((o) => !o)}
-        className={cx("flex h-10 w-9 shrink-0 items-center justify-center rounded-[10px] transition hover:bg-hover hover:text-ink", open ? "bg-hover text-ink" : "text-ink-3")}
+        className={cx("flex h-10 w-9 shrink-0 items-center justify-center rounded-l-[10px] pl-1 transition hover:opacity-100", open ? "opacity-100" : "opacity-60")}
       >
         <Info className="h-[18px] w-[18px]" />
       </button>

@@ -40,6 +40,7 @@ function Pick({
   value,
   options,
   onChange,
+  lead,
 }: {
   label: string;
   /** cómo se llama «sin filtrar», p. ej. «Todas las provincias» */
@@ -47,19 +48,22 @@ function Pick({
   value: string;
   options: Option<string>[];
   onChange: (v: string) => void;
+  /** algo que va dentro de la caja, a la izquierda: la «i» que explica el filtro */
+  lead?: React.ReactNode;
 }) {
   const current = options.find((o) => o.value === value);
-  return (
-    <Menu
-      value={current ? value : ANY}
-      options={[{ value: ANY, label: any }, ...options]}
-      onChange={(v) => onChange(v === ANY ? "" : v)}
-      label={label}
-      className={cx(pill, current ? pillOn : pillOff)}
-    >
+  const menu = (className: string) => (
+    <Menu value={current ? value : ANY} options={[{ value: ANY, label: any }, ...options]} onChange={(v) => onChange(v === ANY ? "" : v)} label={label} className={className}>
       <span className="truncate">{current ? current.label : label}</span>
       <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-60" />
     </Menu>
+  );
+  if (!lead) return menu(cx(pill, current ? pillOn : pillOff));
+  return (
+    <span className={cx("flex h-10 items-center rounded-[10px] text-[14px] transition", current ? pillOn : pillOff)}>
+      {lead}
+      {menu("flex h-10 max-w-[200px] items-center gap-2 rounded-r-[10px] pl-1.5 pr-3.5")}
+    </span>
   );
 }
 
@@ -96,16 +100,14 @@ function Filters({ filters, set }: { filters: ProspectFilters; set: (patch: Pros
   return (
     <>
       <Pick label="Provincia" any="Todas las provincias" value={filters.province ?? ""} options={PROVINCE_OPTIONS} onChange={(province) => set({ province })} />
-      <span className="flex items-center">
-        <Pick
-          label="Nota"
-          any="Cualquier nota"
-          value={filters.minScore ? String(filters.minScore) : ""}
-          options={SCORE_OPTIONS}
-          onChange={(v) => set({ minScore: v ? Number(v) : undefined })}
-        />
-        <ScoreHelp />
-      </span>
+      <Pick
+        label="Nota"
+        any="Cualquier nota"
+        value={filters.minScore ? String(filters.minScore) : ""}
+        options={SCORE_OPTIONS}
+        onChange={(v) => set({ minScore: v ? Number(v) : undefined })}
+        lead={<ScoreHelp />}
+      />
       <Pick label="Programa" any="Con o sin programa" value={filters.software ?? ""} options={SOFTWARE_OPTIONS} onChange={(software) => set({ software })} />
       <Pick
         label="Franquicia"

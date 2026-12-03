@@ -23,6 +23,7 @@ import {
   Prop,
   PropDivider,
   Section,
+  SlideOver,
   Tabs,
   ViewHeader,
   cx,
@@ -59,9 +60,20 @@ function useStageChange() {
 }
 
 export function CaptacionView() {
-  const { leads, detailId } = useCrm();
+  const { leads, detailId, closeDetail } = useCrm();
   const lead = leads.find((l) => l.id === detailId);
-  return lead ? <LeadPage lead={lead} /> : <LeadList />;
+  return (
+    <>
+      <LeadList />
+      <SlideOver
+        open={Boolean(lead)}
+        onClose={closeDetail}
+        label={lead ? `Oportunidad · ${lead.companyName}` : "Oportunidad"}
+      >
+        {lead && <LeadPage lead={lead} />}
+      </SlideOver>
+    </>
+  );
 }
 
 function LeadList() {

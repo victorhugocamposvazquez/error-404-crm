@@ -3,11 +3,11 @@
 // Piezas pequeñas de la prospección: la nota, el estado, la fila de una empresa y el
 // hueco donde se abre su ficha sin salir de la lista.
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Check, Info } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { Prospect, SCORE_PARTS, WORK_STATE_LABEL, WorkState, scoreBand, whenLabel, workState } from "@/lib/prospects";
-import { Dot, Tone, cx } from "@/components/ui/kit";
+import { Dot, SlideOver, Tone, cx } from "@/components/ui/kit";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Popover } from "@/components/ui/Popover";
 
@@ -268,28 +268,15 @@ export function ProspectRow({
 }
 
 /**
- * Donde se abre la ficha: una columna fija al lado de la lista en pantallas anchas,
- * un cajón por la derecha en las medianas y una hoja que sube desde abajo en el móvil.
+ * Ventana lateral deslizante de derecha a izquierda (~50% de pantalla) por encima del fondo,
+ * sin desplazar ni colapsar la lista que queda detrás.
  */
 export function ProspectPane({ open, onClose, children }: { open: boolean; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !document.body.dataset.overlay) onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-  if (!open) return null;
   return (
-    <>
-      <div aria-hidden onClick={onClose} className="fixed inset-0 z-40 bg-scrim xl:hidden" />
-      <aside
-        aria-label="Ficha de la empresa"
-        className="fixed inset-x-0 bottom-0 z-50 flex h-[92dvh] flex-col overflow-hidden rounded-t-[24px] bg-surface shadow-pop md:inset-x-auto md:inset-y-0 md:right-0 md:h-auto md:w-[440px] md:rounded-none xl:static xl:z-10 xl:mb-8 xl:mr-8 xl:w-[430px] xl:shrink-0 xl:rounded-2xl xl:shadow-card"
-      >
+    <SlideOver open={open} onClose={onClose} label="Ficha de la empresa">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface">
         {children}
-      </aside>
-    </>
+      </div>
+    </SlideOver>
   );
 }

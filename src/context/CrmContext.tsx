@@ -108,6 +108,14 @@ interface CrmContextValue {
   /** true cuando los datos vienen de Supabase (hay sesión); false en modo local. */
   isRemote: boolean;
   workspaceName: string | null;
+  renameWorkspace: (name: string) => Promise<string | null>;
+  updateMyProfile: (patch: {
+    name?: string;
+    roleLabel?: string;
+    avatarBg?: string;
+    initials?: string;
+    email?: string;
+  }) => Promise<void>;
   /** false mientras se cargan los datos del servidor. */
   dataReady: boolean;
   signOut: (() => void) | null;
@@ -279,6 +287,9 @@ export function CrmProvider({
   const closeCreate = useCallback(() => setCreateState(null), []);
   const [focusMode, setFocusMode] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
+  const [workspaceNameState, setWorkspaceNameState] = useState<string | null>(
+    remote?.workspaceName ?? "Error 404"
+  );
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [selectedChatTarget, setSelectedChatTarget] = useState<{
     entityType: ChatEntityType;
@@ -990,6 +1001,71 @@ export function CrmProvider({
     [showToast]
   );
 
+  const renameWorkspace = useCallback(
+    async (name: string): Promise<string | null> => {
+      const cleaned = name.trim();
+      if (!cleaned) return "El nombre no puede estar vacío.";
+      if (remote) {
+        const { error } = await remote.client
+          .from("workspaces")
+          .update({ name: cleaned })
+          .eq("id", remote.workspaceId);
+        if (error) {
+          return error.message || "No se pudo actualizar el nombre del espacio.";
+        }
+      }
+      setWorkspaceNameState(cleaned);
+      showToast("Nombre de empresa actualizado");
+      return null;
+    },
+    [remote, showToast]
+  );
+
+  const updateMyProfile = useCallback(
+    async (patch: {
+      name?: string;
+      roleLabel?: string;
+      avatarBg?: string;
+      initials?: string;
+      email?: string;
+    }) => {
+      if (remote) {
+        const memberPatch: Record<string, string> = {};
+        if (patch.name !== undefined) memberPatch.full_name = patch.name;
+        if (patch.roleLabel !== undefined) memberPatch.role_label = patch.roleLabel;
+        if (patch.avatarBg !== undefined) memberPatch.avatar_bg = patch.avatarBg;
+        if (patch.initials !== undefined) memberPatch.avatar_initials = patch.initials;
+        if (Object.keys(memberPatch).length > 0) {
+          await remote.client
+            .from("workspace_members")
+            .update(memberPatch)
+            .eq("id", remote.memberId);
+        }
+        if (patch.name) {
+          await remote.client.auth.updateUser({
+            data: { full_name: patch.name },
+          });
+        }
+      }
+      setTeam((prev) =>
+        prev.map((m) =>
+          m.id === currentUser.id
+            ? {
+                ...m,
+                name: patch.name ?? m.name,
+                roleLabel: patch.roleLabel ?? m.roleLabel,
+                avatarBg: patch.avatarBg ?? m.avatarBg,
+                initials: patch.initials ?? m.initials,
+                email: patch.email ?? m.email,
+              }
+            : m
+        )
+      );
+      showToast("Perfil actualizado");
+    },
+    [remote, currentUser.id, showToast]
+  );
+
   const value = useMemo<CrmContextValue>(
     () => ({
       activeView,
@@ -1024,7 +1100,9 @@ export function CrmProvider({
       getMember,
       supabaseReady,
       isRemote: Boolean(remote),
-      workspaceName: remote?.workspaceName ?? null,
+      workspaceName: workspaceNameState,
+      renameWorkspace,
+      updateMyProfile,
       dataReady,
       signOut: remote?.signOut ?? null,
       remoteSession: remote,
@@ -1094,6 +1172,9 @@ export function CrmProvider({
       getMember,
       supabaseReady,
       remote,
+      workspaceNameState,
+      renameWorkspace,
+      updateMyProfile,
       reload,
       dataReady,
       leads,

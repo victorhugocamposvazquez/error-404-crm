@@ -16,8 +16,10 @@ import {
   LogOut,
   MessageSquare,
   Moon,
+  Pencil,
   Plus,
   Search,
+  Settings,
   Sun,
   SunMedium,
   Users,
@@ -31,6 +33,14 @@ import { OPEN_LEAD_STAGES } from "@/components/ui/status";
 import { useChats } from "@/components/chat/useChats";
 import { useScope } from "@/components/views/scope";
 import { isoDay } from "@/lib/id";
+import { AccountSettingsDialog, SettingsTab } from "@/components/layout/AccountSettingsDialog";
+
+function workspaceBadge(name: string | null): string {
+  const parts = (name || "Error 404").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "E4";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+}
 
 type NavItem = {
   id: ActiveView;
@@ -196,6 +206,7 @@ export function Sidebar() {
   const { activeView, setActiveView, setCommandOpen, currentUser, divisionId, isRemote, workspaceName, signOut } = useCrm();
   const counts = useCounts();
   const theme = useTheme();
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
 
   const item = (it: NavItem) => {
     const isActive = activeView === it.id;
@@ -227,12 +238,20 @@ export function Sidebar() {
 
   return (
     <aside className="relative z-20 hidden h-full w-[256px] shrink-0 flex-col gap-4 bg-rail px-3.5 py-5 shadow-card md:flex">
-      <div className="flex items-center gap-2.5 px-2">
+      <button
+        type="button"
+        onClick={() => setSettingsTab("espacio")}
+        title="Cambiar nombre de la empresa o ajustes del espacio"
+        className="group flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left transition hover:bg-hover"
+      >
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-btn text-[12px] font-bold text-btn-ink">
-          E4
+          {workspaceBadge(workspaceName)}
         </div>
-        <p className="truncate text-[15.5px] font-semibold text-ink">{workspaceName || "Error 404"}</p>
-      </div>
+        <p className="min-w-0 flex-1 truncate text-[15.5px] font-semibold text-ink">
+          {workspaceName || "Error 404"}
+        </p>
+        <Pencil className="h-3.5 w-3.5 shrink-0 text-ink-3 opacity-0 transition group-hover:opacity-100" />
+      </button>
 
       <DivisionSwitcher />
 
@@ -258,12 +277,19 @@ export function Sidebar() {
             Datos de ejemplo
           </p>
         )}
-        <div className="flex items-center gap-2.5 pl-1.5">
-          <MemberAvatar member={currentUser} size="lg" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14.5px] font-semibold leading-tight text-ink">{currentUser.name}</p>
-            <p className="truncate text-[13px] leading-tight text-ink-3">{currentUser.roleLabel}</p>
-          </div>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setSettingsTab("perfil")}
+            title="Perfil y ajustes de cuenta"
+            className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-1.5 py-1.5 text-left transition hover:bg-hover"
+          >
+            <MemberAvatar member={currentUser} size="lg" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[14.5px] font-semibold leading-tight text-ink">{currentUser.name}</p>
+              <p className="truncate text-[13px] leading-tight text-ink-3">{currentUser.roleLabel}</p>
+            </div>
+          </button>
           <button type="button" onClick={theme.toggle} title={theme.label} aria-label={theme.label} className={iconBtn}>
             <theme.Icon className="h-4 w-4" />
           </button>
@@ -274,6 +300,12 @@ export function Sidebar() {
           )}
         </div>
       </div>
+
+      <AccountSettingsDialog
+        open={settingsTab !== null}
+        initialTab={settingsTab ?? "perfil"}
+        onClose={() => setSettingsTab(null)}
+      />
     </aside>
   );
 }
@@ -282,14 +314,19 @@ export function Sidebar() {
 export function MobileTopBar() {
   const { setActiveView, setCommandOpen, currentUser, divisionId, signOut } = useCrm();
   const theme = useTheme();
+  const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
 
   const options: Option<string>[] = [
     ...MORE.map((it) => ({ value: it.id as string, label: it.label, icon: <it.icon className="h-4 w-4 text-ink-3" /> })),
+    { value: "perfil", label: "Perfil y contraseña", icon: <Settings className="h-4 w-4 text-ink-3" /> },
+    { value: "empresa", label: "Nombre de empresa", icon: <Building2 className="h-4 w-4 text-ink-3" /> },
     { value: "tema", label: theme.label, icon: <theme.Icon className="h-4 w-4 text-ink-3" /> },
     ...(signOut ? [{ value: "salir", label: "Cerrar sesión", icon: <LogOut className="h-4 w-4 text-ink-3" /> }] : []),
   ];
   const pick = (value: string) => {
     if (value === "tema") theme.toggle();
+    else if (value === "perfil") setSettingsTab("perfil");
+    else if (value === "empresa") setSettingsTab("espacio");
     else if (value === "salir") signOut?.();
     else setActiveView(value as ActiveView, divisionId);
   };
@@ -319,6 +356,11 @@ export function MobileTopBar() {
       >
         <MemberAvatar member={currentUser} size="lg" />
       </Menu>
+      <AccountSettingsDialog
+        open={settingsTab !== null}
+        initialTab={settingsTab ?? "perfil"}
+        onClose={() => setSettingsTab(null)}
+      />
     </header>
   );
 }

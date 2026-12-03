@@ -34,6 +34,7 @@ Interfaz **clara por defecto: tarjetas blancas sobre fondo gris suave, letra gra
 - **Anti-patrones prohibidos**: acciones o estados que solo son un icono; una acción destructiva como único botón visible; importes o fechas sin formato; pantallas que no caben en móvil; color sin significado.
 - `src/app/design-lab` es un laboratorio anterior y no sigue este sistema.
 - **Fechas:** nunca el calendario del navegador (`<input type="date">` y parecidos; lo vigila `pnpm test`). Usa `DateField` (botón que abre el mes entero, con atajos «Hoy», «Mañana», «En una semana»), o `Calendar` + `TimeChips` si hace falta la hora, de `src/components/ui/dates.tsx`.
+- **Esc cierra solo lo de encima.** Todo lo que se abre sobre la página (menú, diálogo, globo, ventana lateral) llama a `useOverlay`, que devuelve si es lo último abierto; quien escuche Esc lo comprueba antes de cerrarse.
 - **Globos:** lo que se abre junto a un botón sin ser un menú (una explicación, un calendario, el detalle de una nota) usa `Popover` (`src/components/ui/Popover.tsx`): se queda dentro de la pantalla y se cierra con Esc o pulsando fuera.
 
 ## 3. Protocolo de Trabajo en Paralelo (Git)
@@ -101,5 +102,5 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - Vertical ↔ división por el nombre (`inmobiliarias` ↔ «Inmobiliaria»): en una división se ve su vertical; en «Todas», todo.
 - La nota (0–100) es la **prioridad de llamada**: se llama a todas y la nota decide el orden; no se usa para descartar ni se explica como «merece o no la pena». La calcula el motor de captura sumando tres partes con tope (`SCORE_PARTS`: contacto 40, presencia 25, oportunidad 35). Toda nota es un botón (`ScoreButton`) que enseña de dónde sale; la «i» junto al filtro (`ScoreHelp`) explica qué es. El CSV de la captura no trae ese detalle: se sube el JSON.
 - La ficha (`ProspectCard`) se abre al lado de la lista con `ProspectPane` (columna, cajón u hoja inferior), igual en Prospección y en la cola de llamadas de Hoy. Los enlaces que vienen de la captura pasan por `safeUrl`.
-- En Empresas, la pestaña «Prospectos» lee esa misma base con `useProspectList` (solo consulta; se trabajan en Prospección). No hay otra lista de prospectos ni muestras aparte.
+- En Empresas, la pestaña «Prospectos» es la misma base, la misma lista por páginas (`useProspectList` + `Pagination`) y la misma ficha (`ProspectCard`) que Prospección, limitada a las que siguen abiertas. No hay otra lista ni otra ficha de prospectos: lo nuevo se añade a estas.
 - El fichero de la captura contiene toda la base: no va al repositorio ni a `public/`.

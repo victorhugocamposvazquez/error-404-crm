@@ -4,7 +4,7 @@
 // Se filtran, se guardan los filtros como segmentos, se reparten y se llaman desde su ficha,
 // que se abre al lado sin salir de la lista. En «Medición», cuánto se ha llamado y con qué resultado.
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, SlidersHorizontal, Trash2, Upload, UserPlus } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { ProspectsApi, Segment } from "@/lib/data/prospects";
@@ -19,7 +19,7 @@ import {
   sameFilters,
   summarizeCalls,
 } from "@/lib/prospects";
-import { Btn, Dialog, Empty, FilterInput, Menu, Option, Tabs, ViewHeader, cx, keysBlocked } from "@/components/ui/kit";
+import { Btn, Dialog, Empty, FilterInput, Menu, Option, Pagination, Tabs, ViewHeader, cx, keysBlocked } from "@/components/ui/kit";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { ProspectCard } from "@/components/prospects/ProspectCard";
 import { AssignDialog, ImportDialog, SegmentDialog } from "@/components/prospects/ProspectDialogs";
@@ -148,7 +148,7 @@ export function ProspeccionView() {
   const [selected, setSelected] = useState<Prospect | null>(null);
   const [dialog, setDialog] = useState<"import" | "assign" | "segment" | "filters" | null>(null);
   const [segments, setSegments] = useState<Segment[]>([]);
-  const { rows, total, loading, error, loadMore } = useProspectList(api, filters, scope, ready);
+  const { rows, total, loading, error, page, pages, setPage } = useProspectList(api, filters, scope, ready);
 
   useEffect(() => {
     let alive = true;
@@ -186,6 +186,11 @@ export function ProspeccionView() {
     return () => window.removeEventListener("keydown", onKey);
   }, [tab, rows, selected?.id]);
 
+  const list = useRef<HTMLDivElement>(null);
+  const goToPage = (next: number) => {
+    setPage(next);
+    list.current?.scrollTo({ top: 0 });
+  };
   const set = useCallback((patch: ProspectFilters) => setFilters((f) => ({ ...f, ...patch })), []);
   const closePane = useCallback(() => setSelected(null), []);
   const filtering = hasFilters(filters);
@@ -279,7 +284,7 @@ export function ProspeccionView() {
               )}
             </div>
 
-              <div className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
+              <div ref={list} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
                 {error ? (
                   <Empty>
                     {missingTables
@@ -321,26 +326,19 @@ export function ProspeccionView() {
                       )}
                     </div>
                     <div className="overflow-hidden rounded-2xl bg-surface shadow-card">
-                      {rows.map((p) => (
-                        <ProspectRow
-                          key={p.id}
-                          id={`prospect-${p.id}`}
-                          prospect={p.id === selected?.id ? selected : p}
-                          current={p.id === selected?.id}
-                          onOpen={() => setSelected(p)}
-                        />
-                      ))}
-                    </div>
-                    {rows.length < total && (
-                      <div className="mt-4 flex items-center justify-center gap-3">
-                        <Btn variant="outline" onClick={loadMore} disabled={loading}>
-                          {loading ? "Cargando…" : `Ver ${n(Math.min(PAGE, total - rows.length))} más`}
-                        </Btn>
-                        <span className="text-[13.5px] tabular-nums text-ink-3">
-                          Viendo {n(rows.length)} de {n(total)}
-                        </span>
+                      <div className={cx("transition-opacity", loading && "opacity-60")}>
+                        {rows.map((p) => (
+                          <ProspectRow
+                            key={p.id}
+                            id={`prospect-${p.id}`}
+                            prospect={p.id === selected?.id ? selected : p}
+                            current={p.id === selected?.id}
+                            onOpen={() => setSelected(p)}
+                          />
+                        ))}
                       </div>
-                    )}
+                      <Pagination page={page} totalPages={pages} totalItems={total} pageSize={PAGE} onPageChange={goToPage} loading={loading} />
+                    </div>
                   </>
                 )}
               </div>

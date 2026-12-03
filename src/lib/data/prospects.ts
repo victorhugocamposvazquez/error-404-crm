@@ -108,6 +108,7 @@ function remoteApi(session: RemoteSession): ProspectsApi {
     if (f.state === "interesada") q = q.eq("status", "promoted");
     if (f.state === "descartada") q = q.eq("status", "discarded");
     if (f.state === "no_contactar") q = q.eq("status", "do_not_contact");
+    if (f.open) q = q.not("status", "in", CLOSED);
     if (f.assignedTo === "none") q = q.is("assigned_to", null);
     else if (f.assignedTo) q = q.eq("assigned_to", f.assignedTo);
     return q;

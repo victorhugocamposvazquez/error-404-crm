@@ -8,7 +8,7 @@ import { ProspectsApi, Vertical, createProspectsApi } from "@/lib/data/prospects
 import { Prospect, ProspectFilters } from "@/lib/prospects";
 import { useScope } from "@/components/views/scope";
 
-export const PAGE = 60;
+export const PAGE = 50;
 
 export function useProspectsApi(): ProspectsApi {
   const { remoteSession } = useCrm();
@@ -56,26 +56,33 @@ export function useVerticalScope(api: ProspectsApi) {
   return { ready: verticals !== null, scope, divisionOf };
 }
 
-/** La lista con los filtros puestos, de más a menos nota, pidiendo de 60 en 60. */
+/** La lista con los filtros puestos, de más a menos nota, por páginas de 50. */
 export function useProspectList(api: ProspectsApi, filters: ProspectFilters, scope: string[] | null, ready: boolean) {
   const [rows, setRows] = useState<Prospect[]>([]);
   const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const key = JSON.stringify([filters, scope]);
   const run = useRef(0);
-  const shown = useRef(PAGE);
+
+  // Con otros filtros se vuelve a la primera página.
+  const shownKey = useRef(key);
+  if (shownKey.current !== key) {
+    shownKey.current = key;
+    if (page !== 1) setPage(1);
+  }
 
   const load = useCallback(
-    async (count: number) => {
+    async () => {
       if (!ready) return;
       const mine = ++run.current;
       setLoading(true);
       try {
-        const page = await api.list(filters, scope, 0, count);
+        const result = await api.list(filters, scope, (page - 1) * PAGE, PAGE);
         if (mine !== run.current) return;
-        setRows(page.rows);
-        setTotal(page.total);
+        setRows(result.rows);
+        setTotal(result.total);
         setError("");
       } catch (e) {
         if (mine === run.current) setError(e instanceof Error ? e.message : "No se pudo leer la lista");
@@ -85,21 +92,22 @@ export function useProspectList(api: ProspectsApi, filters: ProspectFilters, sco
     },
     // key resume filtros y alcance
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [api, key, ready]
+    [api, key, ready, page]
   );
 
   useEffect(() => {
-    shown.current = PAGE;
-    void load(PAGE);
-  }, [load]);
-  // Al cambiar algo (una llamada, un reparto) se vuelve a pedir lo que ya se veía.
-  useEffect(() => api.onChange(() => void load(shown.current)), [api, load]);
+    void load();
+    // Al cambiar algo (una llamada, un reparto) se vuelve a pedir la página que se veía.
+    return api.onChange(() => void load());
+  }, [api, load]);
 
-  const loadMore = useCallback(() => {
-    shown.current += PAGE;
-    void load(shown.current);
-  }, [load]);
-  return { rows, total, loading, error, loadMore };
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  // Si la página en la que se estaba deja de existir (se descartaron las últimas), se va a la última.
+  useEffect(() => {
+    if (!loading && page > pages) setPage(pages);
+  }, [loading, page, pages]);
+
+  return { rows, total, loading, error, page, pages, setPage };
 }
 
 /** La cola de llamadas de hoy de una persona, dentro de la división en la que se está. */

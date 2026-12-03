@@ -357,3 +357,10 @@ test("la nota trae sus tres partes cuando la captura las guardó", () => {
   assert.equal(scoreBand(60).label, "Prioridad media");
   assert.equal(scoreBand(59).label, "Prioridad baja");
 });
+
+test("el filtro «abiertas» deja fuera las que ya son oportunidad, están descartadas o no se contactan", () => {
+  assert.equal(matches(base({ status: "qualified", attempts: 2 }), { open: true }), true);
+  assert.equal(matches(base({ status: "promoted" }), { open: true }), false);
+  assert.equal(matches(base({ status: "discarded" }), { open: true }), false);
+  assert.equal(matches(base({ status: "do_not_contact" }), { open: true }), false);
+});

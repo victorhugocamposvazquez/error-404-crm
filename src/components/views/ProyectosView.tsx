@@ -22,6 +22,7 @@ import {
   Prop,
   PropDivider,
   Section,
+  SlideOver,
   Tabs,
   ViewHeader,
   cx,
@@ -58,9 +59,20 @@ const TAB_STATUSES: Record<Tab, ProjectStatus[]> = {
 };
 
 export function ProyectosView() {
-  const { projects, detailId } = useCrm();
+  const { projects, detailId, closeDetail } = useCrm();
   const project = projects.find((p) => p.id === detailId);
-  return project ? <ProjectPage project={project} /> : <ProjectList />;
+  return (
+    <>
+      <ProjectList />
+      <SlideOver
+        open={Boolean(project)}
+        onClose={closeDetail}
+        label={project ? `Proyecto · ${project.name}` : "Proyecto"}
+      >
+        {project && <ProjectPage project={project} />}
+      </SlideOver>
+    </>
+  );
 }
 
 function Progress({ done, total }: { done: number; total: number }) {

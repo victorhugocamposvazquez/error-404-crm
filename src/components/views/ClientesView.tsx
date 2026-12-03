@@ -1,9 +1,9 @@
 "use client";
 
 // Empresas: clientes, empresas con oportunidad abierta y empresas captadas en un solo lugar.
-// Las captadas son las mismas de Prospección (misma base): aquí se consultan; se trabajan allí.
+// Las captadas son las de Prospección: misma base, misma lista por páginas y misma ficha.
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Plus, Trash2 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import {
@@ -14,6 +14,7 @@ import {
   formatCurrency,
   formatDateES,
 } from "@/lib/format";
+import { Prospect } from "@/lib/prospects";
 import { Client, Lead } from "@/types/crm";
 import {
   Area,
@@ -26,9 +27,11 @@ import {
   Group,
   GroupedList,
   Menu,
+  Pagination,
   Prop,
   PropDivider,
   Section,
+  SlideOver,
   Tabs,
   ViewHeader,
 } from "@/components/ui/kit";
@@ -47,15 +50,27 @@ import {
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Thread } from "@/components/ui/Thread";
 import { useScope } from "@/components/views/scope";
-import { ProspectRow } from "@/components/prospects/parts";
-import { useProspectList, useProspectsApi, useVerticalScope } from "@/components/prospects/useProspects";
+import { ProspectCard } from "@/components/prospects/ProspectCard";
+import { ProspectPane, ProspectRow } from "@/components/prospects/parts";
+import { PAGE, useProspectList, useProspectsApi, useVerticalScope } from "@/components/prospects/useProspects";
 
 type EmpresaTab = "clientes" | "oportunidades" | "prospectos";
 
 export function ClientesView() {
-  const { clients, detailId } = useCrm();
+  const { clients, detailId, closeDetail } = useCrm();
   const client = clients.find((c) => c.id === detailId);
-  return client ? <ClientPage client={client} /> : <EmpresaList />;
+  return (
+    <>
+      <EmpresaList />
+      <SlideOver
+        open={Boolean(client)}
+        onClose={closeDetail}
+        label={client ? `Empresa · ${client.companyName}` : "Empresa"}
+      >
+        {client && <ClientPage client={client} />}
+      </SlideOver>
+    </>
+  );
 }
 
 function EmpresaList() {
@@ -63,12 +78,22 @@ function EmpresaList() {
   const { division, inScope } = useScope();
   const [tab, setTab] = useState<EmpresaTab>("clientes");
   const [query, setQuery] = useState("");
-  // Las empresas captadas salen de la misma base que Prospección, con el mismo buscador de arriba.
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [selectedProspect, setSelectedProspect] = useState<Prospect | null>(null);
+  const closeProspect = useCallback(() => setSelectedProspect(null), []);
+  const list = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedQuery(query), 250);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  // Las empresas captadas que siguen abiertas: la misma base, lista y ficha que en Prospección.
   const api = useProspectsApi();
-  const { ready, scope } = useVerticalScope(api);
-  const prospectFilters = useMemo(() => ({ q: query }), [query]);
+  const { ready, scope, divisionOf } = useVerticalScope(api);
+  const prospectFilters = useMemo(() => ({ q: debouncedQuery, open: true }), [debouncedQuery]);
   const captured = useProspectList(api, prospectFilters, scope, ready);
-  const toProspeccion = () => setActiveView("prospeccion", divisionId);
+  useEffect(() => setSelectedProspect(null), [division?.id, tab]);
 
   const scopedClients = inScope(clients);
   const scopedOpenLeads = inScope(leads).filter((l) => OPEN_LEAD_STAGES.includes(l.stage));
@@ -203,45 +228,69 @@ function EmpresaList() {
       )}
 
       {tab === "prospectos" && (
-        <div className="@container min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8 md:pb-8">
-          {captured.total === 0 ? (
-            <Empty
-              action={
-                <Btn variant="outline" onClick={toProspeccion}>
-                  Ir a Prospección
-                </Btn>
-              }
-            >
-              {captured.loading || !ready
-                ? "Cargando empresas captadas…"
-                : q
-                ? "Ninguna empresa captada coincide con el filtro."
-                : `Todavía no hay empresas captadas${division ? ` para ${division.name}` : ""}. Se suben desde Prospección.`}
-            </Empty>
-          ) : (
-            <>
-              <div className="mb-3 flex flex-wrap items-center gap-3 px-1">
-                <p className="min-w-0 flex-1 basis-[240px] text-[14px] text-ink-3">
-                  <span className="font-semibold tabular-nums text-ink">{captured.total.toLocaleString("es-ES")}</span>{" "}
-                  {captured.total === 1 ? "empresa captada" : "empresas captadas"}, de más a menos nota. Se filtran, reparten y llaman desde Prospección.
-                </p>
-                <Btn variant="primary" onClick={toProspeccion}>
-                  Abrir Prospección
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </Btn>
-              </div>
+        <div className="relative flex min-h-0 flex-1">
+          <div ref={list} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8 md:pb-8">
+            {captured.error ? (
+              <Empty>{captured.error}</Empty>
+            ) : captured.total === 0 ? (
+              <Empty
+                action={
+                  <Btn variant="outline" onClick={() => setActiveView("prospeccion", divisionId)}>
+                    Ir a Prospección
+                  </Btn>
+                }
+              >
+                {captured.loading || !ready
+                  ? "Cargando empresas captadas…"
+                  : q
+                  ? "Ninguna empresa captada coincide con el filtro."
+                  : `No quedan empresas captadas por trabajar${division ? ` en ${division.name}` : ""}. Se suben desde Prospección.`}
+              </Empty>
+            ) : (
               <div className="overflow-hidden rounded-2xl bg-surface shadow-card">
-                {captured.rows.map((p) => (
-                  <ProspectRow key={p.id} prospect={p} current={false} onOpen={toProspeccion} />
-                ))}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-subtle px-5 py-3 text-[13.5px] text-ink-3">
+                  <span className="min-w-0 flex-1 basis-[260px]">
+                    <span className="font-semibold tabular-nums text-ink">{captured.total.toLocaleString("es-ES")}</span> empresas captadas por trabajar, de
+                    más a menos nota
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("prospeccion", divisionId)}
+                    className="inline-flex items-center gap-1 font-semibold text-ink-2 hover:text-ink hover:underline"
+                  >
+                    Filtrar y repartir en Prospección
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className={captured.loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
+                  {captured.rows.map((p) => (
+                    <ProspectRow
+                      key={p.id}
+                      prospect={p.id === selectedProspect?.id ? selectedProspect : p}
+                      current={p.id === selectedProspect?.id}
+                      onOpen={() => setSelectedProspect(p)}
+                    />
+                  ))}
+                </div>
+                <Pagination
+                  page={captured.page}
+                  totalPages={captured.pages}
+                  totalItems={captured.total}
+                  pageSize={PAGE}
+                  loading={captured.loading}
+                  onPageChange={(next) => {
+                    captured.setPage(next);
+                    list.current?.scrollTo({ top: 0 });
+                  }}
+                />
               </div>
-              {captured.rows.length < captured.total && (
-                <p className="mt-3 px-1 text-[13.5px] text-ink-3">
-                  Aquí se ven las {captured.rows.length} primeras. El resto, en Prospección.
-                </p>
-              )}
-            </>
-          )}
+            )}
+          </div>
+          <ProspectPane open={!!selectedProspect} onClose={closeProspect}>
+            {selectedProspect && (
+              <ProspectCard prospect={selectedProspect} api={api} divisionOf={divisionOf} onChange={setSelectedProspect} onClose={closeProspect} />
+            )}
+          </ProspectPane>
         </div>
       )}
     </div>

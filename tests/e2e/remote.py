@@ -148,7 +148,10 @@ with sync_playwright() as p:
         return c, pg, errs
     ctx, pg, errs = new_ctx()
     side = lambda page: page.locator("aside nav")
-    def nav(name, nth=0): side(pg).get_by_text(name, exact=True).nth(nth).click(); pg.wait_for_timeout(300)
+    def nav(name, nth=0):
+        # Una ficha abierta en la ventana lateral tapa el menú: se cierra antes de ir a otra zona.
+        if pg.locator('[role="dialog"][aria-modal="true"]').count(): pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
+        side(pg).get_by_text(name, exact=True).nth(nth).click(); pg.wait_for_timeout(300)
 
     pg.goto(APP, wait_until="networkidle")
     expect(pg.get_by_role("heading", name="Bienvenido de nuevo")).to_be_visible(timeout=20000)
@@ -183,7 +186,7 @@ with sync_playwright() as p:
     ok("fecha de alta en ISO", str(lead.get("created_at", "")).endswith("Z"), str(lead.get("created_at")))
 
     pg.get_by_text("Clínica Sol").first.click(); pg.wait_for_timeout(300)
-    pg.get_by_role("button", name="Etapa").click(); pg.get_by_role("option", name="Contactado").click(); pg.wait_for_timeout(700)
+    pg.get_by_role("complementary", name="Propiedades").get_by_role("button", name="Etapa").click(); pg.get_by_role("option", name="Contactado").click(); pg.wait_for_timeout(700)
     ok("cambio de etapa: una sola escritura", LOG[-1] == ("upsert", "leads", 1) and lead.get("stage") == "contactado", str(LOG[-2:]))
 
     n = len(LOG)
@@ -258,7 +261,10 @@ with sync_playwright() as p:
     ok("la lista las enseña de más a menos nota", pg.locator('[id^="prospect-"]').count() == 3 and "Agencia 3" in pg.locator('[id^="prospect-"]').first.inner_text())
     nav("Empresas"); pg.get_by_role("button", name="Prospectos").click(); pg.wait_for_timeout(600)
     ok("Empresas enseña las mismas empresas captadas que Prospección", pg.get_by_text("empresas captadas").count() == 1 and pg.get_by_text("Agencia 3").count() >= 1)
-    pg.get_by_role("button", name="Abrir Prospección").click(); pg.wait_for_timeout(500)
+    pg.locator("main, body").get_by_text("Agencia 3").first.click(); pg.wait_for_timeout(500)
+    ok("y abre la misma ficha, con sus resultados de llamada", pg.get_by_role("complementary", name="Ficha de la empresa").get_by_role("button", name="No contesta").count() == 1)
+    pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+    pg.get_by_role("button", name="Filtrar y repartir en Prospección").click(); pg.wait_for_timeout(500)
     pg.locator('[id^="prospect-"]').first.get_by_role("button", name="Nota 90 de 100").click(); pg.wait_for_timeout(300)
     why = pg.get_by_role("dialog", name="De dónde sale la nota")
     ok("pulsar una nota enseña de dónde sale, sin abrir la ficha", why.get_by_text("Email corporativo válido").count() == 1

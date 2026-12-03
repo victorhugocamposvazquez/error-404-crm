@@ -98,6 +98,8 @@ export interface ProspectFilters {
   state?: WorkState;
   /** id de la persona, o "none" para las que no tiene nadie */
   assignedTo?: string;
+  /** solo las que siguen abiertas: sin llamar o en seguimiento */
+  open?: boolean;
 }
 
 export const OUTCOMES: { value: Outcome; label: string; hint: string }[] = [
@@ -507,6 +509,7 @@ export function matches(p: Prospect, f: ProspectFilters): boolean {
   if (f.mobile && !p.hasMobile) return false;
   if (f.email && !p.email) return false;
   if (f.state && workState(p) !== f.state) return false;
+  if (f.open && !isOpen(p)) return false;
   if (f.assignedTo === "none" && p.assignedTo) return false;
   if (f.assignedTo && f.assignedTo !== "none" && p.assignedTo !== f.assignedTo) return false;
   return true;

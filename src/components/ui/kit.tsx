@@ -3,8 +3,10 @@
 // Piezas compartidas de la interfaz: cabeceras, listas agrupadas con teclado,
 // menús de propiedades, página de ficha y campos que guardan al salir.
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Search } from "lucide-react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+
+const InSlideOverContext = createContext(false);
 
 export const cx = (...parts: (string | false | null | undefined)[]) =>
   parts.filter(Boolean).join(" ");
@@ -21,17 +23,29 @@ export function keysBlocked(e: KeyboardEvent): boolean {
   return !!el && (el.isContentEditable || TEXT_TAGS.includes(el.tagName));
 }
 
-/** Avisa al resto de la app de que hay un menú o diálogo abierto. */
-export function useOverlay(open: boolean) {
+/** Lo que hay abierto encima de la página, en el orden en que se abrió. */
+const overlayStack: symbol[] = [];
+
+/**
+ * Avisa al resto de la app de que hay un menú, diálogo o ventana lateral abierto.
+ * Devuelve si este es el que está encima de todos: Esc solo cierra ese, no lo que tiene debajo.
+ */
+export function useOverlay(open: boolean): () => boolean {
+  const id = useRef(Symbol("overlay"));
   useEffect(() => {
     if (!open) return;
+    const me = id.current;
+    overlayStack.push(me);
     document.body.dataset.overlay = String(Number(document.body.dataset.overlay || 0) + 1);
     return () => {
+      const at = overlayStack.lastIndexOf(me);
+      if (at >= 0) overlayStack.splice(at, 1);
       const left = Number(document.body.dataset.overlay || 1) - 1;
       if (left > 0) document.body.dataset.overlay = String(left);
       else delete document.body.dataset.overlay;
     };
   }, [open]);
+  return useCallback(() => overlayStack[overlayStack.length - 1] === id.current, []);
 }
 
 /* ── Botones y pequeñas piezas ───────────────────────────────────────────── */
@@ -501,11 +515,13 @@ export function DetailPage({
   aside: React.ReactNode;
   children: React.ReactNode;
 }) {
+  const inSlideOver = useContext(InSlideOverContext);
   const back = useRef(onBack);
   useEffect(() => {
     back.current = onBack;
   });
   useEffect(() => {
+    if (inSlideOver) return; // SlideOver ya gestiona Escape
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || document.body.dataset.overlay) return;
       const el = e.target as HTMLElement;
@@ -514,13 +530,19 @@ export function DetailPage({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [inSlideOver]);
 
   return (
     <div className="flex h-full min-w-0 flex-col bg-canvas">
-      <header className="relative z-10 flex h-[60px] shrink-0 items-center gap-1 bg-surface px-2 shadow-sm md:gap-2 md:px-5">
-        <button type="button" onClick={onBack} title="Volver (Esc)" aria-label="Volver" className={iconBtn}>
-          <ChevronLeft className="h-4 w-4" />
+      <header className="relative z-10 flex h-[60px] shrink-0 items-center gap-1 bg-surface px-3 shadow-sm md:gap-2 md:px-5">
+        <button
+          type="button"
+          onClick={onBack}
+          title={inSlideOver ? "Cerrar panel (Esc)" : "Volver (Esc)"}
+          aria-label={inSlideOver ? "Cerrar" : "Volver"}
+          className={iconBtn}
+        >
+          {inSlideOver ? <X className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
         <nav aria-label="Ruta" className="flex min-w-0 items-center gap-2 text-[14px]">
           {crumbs.map((c, i) => (
@@ -538,15 +560,27 @@ export function DetailPage({
         </nav>
         <div className="ml-auto flex items-center gap-1.5">{actions}</div>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
-        <div className="min-w-0 flex-1 lg:overflow-y-auto">
-          <div className="mx-auto w-full max-w-[880px] p-4 md:p-8">
-            <div className="rounded-2xl bg-surface px-5 py-6 shadow-card md:px-9 md:py-9">{children}</div>
+      <div
+        className={cx(
+          "flex min-h-0 flex-1 flex-col overflow-y-auto",
+          !inSlideOver && "lg:flex-row lg:overflow-hidden"
+        )}
+      >
+        <div className={cx("min-w-0 flex-1", !inSlideOver && "lg:overflow-y-auto")}>
+          <div className={cx("mx-auto w-full max-w-[880px]", inSlideOver ? "p-4 md:p-6" : "p-4 md:p-8")}>
+            <div className={cx("rounded-2xl bg-surface shadow-card", inSlideOver ? "px-5 py-5 md:px-7 md:py-7" : "px-5 py-6 md:px-9 md:py-9")}>
+              {children}
+            </div>
           </div>
         </div>
         <aside
           aria-label="Propiedades"
-          className="w-full shrink-0 space-y-2 bg-surface px-4 py-6 shadow-card lg:w-[340px] lg:overflow-y-auto lg:px-6 lg:py-8"
+          className={cx(
+            "w-full shrink-0 space-y-2 bg-surface shadow-card",
+            inSlideOver
+              ? "mx-auto mb-6 max-w-[880px] rounded-2xl px-5 py-5 md:mx-6 md:w-auto md:px-6"
+              : "px-4 py-6 lg:w-[340px] lg:overflow-y-auto lg:px-6 lg:py-8"
+          )}
         >
           {aside}
         </aside>
@@ -702,7 +736,7 @@ export function Dialog({
   width?: number;
   children: React.ReactNode;
 }) {
-  useOverlay(open);
+  const isTop = useOverlay(open);
   const close = useRef(onClose);
   useEffect(() => {
     close.current = onClose;
@@ -711,11 +745,11 @@ export function Dialog({
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       // Un menú abierto dentro del diálogo se cierra antes que el diálogo.
-      if (e.key === "Escape" && Number(document.body.dataset.overlay || 0) <= 1) close.current();
+      if (e.key === "Escape" && isTop()) close.current();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, isTop]);
   if (!open) return null;
   return (
     <div
@@ -725,6 +759,185 @@ export function Dialog({
       <div role="dialog" aria-modal="true" aria-label={label} className="w-full rounded-2xl bg-surface shadow-pop" style={{ maxWidth: width }}>
         {children}
       </div>
+    </div>
+  );
+}
+
+
+/* ── Panel lateral deslizante (derecha → izquierda, ~50% pantalla) ───────── */
+
+export function SlideOver({
+  open,
+  onClose,
+  label,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  label: string;
+  children: React.ReactNode;
+}) {
+  const isTop = useOverlay(open);
+  const [rendered, setRendered] = useState(open);
+  const [visible, setVisible] = useState(false);
+  const closeRef = useRef(onClose);
+
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      const raf = requestAnimationFrame(() => setVisible(true));
+      return () => cancelAnimationFrame(raf);
+    } else {
+      setVisible(false);
+      const timer = setTimeout(() => setRendered(false), 220);
+      return () => clearTimeout(timer);
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      // Con un menú, un diálogo o un calendario abierto encima, Esc es para eso, no para la ventana.
+      if (e.key !== "Escape" || !isTop()) return;
+      const el = e.target as HTMLElement | null;
+      if (el && TEXT_TAGS.includes(el.tagName)) el.blur();
+      else closeRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, isTop]);
+
+  if (!rendered) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={label}
+      className="fixed inset-0 z-50 flex justify-end overflow-hidden"
+    >
+      {/* Fondo semitransparente que mantiene visible el contenido detrás sin desplazarlo */}
+      <div
+        aria-hidden
+        onClick={onClose}
+        className={cx(
+          "fixed inset-0 bg-scrim transition-opacity duration-200",
+          visible ? "opacity-100" : "opacity-0"
+        )}
+      />
+
+      {/* Ventana lateral derecha (~50% en escritorio, 100% en móvil) */}
+      <div
+        className={cx(
+          "relative z-10 flex h-full w-full flex-col bg-canvas shadow-pop transition-transform duration-200 ease-out md:w-[56vw] lg:w-[50vw] lg:min-w-[540px] lg:max-w-[820px]",
+          visible ? "translate-x-0" : "translate-x-full"
+        )}
+      >
+        <InSlideOverContext.Provider value={true}>
+          {children}
+        </InSlideOverContext.Provider>
+      </div>
+    </div>
+  );
+}
+
+/* ── Paginación numerada ─────────────────────────────────────────────────── */
+
+function buildPageNumbers(current: number, total: number): (number | "dots")[] {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages: (number | "dots")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+
+  if (start > 2) pages.push("dots");
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push("dots");
+
+  pages.push(total);
+  return pages;
+}
+
+export function Pagination({
+  page,
+  totalPages,
+  totalItems,
+  pageSize,
+  onPageChange,
+  loading = false,
+}: {
+  page: number;
+  totalPages: number;
+  totalItems: number;
+  pageSize: number;
+  onPageChange: (nextPage: number) => void;
+  loading?: boolean;
+}) {
+  if (totalItems === 0 || totalPages <= 1) return null;
+
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(totalItems, page * pageSize);
+  const pages = buildPageNumbers(page, totalPages);
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle bg-surface px-4 py-3 text-[13.5px] md:px-5">
+      <p className="tabular-nums text-ink-3">
+        Mostrando <span className="font-semibold text-ink">{from.toLocaleString("es-ES")}–{to.toLocaleString("es-ES")}</span> de{" "}
+        <span className="font-semibold text-ink">{totalItems.toLocaleString("es-ES")}</span> · Página{" "}
+        <span className="font-semibold text-ink">{page}</span> de{" "}
+        <span className="font-semibold text-ink">{totalPages.toLocaleString("es-ES")}</span>
+      </p>
+
+      <nav aria-label="Paginación" className="flex items-center gap-1">
+        <button
+          type="button"
+          disabled={loading || page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          aria-label="Página anterior"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-2 transition hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+
+        {pages.map((p, idx) =>
+          p === "dots" ? (
+            <span key={`dots-${idx}`} className="px-1.5 text-ink-4">
+              …
+            </span>
+          ) : (
+            <button
+              key={p}
+              type="button"
+              disabled={loading}
+              onClick={() => onPageChange(p)}
+              aria-current={p === page ? "page" : undefined}
+              className={cx(
+                "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-[13.5px] font-medium tabular-nums transition",
+                p === page
+                  ? "bg-btn font-semibold text-btn-ink shadow-sm"
+                  : "text-ink-2 hover:bg-hover hover:text-ink"
+              )}
+            >
+              {p}
+            </button>
+          )
+        )}
+
+        <button
+          type="button"
+          disabled={loading || page >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          aria-label="Página siguiente"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-2 transition hover:bg-hover hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </nav>
     </div>
   );
 }

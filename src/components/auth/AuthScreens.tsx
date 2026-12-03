@@ -42,7 +42,7 @@ function authError(message: string): string {
 /** Panel derecho tecnológico: arquitectura visual con rejilla SVG y telemetría viva del CRM. */
 function TechShowcasePanel() {
   return (
-    <aside className="relative hidden overflow-hidden bg-rail lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+    <aside className="relative hidden overflow-hidden bg-rail md:flex md:flex-col md:justify-between md:p-8 lg:p-12 xl:p-16">
       {/* Rejilla técnica sutil en SVG (respeta tema claro y oscuro) */}
       <svg
         aria-hidden="true"
@@ -179,9 +179,9 @@ function Shell({
   footer?: React.ReactNode;
 }) {
   return (
-    <div className="grid min-h-screen grid-cols-1 bg-canvas text-ink lg:grid-cols-2">
+    <div className="grid min-h-screen w-full grid-cols-1 bg-canvas text-ink md:grid-cols-2">
       {/* Columna izquierda: formulario */}
-      <div className="flex min-h-screen flex-col justify-between px-5 py-6 sm:px-10 sm:py-8 lg:px-14">
+      <div className="flex min-h-screen flex-col justify-between px-5 py-6 sm:px-8 sm:py-8 lg:px-14">
         {/* Cabecera de marca (siempre visible, compacta en móvil) */}
         <header className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -193,7 +193,7 @@ function Shell({
               <p className="mt-0.5 text-[12.5px] text-ink-3">Studio CRM</p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12.5px] font-medium text-ink-3 shadow-sm lg:hidden">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-3 py-1 text-[12.5px] font-medium text-ink-3 shadow-sm md:hidden">
             <span className="h-1.5 w-1.5 rounded-full bg-ok" />
             <span>Tiempo real</span>
           </span>

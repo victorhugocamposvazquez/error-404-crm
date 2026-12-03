@@ -7,7 +7,7 @@ Este documento define las reglas compartidas de arquitectura, diseño y flujo de
 - **Base de datos / Backend**: Supabase (Postgres + Auth + Realtime).
   - Esquema y políticas RLS: `supabase/migrations/` (fuente de verdad). Pruebas de permisos: `supabase/tests/`.
   - Clientes Supabase: `src/lib/supabase/client.ts` y `src/lib/supabase/server.ts`.
-  - Estado de la app: `src/context/CrmContext.tsx`. Sin `.env.local` trabaja en local con datos de ejemplo; con Supabase, `src/components/auth/AuthGate.tsx` gestiona el acceso y `src/lib/data/` carga, guarda y escucha cambios.
+  - Estado de la app: `src/context/CrmContext.tsx`. En desarrollo, sin `.env.local` trabaja con datos de ejemplo; lo que se despliega usa el Supabase del CRM, cuyos dos valores públicos están en `.env.production` (para construir con datos de ejemplo: `NEXT_PUBLIC_SUPABASE_URL= pnpm build`); con Supabase, `src/components/auth/AuthGate.tsx` gestiona el acceso y `src/lib/data/` carga, guarda y escucha cambios.
 - **Vistas** (`src/components/views/`): `InicioView` (Hoy), `CaptacionView` (Oportunidades), `ClientesView`, `ProyectosView`, `MensajesView` (Chat) y `FormacionView`; del espacio `CatalogoView` y `EquipoView`.
 - **Navegación** (`src/components/layout/Sidebar.tsx`): `Sidebar` (escritorio), `MobileTopBar` y `MobileTabs` (móvil) y el selector de división, que va siempre arriba.
 - **Piezas de interfaz** (`src/components/ui/`): `kit.tsx` (cabeceras, listas agrupadas, menús, ficha, campos, diálogo), `status.tsx` (iconos y opciones de cada estado) y `Thread.tsx` (conversación con el cliente). Alta rápida: `src/components/CreateDialog.tsx`.

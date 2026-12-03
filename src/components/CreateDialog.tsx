@@ -12,9 +12,9 @@ import { ClientStatusDot, LeadStageIcon, clientStatusOptions, divisionOptions, l
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 
 const chip =
-  "flex h-8 max-w-[200px] items-center gap-2 rounded-md border border-line px-2.5 text-[13px] text-ink-2 transition hover:bg-hover hover:text-ink";
+  "flex h-8 max-w-[200px] items-center gap-2 rounded-lg bg-hover px-2.5 text-[13px] text-ink-2 transition hover:text-ink";
 const chipInput =
-  "h-8 rounded-md border border-line bg-transparent px-2.5 text-[13px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none";
+  "h-8 rounded-lg bg-hover px-2.5 text-[13px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong";
 
 const COPY: Record<CreateKind, { tab: string; name: string; second: string; submit: string }> = {
   lead: { tab: "Oportunidad", name: "Empresa", second: "Qué necesita", submit: "Crear oportunidad" },
@@ -253,7 +253,7 @@ function CreateForm({ initial }: { initial: CreateState }) {
         )}
       </div>
 
-      <div className="flex items-center gap-4 border-t border-line px-6 py-4">
+      <div className="flex items-center gap-4 border-t border-line-subtle px-6 py-4">
         {kind === "project" && clientOptions.length === 0 && (
           <span className="text-[12.5px] text-ink-3">Crea antes un cliente en esta división.</span>
         )}

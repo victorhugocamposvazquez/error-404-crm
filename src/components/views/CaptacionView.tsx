@@ -160,7 +160,7 @@ function LeadList() {
                 const lead = leads.find((x) => x.id === e.dataTransfer.getData("text/plain"));
                 if (lead && lead.stage !== g.key) setStage(lead, g.key as LeadStage);
               }}
-              className="flex w-[280px] shrink-0 flex-col rounded-2xl border border-line bg-hover"
+              className="flex w-[280px] shrink-0 flex-col rounded-2xl bg-line/50"
             >
               <div className="flex h-12 shrink-0 items-center gap-2.5 px-4 text-[13px] font-medium text-ink">
                 {g.icon}
@@ -175,7 +175,7 @@ function LeadList() {
                     draggable
                     onDragStart={(e) => e.dataTransfer.setData("text/plain", l.id)}
                     onClick={() => open(l)}
-                    className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-3.5 hover:border-line-strong"
+                    className="cursor-pointer rounded-xl bg-surface px-4 py-3.5 shadow-sm transition hover:shadow-raised"
                   >
                     <p className="truncate text-[14px] font-medium text-ink">{l.companyName}</p>
                     <p className="mt-0.5 truncate text-[13px] text-ink-3">{l.title}</p>

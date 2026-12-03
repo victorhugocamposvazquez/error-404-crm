@@ -133,7 +133,7 @@ function DivisionSwitcher({ compact = false }: { compact?: boolean }) {
         onChange={pick}
         label="División"
         className={cx(
-          "flex w-full items-center rounded-xl border border-div-line bg-div-soft text-left text-ink transition hover:border-div",
+          "flex w-full items-center rounded-xl bg-div-soft text-left text-ink shadow-sm transition hover:shadow-md",
           compact ? "h-11 gap-2.5 pl-1.5 pr-2.5" : "min-h-[60px] gap-3 px-3 py-2.5"
         )}
       >
@@ -175,7 +175,7 @@ function DivisionSwitcher({ compact = false }: { compact?: boolean }) {
             onChange={(e) => setName(e.target.value)}
             aria-label="Nombre de la división"
             placeholder="Nombre de la división"
-            className="mt-4 h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-4 focus:border-ink-3 focus:outline-none"
+            className="mt-4 h-11 w-full rounded-[10px] bg-hover px-3 text-[15px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
           />
           <div className="mt-4 flex justify-end gap-2">
             <Btn variant="outline" onClick={() => setAdding(false)}>
@@ -226,7 +226,7 @@ export function Sidebar() {
   };
 
   return (
-    <aside className="hidden h-full w-[256px] shrink-0 flex-col gap-4 border-r border-line bg-rail px-3.5 py-5 md:flex">
+    <aside className="relative z-20 hidden h-full w-[256px] shrink-0 flex-col gap-4 bg-rail px-3.5 py-5 shadow-card md:flex">
       <div className="flex items-center gap-2.5 px-2">
         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-btn text-[12px] font-bold text-btn-ink">
           E4
@@ -238,7 +238,7 @@ export function Sidebar() {
 
       <button
         onClick={() => setCommandOpen(true)}
-        className="flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-canvas px-3 text-[14px] text-ink-3 transition hover:border-line-strong hover:text-ink"
+        className="flex h-10 w-full items-center gap-2.5 rounded-[10px] bg-canvas px-3 text-[14px] text-ink-3 transition hover:bg-hover hover:text-ink"
       >
         <Search className="h-4 w-4" />
         <span className="flex-1 text-left">Buscar</span>
@@ -295,7 +295,7 @@ export function MobileTopBar() {
   };
 
   return (
-    <header className="flex shrink-0 items-center gap-2 border-b border-line bg-rail px-3 py-2 md:hidden">
+    <header className="relative z-20 flex shrink-0 items-center gap-2 bg-rail px-3 py-2 shadow-sm md:hidden">
       <div className="min-w-0 flex-1">
         <div className="max-w-[230px]">
           <DivisionSwitcher compact />
@@ -305,7 +305,7 @@ export function MobileTopBar() {
         type="button"
         onClick={() => setCommandOpen(true)}
         aria-label="Buscar"
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line bg-surface text-ink-2"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-canvas text-ink-2"
       >
         <Search className="h-[18px] w-[18px]" />
       </button>
@@ -330,7 +330,7 @@ export function MobileTabs() {
   return (
     <nav
       aria-label="Secciones"
-      className="flex shrink-0 border-t border-line bg-rail px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5 md:hidden"
+      className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5 shadow-up md:hidden"
     >
       {MAIN.map((it) => {
         const isActive = activeView === it.id;

@@ -56,7 +56,7 @@ import { usePeek } from "@/components/chat/Peek";
 import { teamMessages } from "@/components/chat/useChats";
 
 const input =
-  "h-11 w-full rounded-[10px] border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-ink-4 focus:border-ink-3 focus:outline-none";
+  "h-11 w-full rounded-[10px] bg-hover px-3 text-[15px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong";
 
 /** true en pantallas táctiles, donde las acciones de un mensaje se abren en una hoja inferior. */
 const isTouch = () => !window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -201,7 +201,7 @@ function TaskCard({ task, caption, time, compact = false }: { task: Task; captio
             onClick={toggle}
             className={cx(
               "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] font-semibold transition",
-              done ? "bg-ok-soft text-ok" : "border border-line-strong text-ink hover:bg-hover"
+              done ? "bg-ok-soft text-ok" : "bg-surface text-ink shadow-sm hover:shadow-md"
             )}
           >
             {done && <Check className="h-4 w-4" />}
@@ -269,7 +269,7 @@ function ActionSheet({
             </button>
           ))}
         </div>
-        <div className="overflow-hidden rounded-2xl border border-line">
+        <div className="overflow-hidden rounded-2xl bg-hover">
           {actions.map((a) => (
             <button
               key={a.label}
@@ -299,7 +299,7 @@ const NAME_TONES = ["text-info", "text-violet", "text-warn", "text-ok", "text-da
 const beside = "flex h-8 w-8 items-center justify-center rounded-full text-ink-3 transition hover:bg-hover hover:text-ink";
 const menuItem = "flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[14.5px] text-ink transition hover:bg-hover";
 const shortcut =
-  "flex h-8 max-w-[260px] shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-[13.5px] font-medium text-ink-2 transition hover:border-line-strong hover:text-ink";
+  "flex h-8 max-w-[260px] shrink-0 items-center gap-1.5 rounded-full bg-hover px-3 text-[13.5px] font-medium text-ink-2 transition hover:text-ink";
 
 /** El pico del primer globo de cada persona. */
 function Tail({ mine }: { mine: boolean }) {
@@ -663,9 +663,9 @@ export function Conversation({
       <div
         onClick={(e) => e.stopPropagation()}
         className={cx(
-          "absolute -top-4 z-10 hidden shrink-0 items-center gap-0.5 rounded-full bg-surface p-0.5 shadow-md ring-1 ring-line md:flex",
+          "absolute -top-4 z-10 hidden shrink-0 items-center gap-0.5 rounded-full bg-surface p-0.5 shadow-raised md:flex",
           mine ? "left-4" : "right-4",
-          "@2xl:relative @2xl:inset-auto @2xl:self-start @2xl:bg-transparent @2xl:p-0 @2xl:shadow-none @2xl:ring-0",
+          "@2xl:relative @2xl:inset-auto @2xl:self-start @2xl:bg-transparent @2xl:p-0 @2xl:shadow-none",
           open ? "visible" : "invisible [@media(hover:hover)]:group-hover:visible"
         )}
       >
@@ -708,7 +708,7 @@ export function Conversation({
           <div
             role="group"
             aria-label="Reacciones"
-            className={cx("absolute -top-12 z-20 flex rounded-full bg-surface p-1 shadow-xl ring-1 ring-line", mine ? "left-0" : "right-0")}
+            className={cx("absolute -top-12 z-20 flex rounded-full bg-surface p-1 shadow-pop", mine ? "left-0" : "right-0")}
           >
             {QUICK_REACTIONS.map((emoji) => (
               <button
@@ -730,7 +730,7 @@ export function Conversation({
           <div
             role="menu"
             aria-label="Más acciones del mensaje"
-            className={cx("absolute z-20 w-56 rounded-xl bg-surface p-1 shadow-xl ring-1 ring-line", menuFor.up ? "bottom-9" : "top-9", mine ? "left-0" : "right-0")}
+            className={cx("absolute z-20 w-56 rounded-xl bg-surface p-1 shadow-pop", menuFor.up ? "bottom-9" : "top-9", mine ? "left-0" : "right-0")}
           >
             <button type="button" role="menuitem" onClick={() => (setMenuFor(null), pinMessage(m.id))} className={menuItem}>
               {m.pinned ? <PinOff className="h-4 w-4 text-ink-3" /> : <Pin className="h-4 w-4 text-ink-3" />}
@@ -850,8 +850,8 @@ export function Conversation({
                   aria-label={`${emoji} ${ids.length}`}
                   aria-pressed={ids.includes(me)}
                   className={cx(
-                    "flex h-6 items-center gap-1 rounded-full bg-surface px-1.5 text-[12.5px] font-semibold tabular-nums shadow-sm ring-1",
-                    ids.includes(me) ? "text-ink ring-action" : "text-ink-2 ring-line"
+                    "flex h-6 items-center gap-1 rounded-full bg-surface px-1.5 text-[12.5px] font-semibold tabular-nums shadow-sm",
+                    ids.includes(me) ? "text-ink ring-1 ring-action" : "text-ink-2"
                   )}
                 >
                   <span>{emoji}</span>
@@ -907,7 +907,9 @@ export function Conversation({
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-canvas">
-      <header className="flex h-[60px] shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:px-4">
+      {/* Cabecera y accesos directos: una sola pieza que flota sobre la conversación */}
+      <div className="relative z-[2] shrink-0 bg-surface shadow-sm">
+      <header className="flex h-[60px] shrink-0 items-center gap-1 px-2 md:px-4">
         {onBack && (
           <button type="button" onClick={onBack} aria-label="Volver a los chats" title="Volver a los chats" className={cx(iconBtn, "md:hidden")}>
             <ChevronLeft className="h-5 w-5" />
@@ -963,7 +965,7 @@ export function Conversation({
           role="group"
           aria-label="Accesos directos"
           className={cx(
-            "flex shrink-0 items-center gap-2 overflow-x-auto border-b border-line bg-surface px-3 py-2 [scrollbar-width:none] md:px-4",
+            "flex shrink-0 items-center gap-2 overflow-x-auto px-3 pb-2.5 pt-0.5 [scrollbar-width:none] md:px-4",
             narrow && !pinned.length && "xl:hidden"
           )}
         >
@@ -1011,6 +1013,8 @@ export function Conversation({
           )}
         </div>
       )}
+
+      </div>
 
       <div className="chat-wall flex min-h-0 flex-1 flex-col">
         <div

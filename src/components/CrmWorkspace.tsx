@@ -148,7 +148,7 @@ function WorkspaceInner() {
       <ShortcutsHelp />
 
       {toastMessage && (
-        <div className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-xl border border-btn-hover bg-btn px-4 py-2.5 text-[14px] font-semibold text-btn-ink shadow-lg md:bottom-5 md:left-auto md:right-5 md:translate-x-0">
+        <div className="fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2.5 rounded-xl bg-btn px-4 py-2.5 text-[14px] font-semibold text-btn-ink shadow-raised md:bottom-5 md:left-auto md:right-5 md:translate-x-0">
           <Check className="h-4 w-4 text-[#4ADE80]" />
           <span>{toastMessage}</span>
         </div>

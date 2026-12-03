@@ -13,7 +13,7 @@ const ROLES: { value: MemberRole; label: string }[] = [
 ];
 
 const selectCls =
-  "rounded-md border border-line bg-surface px-3 py-1.5 text-[13.5px] text-ink focus:border-ink focus:outline-none";
+  "h-10 rounded-[10px] bg-surface px-3 text-[14.5px] text-ink shadow-sm focus:outline-none focus:ring-2 focus:ring-line-strong";
 
 export function EquipoView() {
   const { team, currentUser, isRemote, remoteSession, reloadData, showToast } = useCrm();
@@ -88,18 +88,18 @@ export function EquipoView() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-canvas">
-      <header className="border-b border-line bg-surface px-6 py-3">
-        <h1 className="text-[16px] font-semibold tracking-tight text-ink">Equipo</h1>
+      <header className="px-4 pb-2 pt-6 md:px-8 md:pt-8">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[30px]">Equipo</h1>
         <p className="mt-0.5 text-[13.5px] text-ink-3">
           Quién trabaja en este espacio y con qué rol.
         </p>
       </header>
 
-      <div className="w-full max-w-[760px] px-6 py-6">
+      <div className="w-full max-w-[760px] px-4 py-6 md:px-8">
         <h2 className="text-[14px] font-semibold text-ink">
           Personas <span className="ml-1 font-normal tabular-nums text-ink-3">{team.length}</span>
         </h2>
-        <ul className="mt-3 divide-y divide-line border-y border-line">
+        <ul className="mt-3 divide-y divide-line-subtle rounded-2xl bg-surface px-4 shadow-card">
           {team.map((m) => (
             <li key={m.id} className="flex items-center gap-3.5 py-2.5">
               <MemberAvatar member={m} />
@@ -154,7 +154,7 @@ export function EquipoView() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="correo@empresa.com"
                 aria-label="Correo de la persona"
-                className="min-w-[240px] flex-1 rounded-md border border-line bg-surface px-3 py-1.5 text-[13.5px] focus:border-ink focus:outline-none"
+                className="h-10 min-w-[240px] flex-1 rounded-[10px] bg-surface px-3 text-[14.5px] shadow-sm focus:outline-none focus:ring-2 focus:ring-line-strong"
               />
               <select
                 aria-label="Rol"
@@ -171,7 +171,7 @@ export function EquipoView() {
               <button
                 type="submit"
                 disabled={busy}
-                className="rounded-md bg-btn px-3 py-1.5 text-[13.5px] font-medium text-btn-ink transition hover:bg-btn-hover disabled:opacity-50"
+                className="h-10 rounded-[10px] bg-btn px-4 text-[14.5px] font-semibold text-btn-ink shadow-sm transition hover:bg-btn-hover disabled:opacity-50"
               >
                 Invitar
               </button>
@@ -183,7 +183,7 @@ export function EquipoView() {
             )}
 
             {invites.length > 0 && (
-              <ul className="mt-6 divide-y divide-line border-y border-line">
+              <ul className="mt-6 divide-y divide-line-subtle rounded-2xl bg-surface px-4 shadow-card">
                 {invites.map((inv) => (
                   <li key={inv.id} className="flex items-center gap-3 py-2.5">
                     <div className="min-w-0 flex-1">

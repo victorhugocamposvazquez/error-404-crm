@@ -38,20 +38,20 @@ export function CatalogoView() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-canvas">
-      <header className="border-b border-line bg-surface px-6 py-3">
-        <h1 className="text-[16px] font-semibold tracking-tight text-ink">
-          Catálogo de CRMs y Plantillas
+      <header className="px-4 pb-5 pt-6 md:px-8 md:pt-8">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[30px]">
+          Catálogo de CRMs y plantillas
         </h1>
         <p className="mt-0.5 text-[13.5px] text-ink-3">
           Tus CRMs ya creados listos para desplegar y tus bases a medida con tareas preconfiguradas.
         </p>
       </header>
 
-      <div className="grid flex-1 grid-cols-1 divide-y divide-line lg:grid-cols-2 lg:divide-x">
+      <div className="grid grid-cols-1 gap-4 px-4 pb-8 md:px-8 lg:grid-cols-2">
         {templates.map((tpl) => (
           <div
             key={tpl.id}
-            className="flex flex-col justify-between bg-canvas p-6 transition hover:bg-surface lg:p-8"
+            className="flex flex-col justify-between rounded-2xl bg-surface p-6 shadow-card transition hover:shadow-raised lg:p-8"
           >
             <div>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -85,7 +85,7 @@ export function CatalogoView() {
               </ul>
             </div>
 
-            <div className="mt-8 flex items-center justify-between gap-4 border-t border-line pt-6">
+            <div className="mt-8 flex items-center justify-between gap-4 border-t border-line-subtle pt-6">
               <div>
                 <p className="text-[12px] text-ink-3">Precio base</p>
                 <p className="font-display text-[16px] font-semibold tabular-nums text-ink">
@@ -124,7 +124,7 @@ export function CatalogoView() {
               <select
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-1.5 text-[13.5px] focus:border-ink focus:outline-none"
+                className="mt-1 h-10 w-full rounded-[10px] bg-hover px-3 text-[14.5px] focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
               >
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -142,11 +142,11 @@ export function CatalogoView() {
                 value={customName}
                 onChange={(e) => setCustomName(e.target.value)}
                 placeholder={`${selectedTemplate.name} · Cliente`}
-                className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-1.5 text-[13.5px] focus:border-ink focus:outline-none"
+                className="mt-1 h-10 w-full rounded-[10px] bg-hover px-3 text-[14.5px] focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
               />
             </div>
 
-            <div className="rounded-md border border-line bg-master p-4">
+            <div className="rounded-xl bg-hover p-4">
               <p className="text-[12.5px] font-medium text-ink-2">
                 Tareas que se crearán ({selectedTemplate.defaultTasks.length}):
               </p>

@@ -90,8 +90,8 @@ export function CommandPalette() {
         className="fixed inset-0 bg-scrim"
         onClick={() => setCommandOpen(false)}
       />
-      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-line px-4 py-2.5">
+      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl bg-surface shadow-pop">
+        <div className="flex items-center gap-3 border-b border-line-subtle px-4 py-2.5">
           <Search className="h-4 w-4 text-ink-3" />
           <input
             autoFocus
@@ -100,7 +100,7 @@ export function CommandPalette() {
             placeholder="Ir a un proyecto, cliente, lead o chat..."
             className="w-full bg-transparent text-[13.5px] text-ink placeholder-ink-4 focus:outline-none"
           />
-          <kbd className="rounded border border-line bg-canvas px-2 py-0.5 text-[11.5px] text-ink-3">
+          <kbd className="rounded bg-hover px-2 py-0.5 text-[11.5px] text-ink-3">
             Esc
           </kbd>
         </div>
@@ -164,7 +164,7 @@ export function CommandPalette() {
                       openChat("client", client.id, "cliente");
                       setCommandOpen(false);
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:border-ink hover:text-ink"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-hover px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:text-ink"
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     Chat

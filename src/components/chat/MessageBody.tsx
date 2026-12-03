@@ -21,7 +21,7 @@ function RefChip({ kind, id, label, mine }: { kind: RefKind; id: string; label: 
   const chip = cx(
     "mx-0.5 inline-flex max-w-[min(calc(100%-0.5rem),380px)] items-center gap-1.5 rounded-lg px-1.5 py-0.5 align-middle text-[14px] font-medium text-ink",
     // dentro de un globo mío (verde) la ficha va en blanco; en el resto, sobre gris
-    mine ? "bg-surface/80" : "border border-line bg-canvas"
+    mine ? "bg-surface/80" : "bg-hover"
   );
   const title = "truncate text-left hover:underline";
 

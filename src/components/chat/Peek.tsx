@@ -415,7 +415,7 @@ export function PeekCard({ chatProjectId }: { chatProjectId?: string }) {
   const fullId = kind === "task" ? tasks.find((t) => t.id === id)?.projectId : id;
   return (
     <section aria-label={`Vista rápida: ${KIND_LABEL[kind].toLowerCase()}`} className="flex h-full max-h-[inherit] w-full flex-col bg-surface">
-      <header className="flex h-[60px] shrink-0 items-center gap-1 border-b border-line px-2.5">
+      <header className="flex h-[60px] shrink-0 items-center gap-1 border-b border-line-subtle px-2.5">
         {peek.canGoBack && (
           <button type="button" onClick={peek.back} aria-label="Volver a lo anterior" title="Volver a lo anterior" className={iconBtn}>
             <ChevronLeft className="h-5 w-5" />

@@ -154,7 +154,7 @@ function ChatScreen() {
   return (
     <div className="relative flex h-full min-h-0 min-w-0 bg-surface">
       {/* Chats */}
-      <div className={cx("h-full w-full shrink-0 flex-col border-line md:flex md:w-[320px] md:border-r", detailId ? "hidden" : "flex")}>
+      <div className={cx("relative z-10 h-full w-full shrink-0 flex-col md:flex md:w-[320px] md:shadow-card", detailId ? "hidden" : "flex")}>
         <div className="shrink-0 px-4 pb-3 pt-5 md:pt-7">
           <p className="mb-1 flex items-center gap-2 text-[13.5px] font-semibold text-div-ink">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-div" />
@@ -291,7 +291,7 @@ function ChatScreen() {
       {peeking && (
         <>
           <div aria-hidden onClick={closePeek} className="fixed inset-0 z-40 bg-scrim md:hidden" />
-          <div className="fixed inset-x-0 bottom-0 z-50 h-[84dvh] overflow-hidden rounded-t-[24px] bg-surface shadow-2xl md:absolute md:inset-x-auto md:inset-y-0 md:right-0 md:z-20 md:h-auto md:w-[360px] md:rounded-none md:border-l md:border-line xl:static xl:z-auto xl:w-[320px] xl:shrink-0 xl:shadow-none">
+          <div className="fixed inset-x-0 bottom-0 z-50 h-[84dvh] overflow-hidden rounded-t-[24px] bg-surface shadow-2xl md:absolute md:inset-x-auto md:inset-y-0 md:right-0 md:z-20 md:h-auto md:w-[360px] md:rounded-none xl:static xl:z-10 xl:w-[320px] xl:shrink-0 xl:shadow-card">
             <PeekCard chatProjectId={project?.id} />
           </div>
         </>
@@ -301,7 +301,7 @@ function ChatScreen() {
       {project && !peeking && (
         <div
           className={cx(
-            "absolute inset-y-0 right-0 z-20 w-full border-line shadow-2xl md:w-[340px] md:border-l xl:static xl:z-auto xl:w-[300px] xl:shrink-0 xl:shadow-none",
+            "absolute inset-y-0 right-0 z-20 w-full shadow-pop md:w-[340px] xl:static xl:z-10 xl:w-[300px] xl:shrink-0 xl:shadow-card",
             info === null ? "hidden xl:block" : info ? "block" : "hidden"
           )}
         >

@@ -209,13 +209,13 @@ export function Composer({
   const round = "flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-hover hover:text-ink";
 
   return (
-    <div className="relative shrink-0 border-t border-line bg-hover px-2 pb-2 pt-2 md:px-4 md:pb-2">
+    <div className="relative z-[2] shrink-0 bg-hover px-2 pb-2 pt-2 shadow-up md:px-4 md:pb-2">
       <div className="relative mx-auto w-full max-w-[900px]">
         {open && suggestions.length > 0 && (
           <div
             role="listbox"
             aria-label={open.trigger === "@" ? "Personas" : open.trigger === "#" ? "Fichas" : "Órdenes"}
-            className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-[320px] overflow-y-auto rounded-2xl border border-line bg-surface p-1.5 shadow-xl md:right-auto md:w-[440px]"
+            className="absolute bottom-full left-0 right-0 z-30 mb-2 max-h-[320px] overflow-y-auto rounded-2xl bg-surface p-1.5 shadow-pop md:right-auto md:w-[440px]"
           >
             {suggestions.map((s, i) => (
               <button

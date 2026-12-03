@@ -47,10 +47,10 @@ export function Thread({
         />
       )}
       <p
-        className={`mt-4 rounded-md border px-3 py-2 text-[12.5px] ${
+        className={`mt-4 rounded-lg px-3 py-2 text-[12.5px] ${
           channel === "cliente"
-            ? "border-ok/30 bg-ok/10 text-ok"
-            : "border-line bg-hover text-ink-3"
+            ? "bg-ok-soft text-ok"
+            : "bg-hover text-ink-3"
         }`}
       >
         {channel === "cliente"
@@ -75,7 +75,7 @@ export function Thread({
           </div>
         ))}
       </div>
-      <div className="mt-8 rounded-lg border border-line bg-surface focus-within:border-line-strong">
+      <div className="mt-8 rounded-xl bg-surface shadow-sm transition focus-within:shadow-md">
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}

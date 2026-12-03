@@ -7,7 +7,7 @@ import React, { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 const fieldCls =
-  "h-8 w-full rounded-md border border-line bg-surface px-3 text-[13.5px] text-ink outline-none transition placeholder:text-ink-4 focus:border-ink";
+  "h-10 w-full rounded-[10px] bg-hover px-3 text-[14.5px] text-ink outline-none transition placeholder:text-ink-4 focus:bg-surface focus:ring-2 focus:ring-line-strong";
 const primaryCls =
   "h-8 w-full rounded-md bg-btn text-[13.5px] font-medium text-btn-ink transition hover:bg-btn-hover disabled:cursor-not-allowed disabled:opacity-50";
 const linkCls =

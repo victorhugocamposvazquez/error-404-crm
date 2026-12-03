@@ -339,7 +339,7 @@ function ProjectPage({ project }: { project: Project }) {
         className="-ml-2 mt-3"
       />
 
-      <div className="mt-7 flex items-center justify-between border-b border-line pb-3">
+      <div className="mt-7 flex items-center justify-between border-b border-line-subtle pb-3">
         <Tabs
           value={panel}
           onChange={setPanel}
@@ -360,7 +360,7 @@ function ProjectPage({ project }: { project: Project }) {
               onKeyDown={(e) => e.key === "Enter" && add()}
               aria-label="Nueva tarea"
               placeholder="Añadir tarea y pulsar Intro"
-              className="h-10 w-full rounded-md border border-line bg-transparent px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
+              className="h-10 w-full rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
             />
             <Btn variant="outline" onClick={add} disabled={!draft.trim()}>
               <Plus className="h-3.5 w-3.5" />
@@ -375,7 +375,7 @@ function ProjectPage({ project }: { project: Project }) {
       ) : panel === "chat" ? (
         <div
           ref={chatBox}
-          className="-mx-5 -mb-6 mt-5 h-[min(580px,62dvh)] overflow-hidden border-t border-line md:-mx-9 md:-mb-9 md:rounded-b-2xl"
+          className="-mx-5 -mb-6 mt-5 h-[min(580px,62dvh)] overflow-hidden md:-mx-9 md:-mb-9 md:rounded-b-2xl"
         >
           <PeekProvider>
             <Conversation

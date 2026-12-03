@@ -117,7 +117,7 @@ export function ContextPanel({
   return (
     <aside aria-label="Ficha del proyecto" className="flex h-full w-full flex-col overflow-y-auto bg-surface">
       {onClose && (
-        <div className="flex h-[60px] shrink-0 items-center gap-2 border-b border-line px-3 xl:hidden">
+        <div className="flex h-[60px] shrink-0 items-center gap-2 border-b border-line-subtle px-3 xl:hidden">
           <span className="flex-1 truncate pl-1.5 text-[16px] font-semibold text-ink">{project.name}</span>
           <button type="button" onClick={onClose} aria-label="Cerrar la ficha" title="Cerrar la ficha" className={iconBtn}>
             <X className="h-[18px] w-[18px]" />
@@ -235,9 +235,9 @@ export function ContextPanel({
             onKeyDown={(e) => e.key === "Enter" && add()}
             aria-label="Nueva tarea"
             placeholder="Nueva tarea"
-            className="h-10 min-w-0 flex-1 rounded-[10px] border border-line bg-transparent px-3 text-[14.5px] text-ink placeholder:text-ink-4 focus:border-line-strong focus:outline-none"
+            className="h-10 min-w-0 flex-1 rounded-[10px] bg-hover px-3 text-[14.5px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
           />
-          <button type="button" onClick={add} disabled={!draft.trim()} aria-label="Añadir tarea" title="Añadir tarea" className={cx(iconBtn, "border border-line disabled:opacity-40")}>
+          <button type="button" onClick={add} disabled={!draft.trim()} aria-label="Añadir tarea" title="Añadir tarea" className={cx(iconBtn, "bg-hover disabled:opacity-40")}>
             <Plus className="h-4 w-4" />
           </button>
         </div>

@@ -40,7 +40,7 @@ const BTN = {
   primary: "bg-btn text-btn-ink hover:bg-btn-hover",
   /** llamar, confirmar: la acción que hace avanzar el trabajo */
   action: "bg-action text-action-ink hover:bg-action-hover",
-  outline: "border border-line-strong bg-surface text-ink hover:bg-hover",
+  outline: "bg-surface text-ink shadow-sm hover:bg-hover hover:shadow-md",
   ghost: "text-ink-2 hover:bg-hover hover:text-ink",
   danger: "text-ink-2 hover:bg-danger-soft hover:text-danger",
 };
@@ -72,8 +72,8 @@ export function Kbd({ children, inverse }: { children: React.ReactNode; inverse?
   return (
     <kbd
       className={cx(
-        "hidden rounded border px-1 font-sans text-[10.5px] leading-[1.4] md:inline",
-        inverse ? "border-btn-ink/25 text-btn-ink/70" : "border-line text-ink-4"
+        "hidden rounded px-1.5 font-sans text-[10.5px] leading-[1.5] md:inline",
+        inverse ? "bg-btn-ink/15 text-btn-ink/80" : "bg-hover text-ink-3"
       )}
     >
       {children}
@@ -102,10 +102,10 @@ export function Tabs<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
           className={cx(
-            "flex h-9 items-center gap-2 rounded-full border px-3.5 text-[13.5px] transition",
+            "flex h-9 items-center gap-2 rounded-full px-3.5 text-[13.5px] transition",
             o.value === value
-              ? "border-btn bg-btn font-semibold text-btn-ink"
-              : "border-line-strong bg-surface font-medium text-ink-2 hover:text-ink"
+              ? "bg-btn font-semibold text-btn-ink shadow-sm"
+              : "bg-surface font-medium text-ink-2 shadow-sm hover:text-ink hover:shadow-md"
           )}
         >
           {o.label}
@@ -170,7 +170,7 @@ export function FilterInput({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <label className="flex h-10 w-full items-center gap-2 rounded-[10px] border border-line bg-surface px-3 text-ink-3 focus-within:border-line-strong sm:w-[240px]">
+    <label className="flex h-10 w-full items-center gap-2 rounded-[10px] bg-surface px-3 text-ink-3 shadow-sm transition focus-within:shadow-md sm:w-[240px]">
       <Search className="h-3.5 w-3.5 shrink-0" />
       <input
         ref={ref}
@@ -346,7 +346,7 @@ export function Menu<T extends string>({
           role="listbox"
           aria-label={label}
           className={cx(
-            "absolute z-40 mt-1.5 max-h-[360px] min-w-[236px] overflow-y-auto rounded-xl border border-line bg-surface p-1.5 shadow-xl",
+            "absolute z-40 mt-1.5 max-h-[360px] min-w-[236px] overflow-y-auto rounded-xl bg-surface p-1.5 shadow-pop",
             align === "right" ? "right-0" : "left-0"
           )}
         >
@@ -438,7 +438,7 @@ export function GroupedList<T extends { id: string }>({
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8 md:pb-8">
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="overflow-hidden rounded-2xl bg-surface shadow-card">
       {visible.map((g) => {
         const isClosed = closed.has(g.key);
         return (
@@ -518,7 +518,7 @@ export function DetailPage({
 
   return (
     <div className="flex h-full min-w-0 flex-col bg-canvas">
-      <header className="flex h-[60px] shrink-0 items-center gap-1 border-b border-line bg-surface px-2 md:gap-2 md:px-5">
+      <header className="relative z-10 flex h-[60px] shrink-0 items-center gap-1 bg-surface px-2 shadow-sm md:gap-2 md:px-5">
         <button type="button" onClick={onBack} title="Volver (Esc)" aria-label="Volver" className={iconBtn}>
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -541,12 +541,12 @@ export function DetailPage({
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
         <div className="min-w-0 flex-1 lg:overflow-y-auto">
           <div className="mx-auto w-full max-w-[880px] p-4 md:p-8">
-            <div className="rounded-2xl border border-line bg-surface px-5 py-6 md:px-9 md:py-9">{children}</div>
+            <div className="rounded-2xl bg-surface px-5 py-6 shadow-card md:px-9 md:py-9">{children}</div>
           </div>
         </div>
         <aside
           aria-label="Propiedades"
-          className="w-full shrink-0 space-y-2 border-t border-line bg-surface px-4 py-6 lg:w-[340px] lg:overflow-y-auto lg:border-l lg:border-t-0 lg:px-6 lg:py-8"
+          className="w-full shrink-0 space-y-2 bg-surface px-4 py-6 shadow-card lg:w-[340px] lg:overflow-y-auto lg:px-6 lg:py-8"
         >
           {aside}
         </aside>
@@ -594,7 +594,7 @@ export function Section({
 /* ── Campos que guardan al salir ─────────────────────────────────────────── */
 
 const quiet =
-  "w-full rounded-lg border border-transparent bg-transparent px-2 text-ink placeholder:text-ink-4 transition hover:border-line hover:bg-hover focus:border-line-strong focus:bg-surface focus:outline-none";
+  "w-full rounded-lg bg-transparent px-2 text-ink placeholder:text-ink-4 transition hover:bg-hover focus:bg-surface focus:shadow-md focus:outline-none";
 
 /** Campo de una línea. Guarda al salir o con Intro; Esc deshace. Las fechas guardan al elegir. */
 export function Field({
@@ -725,7 +725,7 @@ export function Dialog({
       className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-3 pt-[8vh] md:px-4 md:pt-[14vh]"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={label} className="w-full rounded-2xl border border-line bg-surface shadow-2xl" style={{ maxWidth: width }}>
+      <div role="dialog" aria-modal="true" aria-label={label} className="w-full rounded-2xl bg-surface shadow-pop" style={{ maxWidth: width }}>
         {children}
       </div>
     </div>

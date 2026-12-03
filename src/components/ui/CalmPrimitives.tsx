@@ -28,7 +28,7 @@ import {
 export function ServiceTag({ type }: { type: ServiceType }) {
   const meta = SERVICE_TYPE_META[type];
   return (
-    <span className="inline-flex items-center rounded-md border border-line bg-surface px-2.5 py-0.5 text-[12px] font-medium text-ink-2">
+    <span className="inline-flex items-center rounded-md bg-hover px-2.5 py-0.5 text-[12px] font-medium text-ink-2">
       {meta.label}
     </span>
   );
@@ -159,8 +159,8 @@ export function Modal({
         className="fixed inset-0 bg-scrim"
         onClick={onClose}
       />
-      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-lg border border-line bg-surface shadow-xl">
-        <div className="flex items-start justify-between gap-4 border-b border-line px-6 py-3">
+      <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl bg-surface shadow-pop">
+        <div className="flex items-start justify-between gap-4 border-b border-line-subtle px-6 py-3">
           <div>
             <h2 className="text-[15px] font-semibold text-ink">
               {title}

@@ -7,6 +7,10 @@
   nunca hex fijos. El color tiene tres usos: los estados (ok, warn, info, violet,
   danger), la acción principal de llamar o confirmar (action) y la división en la
   que se está trabajando (div), que tiñe el menú y lo seleccionado.
+
+  Las superficies se separan con sombra, no con borde: una tarjeta, un botón o un menú
+  «flotan» sobre el fondo con shadow-sm / shadow-card / shadow-raised / shadow-pop.
+  El borde queda para las líneas finas dentro de una lista (border-line-subtle).
 */
 :root,
 [data-theme="light"] {
@@ -61,6 +65,13 @@
   --bubble-meta: #4c6a5c;
 
   --scrim: rgb(20 23 26 / 0.45); /* velo tras los diálogos */
+
+  /* elevación: cuánto se levanta una superficie del fondo */
+  --elev-1: 0 0 0 1px rgb(20 23 26 / 0.04), 0 1px 2px rgb(20 23 26 / 0.08); /* botones, campos, fichas pequeñas */
+  --elev-2: 0 0 0 1px rgb(20 23 26 / 0.03), 0 1px 3px rgb(20 23 26 / 0.06), 0 8px 24px -6px rgb(20 23 26 / 0.1); /* tarjetas */
+  --elev-3: 0 0 0 1px rgb(20 23 26 / 0.04), 0 4px 10px -2px rgb(20 23 26 / 0.08), 0 14px 32px -6px rgb(20 23 26 / 0.12); /* al pasar, barras flotantes */
+  --elev-4: 0 0 0 1px rgb(20 23 26 / 0.05), 0 10px 24px -6px rgb(20 23 26 / 0.14), 0 28px 64px -12px rgb(20 23 26 / 0.22); /* menús y diálogos */
+  --elev-up: 0 -1px 0 rgb(20 23 26 / 0.04), 0 -6px 16px -6px rgb(20 23 26 / 0.1); /* barras pegadas abajo */
 }
 
 [data-theme="dark"] {
@@ -110,6 +121,12 @@
 
   --bubble: #154a3b;
   --bubble-meta: #9fc7b6;
+
+  --elev-1: 0 0 0 1px rgb(255 255 255 / 0.07);
+  --elev-2: 0 0 0 1px rgb(255 255 255 / 0.06), 0 6px 16px -4px rgb(0 0 0 / 0.5);
+  --elev-3: 0 0 0 1px rgb(255 255 255 / 0.09), 0 14px 32px -6px rgb(0 0 0 / 0.6);
+  --elev-4: 0 0 0 1px rgb(255 255 255 / 0.11), 0 28px 64px -12px rgb(0 0 0 / 0.75);
+  --elev-up: 0 -1px 0 rgb(255 255 255 / 0.06), 0 -6px 16px -6px rgb(0 0 0 / 0.5);
 
   --scrim: rgb(0 0 0 / 0.6);
 }
@@ -170,6 +187,18 @@
   --color-div-line: var(--div-line);
   --color-bubble: var(--bubble);
   --color-bubble-meta: var(--bubble-meta);
+
+  /* sombras: los nombres propios y los de siempre apuntan a la misma escala */
+  --shadow-xs: var(--elev-1);
+  --shadow-sm: var(--elev-1);
+  --shadow-card: var(--elev-2);
+  --shadow-md: var(--elev-2);
+  --shadow-raised: var(--elev-3);
+  --shadow-lg: var(--elev-3);
+  --shadow-pop: var(--elev-4);
+  --shadow-xl: var(--elev-4);
+  --shadow-2xl: var(--elev-4);
+  --shadow-up: var(--elev-up);
 
   --font-sans: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
   --font-display: "Figtree", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;

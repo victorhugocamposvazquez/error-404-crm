@@ -18,7 +18,8 @@ Interfaz **clara por defecto: tarjetas blancas sobre fondo gris suave, letra gra
 
 - **Colores: solo tokens.** Se definen para los dos temas en `src/app/globals.css` y se usan como utilidades:
   - Fondos: `bg-canvas` (página), `bg-rail` (menú), `bg-surface` (tarjetas, campos), `bg-hover` (al pasar o seleccionar).
-  - Bordes: `border-line`, `border-line-subtle`, `border-line-strong`.
+  - **Sombra, no borde**: una superficie se separa del fondo con sombra. `shadow-sm` (botones, campos, fichas pequeñas), `shadow-card` (tarjetas y paneles), `shadow-raised` (al pasar, barras flotantes), `shadow-pop` (menús y diálogos) y `shadow-up` (barras pegadas abajo). En el tema oscuro esas mismas sombras son una línea fina, así que no hay que añadir nada. Los campos de formulario van rellenos (`bg-hover`) y con aro al enfocar (`focus:ring-2 focus:ring-line-strong`), sin borde.
+  - Líneas: solo `border-line-subtle` para separar filas o secciones dentro de una misma tarjeta. No uses `border border-line` para dibujar el contorno de una tarjeta, un botón o un campo.
   - Texto: `text-ink`, `text-ink-2`, `text-ink-3`, `text-ink-4` (de más a menos peso; todos pasan contraste sobre blanco).
   - Botón principal: `bg-btn text-btn-ink hover:bg-btn-hover`. Acción que hace avanzar el trabajo (llamar, confirmar): `bg-action text-action-ink hover:bg-action-hover` (`<Btn variant="action">`).
   - División: `bg-div text-div-on` (sólido), `bg-div-soft`, `text-div-ink`, `border-div-line`. Toman el color de la división en la que se está (`data-div` en la raíz, `CrmWorkspace`).

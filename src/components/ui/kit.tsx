@@ -4,6 +4,7 @@
 // menús de propiedades, página de ficha y campos que guardan al salir.
 
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 const InSlideOverContext = createContext(false);
@@ -789,11 +790,17 @@ export function SlideOver({
   useEffect(() => {
     if (open) {
       setRendered(true);
-      const raf = requestAnimationFrame(() => setVisible(true));
-      return () => cancelAnimationFrame(raf);
+      let raf2 = 0;
+      const raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(() => setVisible(true));
+      });
+      return () => {
+        cancelAnimationFrame(raf1);
+        cancelAnimationFrame(raf2);
+      };
     } else {
       setVisible(false);
-      const timer = setTimeout(() => setRendered(false), 220);
+      const timer = setTimeout(() => setRendered(false), 240);
       return () => clearTimeout(timer);
     }
   }, [open]);
@@ -811,29 +818,29 @@ export function SlideOver({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, isTop]);
 
-  if (!rendered) return null;
+  if (!rendered || typeof document === "undefined") return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="fixed inset-0 z-50 flex justify-end overflow-hidden"
+      className="fixed inset-0 z-[60] overflow-hidden"
     >
       {/* Fondo semitransparente que mantiene visible el contenido detrás sin desplazarlo */}
       <div
         aria-hidden
         onClick={onClose}
         className={cx(
-          "fixed inset-0 bg-scrim transition-opacity duration-200",
+          "fixed inset-0 bg-scrim backdrop-blur-[1.5px] transition-opacity duration-200 ease-out",
           visible ? "opacity-100" : "opacity-0"
         )}
       />
 
-      {/* Ventana lateral derecha (~50% en escritorio, 100% en móvil) */}
+      {/* Ventana lateral flotante (derecha → izquierda, ~50% de pantalla en escritorio) */}
       <div
         className={cx(
-          "relative z-10 flex h-full w-full flex-col bg-canvas shadow-pop transition-transform duration-200 ease-out md:w-[56vw] lg:w-[50vw] lg:min-w-[540px] lg:max-w-[820px]",
+          "fixed bottom-0 right-0 top-0 z-10 flex h-dvh w-full flex-col bg-canvas shadow-pop transition-transform duration-200 ease-out md:w-[56vw] lg:w-[50vw] lg:min-w-[540px] lg:max-w-[840px]",
           visible ? "translate-x-0" : "translate-x-full"
         )}
       >
@@ -841,7 +848,8 @@ export function SlideOver({
           {children}
         </InSlideOverContext.Provider>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

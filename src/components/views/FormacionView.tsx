@@ -7,14 +7,25 @@ import { FileText, Plus, Trash2 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { formatDateES } from "@/lib/format";
 import { TrainingDoc } from "@/types/crm";
-import { Area, Btn, DetailPage, Dot, Empty, Field, Group, GroupedList, Menu, Prop, ViewHeader } from "@/components/ui/kit";
+import { Area, Btn, DetailPage, Dot, Empty, Field, Group, GroupedList, Menu, Prop, SlideOver, ViewHeader } from "@/components/ui/kit";
 import { TRAINING_KINDS, divisionOptions, trainingKindOptions } from "@/components/ui/status";
 import { useScope } from "@/components/views/scope";
 
 export function FormacionView() {
-  const { trainingDocs, detailId } = useCrm();
+  const { trainingDocs, detailId, closeDetail } = useCrm();
   const doc = trainingDocs.find((d) => d.id === detailId);
-  return doc ? <DocPage doc={doc} /> : <DocList />;
+  return (
+    <>
+      <DocList />
+      <SlideOver
+        open={Boolean(doc)}
+        onClose={closeDetail}
+        label={doc ? `Formación · ${doc.title || "Documento"}` : "Formación"}
+      >
+        {doc && <DocPage doc={doc} />}
+      </SlideOver>
+    </>
+  );
 }
 
 function DocList() {

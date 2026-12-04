@@ -4,7 +4,7 @@
 // un botón por cada cosa que puede pasar en la llamada y todo lo hablado hasta hoy.
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Globe, Mail, MapPin, MessageCircle, Phone, RotateCcw, SkipForward, X } from "lucide-react";
+import { ArrowRight, Check, Globe, Mail, MapPin, MessageCircle, Phone, RotateCcw, SkipForward, Undo2, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { lookupSoftwarePricing } from "@/lib/software-pricing";
 import { ProspectsApi } from "@/lib/data/prospects";
@@ -14,6 +14,8 @@ import { isoDay } from "@/lib/id";
 import {
   OUTCOMES,
   OUTCOME_LABEL,
+  undoCallPatch,
+  undoableCall,
   Outcome,
   Prospect,
   ProspectEvent,
@@ -57,7 +59,7 @@ function ContactLink({ href, icon, children }: { href: string; icon: React.React
       href={href}
       target={href.startsWith("http") ? "_blank" : undefined}
       rel="noreferrer"
-      className="flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] bg-surface px-1 text-[13px] font-semibold text-ink shadow-sm transition hover:bg-hover hover:shadow-md"
+      className="flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] bg-surface px-1 text-[13px] font-semibold text-ink shadow-sm transition hover:bg-hover hover:shadow-md @xl:h-11 @xl:flex-none @xl:flex-row @xl:gap-2 @xl:rounded-[10px] @xl:px-3.5 @xl:text-[14px]"
     >
       {icon}
       <span className="max-w-full truncate">{children}</span>
@@ -104,7 +106,7 @@ export function ProspectCard({
   /** posición en la cola del día y cómo saltarse esta empresa sin apuntar nada */
   queue?: { index: number; total: number; onSkip: () => void };
 }) {
-  const { currentUser, team, getMember, addLead, openDetail, showToast } = useCrm();
+  const { currentUser, team, getMember, addLead, deleteLead, leads, openDetail, showToast } = useCrm();
   const [pending, setPending] = useState<Outcome | null>(null);
   const [note, setNote] = useState("");
   const [contact, setContact] = useState("");
@@ -235,6 +237,30 @@ export function ProspectCard({
     }
   };
 
+  // Solo la última llamada que sigue en pie se puede deshacer: la empresa vuelve a como estaba antes de ella.
+  const lastCall = undoableCall(events);
+  const undo = async (e: ProspectEvent) => {
+    if (busy) return;
+    const lead = e.outcome === "interested" && p.promotedLeadId ? leads.find((l) => l.id === p.promotedLeadId) : undefined;
+    const dropLead =
+      !!lead && window.confirm(`Al marcarla como interesada se creó la oportunidad de ${lead.companyName}. ¿La borro también? Si no, sigue en Oportunidades.`);
+    setBusy(true);
+    setError("");
+    try {
+      const patch = undoCallPatch(e, p, events, new Date());
+      await api.update(p.id, patch);
+      await api.undoEvent(e.id, { id: currentUser.id, name: currentUser.name });
+      if (dropLead && lead) deleteLead(lead.id);
+      setPending(null);
+      onChange({ ...p, ...patch });
+      showToast(`Deshecho «${OUTCOME_LABEL[e.outcome as Outcome]}»: la empresa vuelve a como estaba`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "No se pudo deshacer");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const pick = (outcome: Outcome) => {
     setError("");
     // «No contesta» es lo que más pasa: se apunta con un solo toque.
@@ -248,7 +274,7 @@ export function ProspectCard({
   ];
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="@container flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 items-center gap-2 px-3 pt-3">
         {queue ? (
           <>
@@ -282,18 +308,20 @@ export function ProspectCard({
             </div>
           </div>
 
+          {/* En una ficha ancha, llamar y el resto de contactos van en una sola fila; en el móvil, llamar ocupa todo el ancho y debajo los demás. */}
+          <div className="mt-5 @xl:flex @xl:items-center @xl:gap-2">
           {tel ? (
             <a
               href={tel}
-              className="mt-5 flex h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-action text-[17px] font-semibold tabular-nums text-action-ink shadow-sm transition hover:bg-action-hover"
+              className="flex h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-action text-[17px] font-semibold tabular-nums text-action-ink shadow-sm transition hover:bg-action-hover @xl:h-11 @xl:min-w-0 @xl:flex-1 @xl:rounded-[10px] @xl:text-[15px]"
             >
-              <Phone className="h-[18px] w-[18px]" />
-              Llamar al {p.phone}
+              <Phone className="h-[18px] w-[18px] shrink-0" />
+              <span className="truncate">Llamar al {p.phone}</span>
             </a>
           ) : (
-            <p className="mt-5 rounded-[14px] bg-hover px-4 py-3.5 text-center text-[14.5px] text-ink-3">No hay teléfono de esta empresa.</p>
+            <p className="rounded-[14px] bg-hover px-4 py-3.5 text-center text-[14.5px] text-ink-3 @xl:flex-1 @xl:rounded-[10px] @xl:py-2.5">No hay teléfono de esta empresa.</p>
           )}
-          <div className="mt-2.5 flex gap-2.5">
+          <div className="mt-2.5 flex gap-2.5 @xl:mt-0 @xl:gap-2">
             <ContactLink href={whatsapp} icon={<MessageCircle className="h-4 w-4 shrink-0" />}>
               WhatsApp
             </ContactLink>
@@ -306,6 +334,7 @@ export function ProspectCard({
             <ContactLink href={maps} icon={<MapPin className="h-4 w-4 shrink-0" />}>
               Mapa
             </ContactLink>
+          </div>
           </div>
         </div>
 
@@ -504,6 +533,47 @@ export function ProspectCard({
           </p>
         )}
 
+        <Block title="Historial">
+          {events.length === 0 ? (
+            <p className="text-[14.5px] text-ink-3">Todavía no se la ha llamado.</p>
+          ) : (
+            <ol className="space-y-3">
+              {events.map((e) => {
+                const undone = !!e.undoneAt;
+                return (
+                  <li key={e.id} className="flex items-start gap-3 text-[14.5px] leading-snug">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-ink">
+                        <span className={cx("font-semibold", undone && "text-ink-3 line-through")}>
+                          {e.kind === "call" && e.outcome ? OUTCOME_LABEL[e.outcome] : e.note || "Nota"}
+                        </span>
+                        <span className="text-ink-3">
+                          {" · "}
+                          {e.memberName || "Alguien del equipo"}
+                          {" · "}
+                          {formatMessageTime(e.createdAt)}
+                        </span>
+                      </p>
+                      {e.kind === "call" && e.note && <p className={cx("mt-0.5", undone ? "text-ink-3 line-through" : "text-ink-2")}>{e.note}</p>}
+                      {undone && (
+                        <p className="mt-0.5 text-[13.5px] text-ink-3">
+                          Deshecha{e.undoneBy ? ` por ${e.undoneBy}` : ""} · {formatMessageTime(e.undoneAt!)}
+                        </p>
+                      )}
+                    </div>
+                    {e.id === lastCall?.id && (
+                      <Btn onClick={() => void undo(e)} disabled={busy} title="Deja la empresa como estaba antes de esta llamada" className="-my-1 !h-9 !px-3">
+                        <Undo2 className="h-4 w-4" />
+                        Deshacer
+                      </Btn>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </Block>
+
         {open && (
           <Block title="Para abrir la llamada">
             <ul className="space-y-2 text-[14.5px] leading-relaxed text-ink-2">
@@ -608,28 +678,6 @@ export function ProspectCard({
           />
         </Block>
 
-        <Block title="Lo hablado hasta hoy">
-          {events.length === 0 ? (
-            <p className="text-[14.5px] text-ink-3">Todavía no se la ha llamado.</p>
-          ) : (
-            <ol className="space-y-3.5">
-              {events.map((e) => (
-                <li key={e.id} className="text-[14.5px] leading-snug">
-                  <p className="text-ink">
-                    <span className="font-semibold">{e.kind === "call" && e.outcome ? OUTCOME_LABEL[e.outcome] : e.note || "Nota"}</span>
-                    <span className="text-ink-3">
-                      {" · "}
-                      {e.memberName || "Alguien del equipo"}
-                      {" · "}
-                      {formatMessageTime(e.createdAt)}
-                    </span>
-                  </p>
-                  {e.kind === "call" && e.note && <p className="mt-0.5 text-ink-2">{e.note}</p>}
-                </li>
-              ))}
-            </ol>
-          )}
-        </Block>
       </div>
     </div>
   );

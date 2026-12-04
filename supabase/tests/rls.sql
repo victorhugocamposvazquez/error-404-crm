@@ -91,6 +91,11 @@ insert into prospect_events (workspace_id, prospect_id, member_id, member_name, 
 select t.must_fail('B no apunta una llamada a nombre de A', format($q$insert into prospect_events (workspace_id, prospect_id, member_id, member_name, kind, outcome) values (%L, %L, %L, 'Ana', 'call', 'interested')$q$, :'ws', :'p1', :'ma'));
 select t.must_fail('el historial no se edita', $q$update prospect_events set note = 'cambiado'$q$);
 select t.expect('medición: una llamada de B', (select coalesce(sum(total), 0) from public.prospect_stats(now() - interval '1 day') where member_id = :'mb')::bigint, 1);
+select t.must_fail('B no deshace una llamada a nombre de A', format($q$update prospect_events set undone_at = now(), undone_by = %L where prospect_id = %L$q$, :'ma', :'p1'));
+update prospect_events set undone_at = now(), undone_by = :'mb', undone_by_name = 'Berto' where prospect_id = :'p1';
+select t.expect('B deshace una llamada firmando con su nombre', (select count(*) from prospect_events where prospect_id = :'p1' and undone_by = :'mb' and undone_at is not null), 1);
+select t.must_fail('deshacer no deja cambiar lo que se apuntó', format($q$update prospect_events set outcome = 'interested', undone_by = %L where prospect_id = %L$q$, :'mb', :'p1'));
+select t.expect('una llamada deshecha no cuenta en la medición', (select coalesce(sum(total), 0) from public.prospect_stats(now() - interval '1 day') where member_id = :'mb')::bigint, 0);
 insert into prospect_segments (workspace_id, name, filters, created_by) values (:'ws', 'A Coruña sin programa', '{"province":"A Coruña"}', :'mb');
 set request.jwt.claim.sub = :'C';
 select t.expect('C no ve prospectos, historial ni segmentos', (select count(*) from prospects) + (select count(*) from prospect_events) + (select count(*) from prospect_segments), 0);

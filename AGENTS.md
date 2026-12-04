@@ -106,6 +106,8 @@ Para evitar conflictos trabajando dos agentes a la vez:
 - En Empresas, la pestaña «Prospectos» es la misma base, la misma lista por páginas (`useProspectList` + `Pagination`) y la misma ficha (`ProspectCard`) que Prospección, limitada a las que siguen abiertas. No hay otra lista ni otra ficha de prospectos: lo nuevo se añade a estas.
 - El fichero de la captura contiene toda la base: no va al repositorio ni a `public/`.
 
+- **Deshacer una llamada**: el historial no se borra. La última llamada que sigue en pie se puede deshacer (`undoableCall`, `undoCallPatch`): la empresa vuelve a como estaba (cada llamada guarda esa foto en `prospect_events.before`) y la llamada queda tachada con quién y cuándo (`undone_at`, `undone_by`). Las deshechas no cuentan en Medición. Si era «Interesada», se pregunta si borrar la oportunidad que creó.
+
 ## 11. Actividad de las oportunidades
 - Llamadas, correos, reuniones y notas de una oportunidad van a la tabla `lead_activities` (historial: se añade, no se edita ni se borra). Acceso con `createActivitiesApi(remoteSession)` (`src/lib/data/activities.ts`) y los ganchos `useLeadActivities` / `useLogActivity`; sin Supabase se quedan en el navegador.
 - Todo lo que sea «algo pasó con esta empresa» se apunta ahí (o en `prospect_events` si aún es prospecto), no en `localStorage` ni en las notas.

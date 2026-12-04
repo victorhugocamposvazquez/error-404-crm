@@ -155,12 +155,12 @@ export interface ProspectFilters {
 }
 
 export const OUTCOMES: { value: Outcome; label: string; hint: string }[] = [
-  { value: "no_answer", label: "No contesta", hint: "Se vuelve a intentar otro día" },
-  { value: "callback", label: "Volver a llamar", hint: "Piden que se llame en otro momento" },
+  { value: "no_answer", label: "No contesta", hint: "Se reintenta otro día" },
+  { value: "callback", label: "Volver a llamar", hint: "Piden otro momento" },
   { value: "interested", label: "Interesada", hint: "Pasa a Oportunidades" },
   { value: "not_interested", label: "No interesa", hint: "Sale de la cola" },
   { value: "wrong_number", label: "Teléfono erróneo", hint: "Sale de la cola" },
-  { value: "do_not_contact", label: "No contactar", hint: "Piden que no se les llame más" },
+  { value: "do_not_contact", label: "No contactar", hint: "No quieren más llamadas" },
 ];
 export const OUTCOME_LABEL = Object.fromEntries(OUTCOMES.map((o) => [o.value, o.label])) as Record<Outcome, string>;
 

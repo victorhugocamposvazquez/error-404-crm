@@ -59,7 +59,7 @@ function ContactLink({ href, icon, children }: { href: string; icon: React.React
       href={href}
       target={href.startsWith("http") ? "_blank" : undefined}
       rel="noreferrer"
-      className="flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] bg-surface px-1 text-[13px] font-semibold text-ink shadow-sm transition hover:bg-hover hover:shadow-md @xl:h-11 @xl:flex-none @xl:flex-row @xl:gap-2 @xl:rounded-[10px] @xl:px-3.5 @xl:text-[14px]"
+      className="flex h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] bg-surface px-1 text-[13px] font-semibold text-ink shadow-sm transition hover:bg-hover hover:shadow-md @lg:h-11 @lg:flex-none @lg:flex-row @lg:gap-2 @lg:rounded-[10px] @lg:px-3.5 @lg:text-[14px]"
     >
       {icon}
       <span className="max-w-full truncate">{children}</span>
@@ -309,19 +309,19 @@ export function ProspectCard({
           </div>
 
           {/* En una ficha ancha, llamar y el resto de contactos van en una sola fila; en el móvil, llamar ocupa todo el ancho y debajo los demás. */}
-          <div className="mt-5 @xl:flex @xl:items-center @xl:gap-2">
+          <div className="mt-5 @lg:flex @lg:items-center @lg:gap-2">
           {tel ? (
             <a
               href={tel}
-              className="flex h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-action text-[17px] font-semibold tabular-nums text-action-ink shadow-sm transition hover:bg-action-hover @xl:h-11 @xl:min-w-0 @xl:flex-1 @xl:rounded-[10px] @xl:text-[15px]"
+              className="flex h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-action text-[17px] font-semibold tabular-nums text-action-ink shadow-sm transition hover:bg-action-hover @lg:h-11 @lg:min-w-0 @lg:flex-1 @lg:rounded-[10px] @lg:text-[15px]"
             >
               <Phone className="h-[18px] w-[18px] shrink-0" />
               <span className="truncate">Llamar al {p.phone}</span>
             </a>
           ) : (
-            <p className="rounded-[14px] bg-hover px-4 py-3.5 text-center text-[14.5px] text-ink-3 @xl:flex-1 @xl:rounded-[10px] @xl:py-2.5">No hay teléfono de esta empresa.</p>
+            <p className="rounded-[14px] bg-hover px-4 py-3.5 text-center text-[14.5px] text-ink-3 @lg:flex-1 @lg:rounded-[10px] @lg:py-2.5">No hay teléfono de esta empresa.</p>
           )}
-          <div className="mt-2.5 flex gap-2.5 @xl:mt-0 @xl:gap-2">
+          <div className="mt-2.5 flex gap-2.5 @lg:mt-0 @lg:gap-2">
             <ContactLink href={whatsapp} icon={<MessageCircle className="h-4 w-4 shrink-0" />}>
               WhatsApp
             </ContactLink>
@@ -340,7 +340,8 @@ export function ProspectCard({
 
         {open ? (
           <Block title="¿Qué ha pasado en la llamada?">
-            <div className="grid grid-cols-2 gap-2.5">
+            {/* en una ficha ancha, los seis resultados en dos filas de tres y más bajos */}
+            <div className="grid grid-cols-2 gap-2.5 @lg:grid-cols-3 @lg:gap-2">
               {OUTCOMES.map((o) => (
                 <button
                   key={o.value}
@@ -350,7 +351,7 @@ export function ProspectCard({
                   aria-pressed={pending === o.value}
                   title={o.hint}
                   className={cx(
-                    "flex min-h-[52px] flex-col justify-center rounded-[12px] px-3.5 py-2 text-left text-[14.5px] font-semibold transition disabled:opacity-50",
+                    "flex min-h-[52px] flex-col justify-center rounded-[12px] px-3.5 py-2 text-left text-[14.5px] font-semibold transition disabled:opacity-50 @lg:min-h-[48px] @lg:rounded-[10px] @lg:px-3 @lg:py-1.5",
                     pending === o.value
                       ? "bg-btn text-btn-ink shadow-sm"
                       : o.value === "interested"
@@ -361,7 +362,7 @@ export function ProspectCard({
                   )}
                 >
                   {o.label}
-                  <span className={cx("text-[12.5px] font-normal", pending === o.value ? "opacity-80" : o.value === "interested" ? "text-ok" : "text-ink-3")}>
+                  <span className={cx("text-[12.5px] font-normal @lg:truncate", pending === o.value ? "opacity-80" : o.value === "interested" ? "text-ok" : "text-ink-3")}>
                     {o.hint}
                   </span>
                 </button>

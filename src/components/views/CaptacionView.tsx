@@ -2,7 +2,7 @@
 
 // Oportunidades: lista agrupada por etapa (o tablero) y ficha a página completa.
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Building2, CalendarClock, Columns3, FileText, LayoutList, Mail, MessageSquareText, PhoneCall, Plus, Trash2, Users } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { LEAD_STAGE_META, SERVICE_TYPE_META, formatCurrency, formatDateES, formatMessageTime } from "@/lib/format";
@@ -47,6 +47,8 @@ import { ContactActions } from "@/components/ui/ContactActions";
 import { clientForLead } from "@/lib/companies";
 
 type Tab = "activas" | "ganadas" | "descartadas" | "todas";
+const VIEW_KEY = "e404.oportunidades.vista";
+
 const TAB_STAGES: Record<Tab, LeadStage[]> = {
   activas: OPEN_LEAD_STAGES,
   ganadas: ["ganado"],
@@ -86,7 +88,24 @@ function LeadList() {
   const setStage = useStageChange();
   const [tab, setTab] = useState<Tab>("activas");
   const [query, setQuery] = useState("");
-  const [board, setBoard] = useState(false);
+  // El tablero es la vista de partida: se entiende sin explicar nada (cada columna, una etapa).
+  // Se recuerda la última que eligió cada uno.
+  const [board, setBoardState] = useState(true);
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(VIEW_KEY) === "lista") setBoardState(false);
+    } catch {
+      /* sin almacenamiento, tablero */
+    }
+  }, []);
+  const setBoard = (next: boolean) => {
+    setBoardState(next);
+    try {
+      window.localStorage.setItem(VIEW_KEY, next ? "tablero" : "lista");
+    } catch {
+      /* da igual */
+    }
+  };
   const [dragOverStage, setDragOverStage] = useState<string | null>(null);
   const today = isoDay();
 
@@ -156,10 +175,29 @@ function LeadList() {
         }
         search={<FilterInput value={query} onChange={setQuery} placeholder="Filtrar" />}
       >
-        <Btn variant="outline" onClick={() => setBoard((b) => !b)}>
-          {board ? <LayoutList className="h-4 w-4" /> : <Columns3 className="h-4 w-4" />}
-          {board ? "Lista" : "Tablero"}
-        </Btn>
+        {/* Las dos vistas a la vista y la elegida marcada. En el móvil solo los iconos (con su nombre al pasar y para lectores). */}
+        <div role="group" aria-label="Vista" className="flex h-10 shrink-0 items-center gap-0.5 rounded-[10px] bg-surface p-1 shadow-sm">
+          {([
+            [true, "Tablero", Columns3],
+            [false, "Lista", LayoutList],
+          ] as const).map(([value, label, Icon]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={board === value}
+              aria-label={label}
+              title={label}
+              onClick={() => setBoard(value)}
+              className={cx(
+                "flex h-8 items-center gap-2 rounded-[7px] px-2 text-[14px] font-semibold transition sm:px-3",
+                board === value ? "bg-hover text-ink" : "text-ink-3 hover:text-ink"
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span className="max-sm:hidden">{label}</span>
+            </button>
+          ))}
+        </div>
         <Btn variant="primary" kbd="C" onClick={() => openCreate("lead")}>
           <Plus className="h-3.5 w-3.5" />
           Nueva
@@ -167,7 +205,7 @@ function LeadList() {
       </ViewHeader>
 
       {board ? (
-        <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto px-4 pb-6 md:px-8 md:pb-8">
+        <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-6 md:snap-none md:gap-4 md:px-8 md:pb-8">
           {groups.map((g) => (
             <div
               key={g.key}
@@ -182,7 +220,7 @@ function LeadList() {
                 setDragOverStage(null);
               }}
               className={cx(
-                "flex w-[300px] shrink-0 flex-col rounded-2xl bg-line/50 transition",
+                "flex w-[85%] max-w-[300px] shrink-0 snap-start flex-col rounded-2xl bg-line/50 transition md:w-[300px]",
                 dragOverStage === g.key && "ring-2 ring-div-line"
               )}
             >

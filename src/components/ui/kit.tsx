@@ -5,7 +5,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 
 const InSlideOverContext = createContext(false);
 
@@ -109,14 +109,38 @@ export function Tabs<T extends string>({
   onChange,
   options,
   bleed = "max-md:-mx-4 max-md:px-4",
+  label = "Ver",
+  collapse = true,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: string; count?: number }[];
   bleed?: string;
+  /** nombre accesible del desplegable del móvil */
+  label?: string;
+  /** en el móvil, un desplegable con la elegida en vez de la fila de pestañas */
+  collapse?: boolean;
 }) {
+  const current = options.find((o) => o.value === value) ?? options[0];
   return (
-    <div className={cx("flex items-center gap-1 max-md:-my-1 max-md:overflow-x-auto max-md:py-1 max-md:[scrollbar-width:none] md:flex-wrap md:gap-1.5", bleed)}>
+    <>
+      {collapse && (
+        <div className="md:hidden">
+          <Menu
+            value={value}
+            onChange={onChange}
+            label={label}
+            align="right"
+            options={options.map((o) => ({ value: o.value, label: o.label, meta: o.count?.toLocaleString("es-ES") }))}
+            className="flex h-10 items-center gap-2 whitespace-nowrap rounded-[10px] bg-surface pl-3.5 pr-2.5 text-[14px] font-semibold text-ink shadow-sm transition active:shadow-md"
+          >
+            {current.label}
+            {current.count !== undefined && <span className="font-normal tabular-nums text-ink-3">{current.count.toLocaleString("es-ES")}</span>}
+            <ChevronDown className="h-4 w-4 text-ink-3" />
+          </Menu>
+        </div>
+      )}
+    <div className={cx(collapse && "max-md:hidden", "flex items-center gap-1 max-md:-my-1 max-md:overflow-x-auto max-md:py-1 max-md:[scrollbar-width:none] md:flex-wrap md:gap-1.5", bleed)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -135,6 +159,7 @@ export function Tabs<T extends string>({
         </button>
       ))}
     </div>
+    </>
   );
 }
 
@@ -148,6 +173,7 @@ export function ViewHeader({
   title,
   scope,
   left,
+  leftBelow = false,
   search,
   children,
 }: {
@@ -155,6 +181,8 @@ export function ViewHeader({
   /** división en la que se está (o «Todas las divisiones»); las vistas del espacio no la pasan */
   scope?: string;
   left?: React.ReactNode;
+  /** las pestañas van debajo también en el móvil (cuando son pocas y no se pliegan) */
+  leftBelow?: boolean;
   /** el filtro de texto de la lista (`FilterInput`) */
   search?: React.ReactNode;
   children?: React.ReactNode;
@@ -172,14 +200,16 @@ export function ViewHeader({
           {/* en el móvil la línea del título mide lo que un botón: no baila si a su lado aparecen acciones */}
           <h1 className="text-[26px] font-semibold leading-10 tracking-[-0.02em] text-ink md:text-[30px] md:leading-tight">{title}</h1>
         </div>
+        {/* en el móvil las pestañas son un desplegable y caben al lado del título */}
+        {left && !leftBelow && <div className="ml-auto shrink-0 md:hidden">{left}</div>}
         {(search || children) && (
-          <div className={cx("flex min-w-0 items-center gap-2 sm:flex-wrap", !!search && "max-sm:basis-full")}>
+          <div className={cx("ml-auto flex min-w-0 items-center gap-2 sm:flex-wrap", !!search && "max-sm:basis-full")}>
             {search}
             {children}
           </div>
         )}
       </div>
-      {left && <div className="mt-3 md:mt-4">{left}</div>}
+      {left && <div className={cx("mt-3 md:mt-4", !leftBelow && "max-md:hidden")}>{left}</div>}
     </header>
   );
 }
@@ -298,6 +328,8 @@ export interface Option<T extends string> {
   value: T;
   label: string;
   icon?: React.ReactNode;
+  /** dato a la derecha de la opción, p. ej. cuántas hay */
+  meta?: string;
 }
 
 export const propBtn =
@@ -404,6 +436,7 @@ export function Menu<T extends string>({
             >
               {o.icon}
               <span className="flex-1 truncate">{o.label}</span>
+              {o.meta && <span className="tabular-nums text-ink-3">{o.meta}</span>}
               {o.value === value && <Check className="h-3.5 w-3.5 text-ink-3" />}
               {i < 9 && <span className="hidden w-3 text-right text-[11px] tabular-nums text-ink-4 md:inline">{i + 1}</span>}
             </button>

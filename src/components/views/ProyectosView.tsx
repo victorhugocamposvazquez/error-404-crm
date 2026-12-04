@@ -115,6 +115,7 @@ function ProjectList() {
         title="Proyectos"
         left={
           <Tabs
+            label="Qué proyectos ver"
             value={tab}
             onChange={setTab}
             options={[
@@ -373,6 +374,7 @@ function ProjectPage({ project }: { project: Project }) {
 
       <div className="mt-5 border-b border-line-subtle pb-3 md:mt-7">
         <Tabs
+          collapse={false}
           bleed="max-md:-mx-5 max-md:px-5"
           value={panel}
           onChange={setPanel}

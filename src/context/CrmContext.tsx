@@ -800,12 +800,14 @@ export function CrmProvider({
   }, []);
 
   const addDivision = useCallback(
-    (name: string, tone: DivisionTone = "muted") => {
-      const division: Division = { id: newId(), name: name.trim(), description: "", tone, position: divisions.length };
+    (name: string, tone?: DivisionTone) => {
+      // Cada división nueva toma un color que no tenga otra, para distinguirlas de un vistazo.
+      const free = (["info", "warn", "violet", "ok", "danger"] as DivisionTone[]).find((t) => !divisions.some((d) => d.tone === t));
+      const division: Division = { id: newId(), name: name.trim(), description: "", tone: tone ?? free ?? "muted", position: divisions.length };
       setDivisions((prev) => [...prev, division]);
       return division;
     },
-    [divisions.length]
+    [divisions]
   );
   const updateDivision = useCallback((id: string, patch: Partial<Division>) => {
     setDivisions((prev) => prev.map((d) => (d.id === id ? { ...d, ...patch } : d)));

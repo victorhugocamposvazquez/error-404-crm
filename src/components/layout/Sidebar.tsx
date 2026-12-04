@@ -165,7 +165,8 @@ function DivisionSwitcher({ compact = false }: { compact?: boolean }) {
           )}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          {!compact && <span className="text-[12.5px] font-semibold leading-tight text-div-ink">División</span>}
+          {/* arriba, en pequeño, qué es; debajo, en grande, cuál */}
+          <span className={cx("font-semibold leading-tight text-div-ink", compact ? "text-[11.5px]" : "text-[12.5px]")}>División</span>
           <span className="truncate text-[15.5px] font-bold leading-tight">{division?.name ?? "Todas"}</span>
         </span>
         <ChevronsUpDown className="h-4 w-4 shrink-0 text-div-ink" />

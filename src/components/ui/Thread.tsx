@@ -41,6 +41,7 @@ export function Thread({
     <div>
       {!only && (
         <Tabs
+          collapse={false}
           value={channel}
           onChange={setChannel}
           options={CHANNELS.map((c) => ({ ...c, count: all.filter((m) => m.channel === c.value).length }))}

@@ -151,6 +151,7 @@ function CreateForm({ initial }: { initial: CreateState }) {
     >
       <div className="flex items-center px-5 pt-5">
         <Tabs
+          collapse={false}
           value={kind}
           onChange={setKind}
           options={(Object.keys(COPY) as CreateKind[]).map((k) => ({ value: k, label: COPY[k].tab }))}

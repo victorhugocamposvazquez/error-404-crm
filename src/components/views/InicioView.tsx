@@ -137,6 +137,7 @@ export function InicioView() {
         title="Hoy"
         left={
           <Tabs
+            label="Qué ver hoy"
             value={tab}
             onChange={setTab}
             options={[
@@ -150,6 +151,7 @@ export function InicioView() {
         {/* la cola de llamadas es siempre la de cada uno */}
         {tab !== "llamadas" && (
           <Tabs
+            label="De quién"
             value={who}
             onChange={setWho}
             options={[

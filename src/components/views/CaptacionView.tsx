@@ -163,6 +163,7 @@ function LeadList() {
         title="Oportunidades"
         left={
           <Tabs
+            label="Qué oportunidades ver"
             value={tab}
             onChange={setTab}
             options={[

@@ -129,6 +129,7 @@ function EmpresaList() {
         title="Empresas"
         left={
           <Tabs
+            label="Qué empresas ver"
             value={tab}
             onChange={setTab}
             options={[

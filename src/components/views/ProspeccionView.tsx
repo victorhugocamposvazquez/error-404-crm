@@ -203,8 +203,10 @@ export function ProspeccionView() {
       <ViewHeader
         scope={division?.name ?? "Todas las divisiones"}
         title="Prospección"
+        leftBelow
         left={
           <Tabs
+            collapse={false}
             value={tab}
             onChange={setTab}
             options={[
@@ -426,7 +428,7 @@ function Medicion({ api }: { api: ProspectsApi }) {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
-      <Tabs value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
+      <Tabs collapse={false} value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
       {error ? (
         <Empty>{error}</Empty>
       ) : stats === null ? (

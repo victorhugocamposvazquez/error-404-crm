@@ -4,7 +4,7 @@
 // hueco donde se abre su ficha sin salir de la lista.
 
 import React, { useState } from "react";
-import { Check, ChevronDown, Info } from "lucide-react";
+import { Check, Info } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { Prospect, SCORE_PARTS, WORK_STATE_LABEL, WorkState, scoreBand, whenLabel, workState } from "@/lib/prospects";
 import { Dot, SlideOver, Tone, cx } from "@/components/ui/kit";
@@ -66,7 +66,7 @@ export function ScoreBreakdown({ prospect: p }: { prospect: Scored }) {
         <ul className={cx("space-y-1.5 text-[14px] leading-relaxed text-ink-2", p.scoreParts && "mt-4")}>
           {p.reasons.map((r) => (
             <li key={r} className="flex gap-2.5">
-              <Check aria-hidden className="mt-1 h-3.5 w-3.5 shrink-0 text-ink-4" />
+              <Check aria-hidden className="mt-1 h-3.5 w-3.5 shrink-0 text-ok" />
               {r}
             </li>
           ))}
@@ -83,7 +83,7 @@ export function ScoreBreakdown({ prospect: p }: { prospect: Scored }) {
 }
 
 /** La nota como botón: al pulsarla se abre de dónde sale. */
-export function ScoreButton({ prospect: p, size = "md", hint = false }: { prospect: Scored; size?: "md" | "lg"; /** una flechita en la esquina de la nota, para que se vea que se abre */ hint?: boolean }) {
+export function ScoreButton({ prospect: p, size = "md", hint = false }: { prospect: Scored; size?: "md" | "lg"; /** una «i» en la esquina de la nota, para que se vea que explica de dónde sale */ hint?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -111,7 +111,7 @@ export function ScoreButton({ prospect: p, size = "md", hint = false }: { prospe
             aria-hidden
             className="absolute -bottom-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-surface text-ink-3 shadow-sm transition group-hover:text-ink group-hover:shadow-md"
           >
-            <ChevronDown className={cx("h-3 w-3 transition-transform", open && "rotate-180")} />
+            <Info className="h-3.5 w-3.5" />
           </span>
         )}
       </button>

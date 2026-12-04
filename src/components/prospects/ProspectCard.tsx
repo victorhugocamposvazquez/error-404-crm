@@ -6,6 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Check, Globe, Mail, MapPin, MessageCircle, Phone, RotateCcw, SkipForward, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
+import { lookupSoftwarePricing } from "@/lib/software-pricing";
 import { ProspectsApi } from "@/lib/data/prospects";
 import { dayOf, timeOf, withTime } from "@/lib/calendar";
 import { formatMessageTime } from "@/lib/format";
@@ -513,6 +514,50 @@ export function ProspectCard({
                 </li>
               ))}
             </ul>
+          </Block>
+        )}
+
+        {lookupSoftwarePricing(p.software).length > 0 && (
+          <Block title="Software actual · planes y cuota inicial">
+            <div className="space-y-3">
+              {lookupSoftwarePricing(p.software).map((sw) => (
+                <div key={sw.name} className="rounded-[12px] bg-hover/70 p-3.5 text-[14px]">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">{sw.name}</span>
+                    <span
+                      className={cx(
+                        "rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
+                        sw.hasSetupFee === "no"
+                          ? "bg-ok-soft text-ok"
+                          : sw.hasSetupFee === "si"
+                          ? "bg-warn-soft text-warn"
+                          : "bg-surface text-ink-2"
+                      )}
+                    >
+                      {sw.hasSetupFee === "no"
+                        ? "Sin cuota inicial"
+                        : sw.hasSetupFee === "si"
+                        ? "Cuota inicial habitual"
+                        : "Cuota inicial variable"}
+                    </span>
+                  </div>
+                  <dl className="mt-2 space-y-1.5 text-[13.5px] leading-relaxed">
+                    <div>
+                      <dt className="inline font-medium text-ink-3">Planes posibles: </dt>
+                      <dd className="inline text-ink">{sw.plans}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-medium text-ink-3">Cuota inicial / alta: </dt>
+                      <dd className="inline text-ink-2">{sw.setupFee}</dd>
+                    </div>
+                    <div>
+                      <dt className="inline font-medium text-ink-3">Modelo: </dt>
+                      <dd className="inline text-ink-3">{sw.model}</dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
+            </div>
           </Block>
         )}
 

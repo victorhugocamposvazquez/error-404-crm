@@ -3,6 +3,7 @@
 // qué pasa tras cada llamada y cómo se monta la cola del día.
 
 import { fold } from "./chat";
+import { lookupSoftwarePricing } from "./software-pricing";
 import type { Lead } from "../types/crm";
 
 /** Estado en la base. Los cuatro primeros son de la captura; los tres últimos los pone una llamada. */
@@ -353,7 +354,11 @@ export function rowToProspect(r: Record<string, unknown>): Prospect {
     scoreParts: parts.every((v) => v !== null)
       ? (Object.fromEntries(SCORE_PARTS.map((part, i) => [part.key, parts[i]])) as Record<ScorePart, number>)
       : null,
-    software: text(r.software),
+    software:
+      text(r.software) ||
+      (Array.isArray(tech.realEstateSoftware)
+        ? tech.realEstateSoftware.map(String).join(", ")
+        : ""),
     franchise: text(r.franchise),
     hasMobile: r.has_mobile === true,
     cms: text(tech.cms),
@@ -584,9 +589,12 @@ export function callbackOptions(now: Date): { label: string; at: string }[] {
 
 /** Con qué abrir la llamada, según lo que se sabe de la empresa. Preguntas, no promesas. */
 export function talkingPoints(p: Pick<Prospect, "software" | "franchise" | "website" | "googleReviews">): string[] {
+  const pricing = lookupSoftwarePricing(p.software);
   const points = [
     p.software
-      ? `Usan ${p.software}: pregunta qué echan de menos y qué les cuesta al mes.`
+      ? pricing.length > 0
+        ? `Usan ${p.software} (${pricing[0].shortHint}): pregunta qué echan de menos y si pagan extras.`
+        : `Usan ${p.software}: pregunta qué echan de menos y qué les cuesta al mes.`
       : "No se les ve programa inmobiliario en la web: pregunta cómo llevan hoy los inmuebles y los contactos.",
   ];
   if (p.franchise) points.push(`Son de ${p.franchise}: el programa puede venir de la central; pregunta quién decide.`);

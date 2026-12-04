@@ -30,8 +30,9 @@ export function ContactActions({ name, phone = "", email = "" }: { name?: string
           WhatsApp
         </a>
       )}
+      {/* en el móvil el correo comparte línea con WhatsApp y se recorta si no cabe; entero está en los datos de la ficha */}
       {mail && (
-        <a href={mail} className={pill}>
+        <a href={mail} title={email.trim()} className={`${pill} max-md:flex-1 max-md:basis-[150px]`}>
           <Mail className="h-4 w-4 shrink-0" />
           <span className="truncate">{email.trim()}</span>
         </a>

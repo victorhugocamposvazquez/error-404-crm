@@ -124,10 +124,13 @@ function LeadList() {
           {divisions.find((d) => d.id === l.divisionId)?.name}
         </span>
       )}
-      <span className={cx("w-14 shrink-0 text-right text-[13px] tabular-nums", isDue(l) ? "font-semibold text-warn" : "text-ink-3")}>
-        {l.nextFollowUp && formatDateES(l.nextFollowUp)}
+      {/* en el móvil el importe y la fecha se apilan a la derecha y el nombre gana sitio */}
+      <span className="flex shrink-0 flex-col-reverse items-end sm:contents">
+        <span className={cx("shrink-0 text-right text-[13px] tabular-nums sm:w-14", isDue(l) ? "font-semibold text-warn" : "text-ink-3")}>
+          {l.nextFollowUp && formatDateES(l.nextFollowUp)}
+        </span>
+        <span className="shrink-0 text-right tabular-nums text-ink-2 sm:w-20">{formatCurrency(l.estimatedValue)}</span>
       </span>
-      <span className="w-20 shrink-0 text-right tabular-nums text-ink-2">{formatCurrency(l.estimatedValue)}</span>
       <span className="hidden sm:block">
         <MemberAvatar member={getMember(l.ownerId)} size="sm" />
       </span>
@@ -151,8 +154,8 @@ function LeadList() {
             ]}
           />
         }
+        search={<FilterInput value={query} onChange={setQuery} placeholder="Filtrar" />}
       >
-        <FilterInput value={query} onChange={setQuery} placeholder="Filtrar" />
         <Btn variant="outline" onClick={() => setBoard((b) => !b)}>
           {board ? <LayoutList className="h-4 w-4" /> : <Columns3 className="h-4 w-4" />}
           {board ? "Lista" : "Tablero"}
@@ -341,12 +344,13 @@ function LeadPage({ lead }: { lead: Lead }) {
         onCommit={(v) => v.trim() && set({ companyName: v.trim() })}
         className="-ml-2 !py-1 !text-[22px] font-semibold !leading-tight !text-ink md:!text-[26px]"
       />
-      <Field
+      <Area
+        oneLine
         label="Qué necesita"
         value={lead.title}
         placeholder="Qué necesita"
         onCommit={(v) => set({ title: v })}
-        className="-ml-2 mt-2 text-[15px] text-ink-2"
+        className="-ml-2 mt-1"
       />
       <ContactActions name={lead.contactName} phone={lead.phone} email={lead.email} />
       {company && (
@@ -472,7 +476,7 @@ function LeadActivitySection({ leadId }: { leadId: string }) {
   return (
     <Section title="Actividad" meta={items.length || undefined}>
       <form onSubmit={submit} className="mb-5">
-        <div role="group" aria-label="Tipo de actividad" className="mb-2 flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Tipo de actividad" className="mb-2 flex gap-1.5 sm:flex-wrap">
           {ACTIVITY_KINDS.map((k) => {
             const Icon = ACTIVITY_ICON[k];
             return (
@@ -482,11 +486,11 @@ function LeadActivitySection({ leadId }: { leadId: string }) {
                 aria-pressed={kind === k}
                 onClick={() => setKind(k)}
                 className={cx(
-                  "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] transition",
+                  "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13.5px] transition max-sm:min-w-0 max-sm:flex-1 max-sm:justify-center max-sm:px-1",
                   kind === k ? "bg-btn font-semibold text-btn-ink" : "bg-hover font-medium text-ink-2 hover:text-ink"
                 )}
               >
-                <Icon className="h-3.5 w-3.5" />
+                <Icon className="h-3.5 w-3.5 max-sm:hidden" />
                 {ACTIVITY_KIND_LABEL[k]}
               </button>
             );
@@ -498,7 +502,7 @@ function LeadActivitySection({ leadId }: { leadId: string }) {
             onChange={(e) => setSummary(e.target.value)}
             placeholder={ACTIVITY_PROMPT[kind]}
             aria-label="Resumen de actividad"
-            className="h-10 min-w-[200px] flex-1 rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
+            className="h-10 min-w-0 flex-1 rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong sm:min-w-[200px]"
           />
           <Btn type="submit" variant="primary" disabled={!summary.trim() || busy}>
             {busy ? "Guardando…" : "Registrar"}

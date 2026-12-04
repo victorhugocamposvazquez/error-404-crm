@@ -693,7 +693,11 @@ export function Conversation({
           type="button"
           onClick={(e) => {
             setReactFor(null);
-            const up = e.currentTarget.getBoundingClientRect().top > window.innerHeight * 0.55;
+            // El menú se abre hacia donde hay sitio dentro de la conversación, no de la pantalla: el
+            // chat también va metido en la ficha de un proyecto, y ahí ocupa solo una parte.
+            const at = e.currentTarget.getBoundingClientRect();
+            const box = scroller.current?.getBoundingClientRect();
+            const up = !!box && box.bottom - at.bottom < at.top - box.top;
             setMenuFor(menuFor?.id === m.id ? null : { id: m.id, up });
           }}
           title="Más acciones"

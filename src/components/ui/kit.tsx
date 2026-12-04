@@ -99,17 +99,24 @@ export function Kbd({ children, inverse }: { children: React.ReactNode; inverse?
 export const iconBtn =
   "flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] text-ink-2 transition hover:bg-hover hover:text-ink";
 
+/**
+ * Pestañas. En el móvil van siempre en una línea: si no caben se deslizan con el dedo, y la fila
+ * llega hasta el borde de la pantalla para que se vea que sigue. `bleed` es el margen del sitio
+ * donde están (el de la página por defecto) y es lo que la fila se sale para llegar a ese borde.
+ */
 export function Tabs<T extends string>({
   value,
   onChange,
   options,
+  bleed = "max-md:-mx-4 max-md:px-4",
 }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: string; count?: number }[];
+  bleed?: string;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className={cx("flex items-center gap-1 max-md:-my-1 max-md:overflow-x-auto max-md:py-1 max-md:[scrollbar-width:none] md:flex-wrap md:gap-1.5", bleed)}>
       {options.map((o) => (
         <button
           key={o.value}
@@ -117,48 +124,62 @@ export function Tabs<T extends string>({
           onClick={() => onChange(o.value)}
           aria-pressed={o.value === value}
           className={cx(
-            "flex h-9 items-center gap-2 rounded-full px-3.5 text-[13.5px] transition",
+            "flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-3 text-[13.5px] transition md:px-3.5",
             o.value === value
               ? "bg-btn font-semibold text-btn-ink shadow-sm"
               : "bg-surface font-medium text-ink-2 shadow-sm hover:text-ink hover:shadow-md"
           )}
         >
           {o.label}
-          {o.count !== undefined && <span className={cx("tabular-nums", o.value === value ? "opacity-80" : "text-ink-3")}>{o.count}</span>}
+          {o.count !== undefined && <span className={cx("tabular-nums", o.value === value ? "opacity-80" : "text-ink-3")}>{o.count.toLocaleString("es-ES")}</span>}
         </button>
       ))}
     </div>
   );
 }
 
-/** Cabecera de vista: la división en la que se está, el título, las acciones y, debajo, las pestañas. */
+/**
+ * Cabecera de vista: la división en la que se está, el título, las acciones y, debajo, las pestañas.
+ * En el móvil ocupa lo justo: la división ya se lee en la barra de arriba, así que no se repite; las
+ * acciones van en la línea del título, y si hay buscador (`search`) este y los botones comparten la
+ * línea siguiente, el buscador con todo el ancho que sobra.
+ */
 export function ViewHeader({
   title,
   scope,
   left,
+  search,
   children,
 }: {
   title: string;
   /** división en la que se está (o «Todas las divisiones»); las vistas del espacio no la pasan */
   scope?: string;
   left?: React.ReactNode;
+  /** el filtro de texto de la lista (`FilterInput`) */
+  search?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
-    <header className="shrink-0 px-4 pb-4 pt-5 md:px-8 md:pt-7">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="min-w-0 flex-1 basis-[220px]">
+    <header className="shrink-0 px-4 pb-3 pt-3 md:px-8 md:pb-4 md:pt-7">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 md:items-end md:gap-3">
+        <div className="min-w-0 flex-auto sm:flex-1 sm:basis-[220px]">
           {scope && (
-            <p className="mb-1 flex items-center gap-2 text-[13.5px] font-semibold text-div-ink">
+            <p className="mb-1 hidden items-center gap-2 text-[13.5px] font-semibold text-div-ink md:flex">
               <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-div" />
               {scope}
             </p>
           )}
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[30px]">{title}</h1>
+          {/* en el móvil la línea del título mide lo que un botón: no baila si a su lado aparecen acciones */}
+          <h1 className="text-[26px] font-semibold leading-10 tracking-[-0.02em] text-ink md:text-[30px] md:leading-tight">{title}</h1>
         </div>
-        {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+        {(search || children) && (
+          <div className={cx("flex min-w-0 items-center gap-2 sm:flex-wrap", !!search && "max-sm:basis-full")}>
+            {search}
+            {children}
+          </div>
+        )}
       </div>
-      {left && <div className="mt-4">{left}</div>}
+      {left && <div className="mt-3 md:mt-4">{left}</div>}
     </header>
   );
 }
@@ -185,7 +206,7 @@ export function FilterInput({
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <label className="flex h-10 w-full items-center gap-2 rounded-[10px] bg-surface px-3 text-ink-3 shadow-sm transition focus-within:shadow-md sm:w-[240px]">
+    <label className="flex h-10 w-full min-w-0 items-center gap-2 rounded-[10px] bg-surface px-3 text-ink-3 shadow-sm transition focus-within:shadow-md sm:w-[240px]">
       <Search className="h-3.5 w-3.5 shrink-0" />
       <input
         ref={ref}
@@ -194,7 +215,7 @@ export function FilterInput({
         onKeyDown={(e) => e.key === "Escape" && (e.target as HTMLInputElement).blur()}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="w-full bg-transparent text-[14px] text-ink placeholder:text-ink-4 focus:outline-none"
+        className="w-full min-w-0 bg-transparent text-[14px] text-ink placeholder:text-ink-4 focus:outline-none"
       />
       <Kbd>/</Kbd>
     </label>
@@ -534,7 +555,7 @@ export function DetailPage({
   }, [inSlideOver]);
 
   return (
-    <div className="flex h-full min-w-0 flex-col bg-canvas">
+    <div className="@container flex h-full min-w-0 flex-col bg-canvas">
       <header className="relative z-10 flex h-[60px] shrink-0 items-center gap-1 bg-surface px-3 shadow-sm md:gap-2 md:px-5">
         <button
           type="button"
@@ -545,21 +566,23 @@ export function DetailPage({
         >
           {inSlideOver ? <X className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
         </button>
-        <nav aria-label="Ruta" className="flex min-w-0 items-center gap-2 text-[14px]">
+        {/* según el ancho de la ficha (la ventana lateral es estrecha también en escritorio): si no
+            cabe la ruta entera se queda el nombre de lo que se abre, y las acciones nunca se salen */}
+        <nav aria-label="Ruta" className="flex min-w-0 flex-1 items-center gap-2 text-[14px]">
           {crumbs.map((c, i) => (
             <React.Fragment key={i}>
-              {i > 0 && <ChevronRight className="h-3 w-3 shrink-0 text-ink-4" />}
+              {i > 0 && <ChevronRight className="hidden h-3 w-3 shrink-0 text-ink-4 @2xl:block" />}
               {i === crumbs.length - 1 ? (
                 <span className="truncate font-medium text-ink">{c}</span>
               ) : (
-                <button type="button" onClick={onBack} className="shrink-0 text-ink-3 hover:text-ink">
+                <button type="button" onClick={onBack} className="hidden shrink-0 text-ink-3 hover:text-ink @2xl:block">
                   {c}
                 </button>
               )}
             </React.Fragment>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1.5">{actions}</div>
+        <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
       </header>
       <div
         className={cx(
@@ -615,8 +638,8 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-12">
-      <div className="mb-5 flex h-10 items-center gap-2.5 border-b border-line-subtle">
+    <section className="mt-8 md:mt-12">
+      <div className="mb-3 flex h-10 items-center gap-2.5 border-b border-line-subtle md:mb-5">
         <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
         {meta !== undefined && <span className="text-[12.5px] tabular-nums text-ink-4">{meta}</span>}
         <div className="ml-auto flex items-center gap-1">{action}</div>

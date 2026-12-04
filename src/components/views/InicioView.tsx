@@ -124,8 +124,9 @@ export function InicioView() {
         .sort((a, c) => date(a).localeCompare(date(c))),
     }));
   }
+  const late = (d: string) => !!d && d <= today;
   const dateCls = (d: string) =>
-    cx("w-14 shrink-0 text-right text-[13px] tabular-nums", d && d <= today ? "font-semibold text-warn" : "text-ink-3");
+    cx("w-14 shrink-0 text-right text-[13px] tabular-nums", late(d) ? "font-semibold text-warn" : "text-ink-3");
   const divisionName = (id: string) => divisions.find((d) => d.id === id)?.name;
   const where = division ? ` en ${division.name}` : "";
 
@@ -236,12 +237,20 @@ export function InicioView() {
               <LeadStageIcon stage={l.stage} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate font-semibold text-ink">{l.companyName}</span>
-                <span className="truncate text-[13.5px] text-ink-3">{l.nextAction || l.title}</span>
+                <span className="truncate text-[13.5px] text-ink-3">
+                  {/* en el móvil la fecha va aquí, delante de lo que toca, y el nombre gana sitio */}
+                  {l.nextFollowUp && (
+                    <span className={cx("tabular-nums sm:hidden", late(l.nextFollowUp) && "font-semibold text-warn")}>
+                      {formatDateES(l.nextFollowUp)} ·{" "}
+                    </span>
+                  )}
+                  {l.nextAction || l.title}
+                </span>
               </span>
               {!division && (
                 <span className="hidden w-28 shrink-0 truncate text-[13px] text-ink-3 lg:block">{divisionName(l.divisionId)}</span>
               )}
-              <span className={dateCls(l.nextFollowUp)}>{l.nextFollowUp && formatDateES(l.nextFollowUp)}</span>
+              <span className={cx(dateCls(l.nextFollowUp), "max-sm:hidden")}>{l.nextFollowUp && formatDateES(l.nextFollowUp)}</span>
               <span className="hidden w-20 shrink-0 text-right tabular-nums text-ink-2 sm:block">{formatCurrency(l.estimatedValue)}</span>
               <span
                 onClick={(e) => {

@@ -148,9 +148,14 @@ with sync_playwright() as p:
         return c, pg, errs
     ctx, pg, errs = new_ctx()
     side = lambda page: page.locator("aside nav")
+    def shut():
+        # Una ficha abierta en la ventana lateral tapa lo que tiene detrás: se cierra antes de seguir.
+        # Con el cursor en un campo, el primer Esc solo sale del campo; el siguiente cierra la ventana.
+        for _ in range(3):
+            if not pg.locator('[role="dialog"][aria-modal="true"]').count(): break
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
     def nav(name, nth=0):
-        # Una ficha abierta en la ventana lateral tapa el menú: se cierra antes de ir a otra zona.
-        if pg.locator('[role="dialog"][aria-modal="true"]').count(): pg.keyboard.press("Escape"); pg.wait_for_timeout(350)
+        shut()
         side(pg).get_by_text(name, exact=True).nth(nth).click(); pg.wait_for_timeout(300)
 
     pg.goto(APP, wait_until="networkidle")
@@ -269,13 +274,13 @@ with sync_playwright() as p:
     nav("Empresas"); pg.get_by_role("button", name="Prospectos").click(); pg.wait_for_timeout(600)
     ok("Empresas enseña las mismas empresas captadas que Prospección", pg.get_by_text("empresas captadas").count() == 1 and pg.get_by_text("Agencia 3").count() >= 1)
     pg.locator("main, body").get_by_text("Agencia 3").first.click(); pg.wait_for_timeout(500)
-    ok("y abre la misma ficha, con sus resultados de llamada", pg.get_by_role("complementary", name="Ficha de la empresa").get_by_role("button", name="No contesta").count() == 1)
+    ok("y abre la misma ficha, con sus resultados de llamada", pg.get_by_role("dialog", name="Ficha de la empresa").get_by_role("button", name="No contesta").count() == 1)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     pg.get_by_role("button", name="Filtrar y repartir en Prospección").click(); pg.wait_for_timeout(500)
     pg.locator('[id^="prospect-"]').first.get_by_role("button", name="Nota 90 de 100").click(); pg.wait_for_timeout(300)
     why = pg.get_by_role("dialog", name="De dónde sale la nota")
     ok("pulsar una nota enseña de dónde sale, sin abrir la ficha", why.get_by_text("Email corporativo válido").count() == 1
-       and pg.get_by_role("complementary", name="Ficha de la empresa").count() == 0)
+       and pg.get_by_role("dialog", name="Ficha de la empresa").count() == 0)
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
     pg.get_by_role("button", name="Qué es la nota").click(); pg.wait_for_timeout(300)
     ok("la «i» del filtro explica qué es la nota", pg.get_by_role("dialog", name="Qué es la nota").get_by_text("Fácil de contactar").count() == 1)
@@ -291,7 +296,7 @@ with sync_playwright() as p:
     nav("Hoy"); pg.get_by_role("button", name="Llamadas").click(); pg.wait_for_timeout(500)
     ok("la cola de Hoy trae lo repartido", pg.get_by_text("Tienes 2 llamadas para hoy").count() == 1)
     pg.get_by_role("button", name="Empezar a llamar").click(); pg.wait_for_timeout(400)
-    card = pg.get_by_role("complementary", name="Ficha de la empresa")
+    card = pg.get_by_role("dialog", name="Ficha de la empresa")
     ok("la ficha abre con la mejor y su teléfono", card.get_by_role("heading", name="Agencia 3").count() == 1 and card.get_by_role("link", name="Llamar al +34 600 000 003").get_attribute("href") == "tel:+34600000003")
     card.get_by_role("button", name="No contesta").click(); pg.wait_for_timeout(900)
     a3 = next(x for x in DB["prospects"] if x["company_name"] == "Agencia 3")
@@ -316,7 +321,7 @@ with sync_playwright() as p:
     # Rellamada a un día y una hora concretos, con el calendario dentro de la ficha.
     nav("Prospección"); pg.wait_for_timeout(400)
     pg.locator('[id^="prospect-"]').filter(has_text="Agencia 1").click(); pg.wait_for_timeout(400)
-    card = pg.get_by_role("complementary", name="Ficha de la empresa")
+    card = pg.get_by_role("dialog", name="Ficha de la empresa")
     card.get_by_role("button", name="Volver a llamar").click(); card.get_by_role("button", name="Otro día y hora").click(); pg.wait_for_timeout(300)
     card.get_by_role("button", name="Mes siguiente").click(); pg.wait_for_timeout(200)
     card.locator('[data-day$="-15"]').click()
@@ -327,7 +332,7 @@ with sync_playwright() as p:
     at = datetime.fromisoformat(str(a1.get("next_action_at") or "1970-01-01T00:00:00Z").replace("Z", "+00:00")).astimezone()
     ok("la rellamada queda para el día y la hora elegidos, y quien llama se la queda",
        (at.day, at.hour, at.minute) == (15, 12, 30) and a1.get("last_outcome") == "callback" and a1.get("assigned_to") == member, str(a1.get("next_action_at")))
-    pg.get_by_role("button", name="Medición", exact=True).click(); pg.wait_for_timeout(500)
+    shut(); pg.get_by_role("button", name="Medición", exact=True).click(); pg.wait_for_timeout(500)
     ok("la medición cuenta las llamadas por persona", pg.get_by_text("Ana Admin").count() >= 1 and pg.get_by_text("2 · 67 %").count() == 1)
 
     pg.get_by_role("button", name="Cerrar sesión").click()

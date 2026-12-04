@@ -38,9 +38,9 @@ export function CatalogoView() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-canvas">
-      <header className="px-4 pb-5 pt-6 md:px-8 md:pt-8">
+      <header className="px-4 pb-4 pt-4 md:px-8 md:pb-5 md:pt-8">
         <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[30px]">
-          Catálogo de CRMs y plantillas
+          Catálogo<span className="max-sm:hidden"> de CRMs y plantillas</span>
         </h1>
         <p className="mt-0.5 text-[13.5px] text-ink-3">
           Tus CRMs ya creados listos para desplegar y tus bases a medida con tareas preconfiguradas.

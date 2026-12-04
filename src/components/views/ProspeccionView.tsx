@@ -214,12 +214,13 @@ export function ProspeccionView() {
           />
         }
       >
-        <Btn variant="outline" className="max-sm:!w-10 max-sm:!px-0" aria-label="Subir empresas" onClick={() => setDialog("import")}>
-          <Upload className="h-4 w-4" />
-          <span className="max-sm:hidden">Subir empresas</span>
+        {/* en el móvil los dos botones caben en la línea del título con su texto, sin el icono */}
+        <Btn variant="outline" aria-label="Subir empresas" onClick={() => setDialog("import")}>
+          <Upload className="h-4 w-4 max-sm:hidden" />
+          Subir<span className="max-sm:hidden"> empresas</span>
         </Btn>
         <Btn variant="primary" onClick={() => setDialog("assign")}>
-          <UserPlus className="h-4 w-4" />
+          <UserPlus className="h-4 w-4 max-sm:hidden" />
           Repartir
         </Btn>
       </ViewHeader>
@@ -229,7 +230,7 @@ export function ProspeccionView() {
       ) : (
         <div className="relative flex min-h-0 flex-1">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <div className="shrink-0 px-4 pb-4 md:px-8">
+            <div className="shrink-0 px-4 pb-2 md:px-8 md:pb-4">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="min-w-0 flex-1 sm:flex-none">
                   <FilterInput value={filters.q ?? ""} onChange={(q) => set({ q })} placeholder="Nombre o ciudad" />
@@ -244,7 +245,7 @@ export function ProspeccionView() {
                 </div>
               </div>
               {(segments.length > 0 || filtering) && (
-                <div role="group" aria-label="Segmentos guardados" className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
+                <div role="group" aria-label="Segmentos guardados" className="-mx-4 mt-2.5 flex items-center gap-2 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:mt-3 md:flex-wrap md:px-0">
                   {segments.map((s) => {
                     const on = s.id === activeSegment?.id;
                     return (
@@ -314,7 +315,7 @@ export function ProspeccionView() {
                   </Empty>
                 ) : (
                   <>
-                    <div className="mb-2 flex min-h-9 items-center gap-3 px-1">
+                    <div className="mb-1.5 flex min-h-7 items-center gap-3 px-1 md:mb-2 md:min-h-9">
                       <p className="min-w-0 flex-1 text-[14px] text-ink-3" role="status">
                         <span className="font-semibold tabular-nums text-ink">{n(total)}</span> {total === 1 ? "empresa" : "empresas"}
                         {filtering ? " con estos filtros" : ""}, de más a menos nota

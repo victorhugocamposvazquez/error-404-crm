@@ -155,13 +155,14 @@ function ChatScreen() {
     <div className="relative flex h-full min-h-0 min-w-0 bg-surface">
       {/* Chats */}
       <div className={cx("relative z-10 h-full w-full shrink-0 flex-col md:flex md:w-[320px] md:shadow-card", detailId ? "hidden" : "flex")}>
-        <div className="shrink-0 px-4 pb-3 pt-5 md:pt-7">
-          <p className="mb-1 flex items-center gap-2 text-[13.5px] font-semibold text-div-ink">
+        {/* en el móvil la división ya se lee arriba y el buscador va en la línea del título */}
+        <div className="shrink-0 px-4 pb-3 pt-3 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 md:pt-7">
+          <p className="mb-1 hidden items-center gap-2 text-[13.5px] font-semibold text-div-ink md:flex">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-div" />
             {division?.name ?? "Todas las divisiones"}
           </p>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink">Chat</h1>
-          <label className="mt-4 flex h-10 items-center gap-2 rounded-full bg-hover px-3.5 text-ink-3 ring-1 ring-transparent focus-within:ring-line-strong">
+          <h1 className="text-[26px] font-semibold leading-10 tracking-[-0.02em] text-ink md:leading-tight">Chat</h1>
+          <label className="flex h-10 min-w-0 items-center gap-2 rounded-full bg-hover px-3.5 text-ink-3 ring-1 ring-transparent focus-within:ring-line-strong max-md:flex-1 md:mt-4">
             <Search className="h-4 w-4 shrink-0" />
             <input
               value={text}
@@ -169,10 +170,10 @@ function ChatScreen() {
               onKeyDown={(e) => e.key === "Escape" && setText("")}
               aria-label="Buscar proyecto o mensaje"
               placeholder="Buscar proyecto o mensaje"
-              className="w-full bg-transparent text-[14.5px] text-ink placeholder:text-ink-4 focus:outline-none"
+              className="w-full min-w-0 bg-transparent text-[14.5px] text-ink placeholder:text-ink-4 focus:outline-none"
             />
           </label>
-          <div role="group" aria-label="Qué chats ver" className="mt-3 flex gap-2 overflow-x-auto [scrollbar-width:none]">
+          <div role="group" aria-label="Qué chats ver" className="mt-2.5 flex gap-2 overflow-x-auto [scrollbar-width:none] max-md:basis-full md:mt-3">
             {(
               [
                 ["todos", "Todos", 0],

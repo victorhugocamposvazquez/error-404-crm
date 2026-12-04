@@ -125,8 +125,8 @@ function ProjectList() {
             ]}
           />
         }
+        search={<FilterInput value={query} onChange={setQuery} placeholder="Filtrar" />}
       >
-        <FilterInput value={query} onChange={setQuery} placeholder="Filtrar" />
         <Btn variant="primary" kbd="C" onClick={() => openCreate("project")}>
           <Plus className="h-3.5 w-3.5" />
           Nuevo
@@ -198,15 +198,20 @@ function ProjectList() {
 function TaskRow({ task }: { task: Task }) {
   const { updateTask, updateTaskStatus, deleteTask, team, getMember } = useCrm();
   return (
-    <div className="group -mx-2 flex flex-wrap items-center gap-x-2 rounded-lg px-2 py-1 hover:bg-hover sm:h-12 sm:flex-nowrap sm:py-0">
+    <div className="group -mx-2 flex flex-wrap items-center gap-x-2 rounded-lg px-2 py-1 hover:bg-hover sm:min-h-12 sm:flex-nowrap sm:py-0">
       <Menu value={task.status} options={taskStatusOptions} onChange={(s) => updateTaskStatus(task.id, s)} label="Estado de la tarea" className={iconBtn}>
         <TaskStatusIcon status={task.status} />
       </Menu>
-      <Field
+      {/* el título se lee entero: salta de línea si no cabe, en vez de cortarse */}
+      <Area
+        oneLine
         label="Tarea"
         value={task.title}
         onCommit={(v) => v.trim() && updateTask(task.id, { title: v.trim() })}
-        className={cx("min-w-0 flex-1 basis-[60%] hover:bg-transparent sm:basis-0", task.status === "hecho" && "text-ink-3 line-through")}
+        className={cx(
+          "min-w-0 flex-1 basis-[60%] !py-1.5 !text-[14px] !leading-snug hover:bg-transparent sm:basis-0",
+          task.status === "hecho" ? "!text-ink-3 line-through" : "!text-ink"
+        )}
       />
       <span className="hidden sm:block">
         <Menu value={task.priority} options={priorityOptions} onChange={(p) => updateTask(task.id, { priority: p })} label="Prioridad" className={iconBtn} align="right">
@@ -287,7 +292,9 @@ function ProjectPage({ project }: { project: Project }) {
         <div className="flex items-center gap-2">
           <Btn variant="outline" onClick={() => openChat("project", project.id)}>
             <MessageSquare className="h-3.5 w-3.5" />
-            Ir al chat
+            {/* en una ficha estrecha el botón se queda en «Chat» y el nombre del proyecto gana sitio */}
+            <span className="@max-2xl:hidden">Ir al chat</span>
+            <span className="@2xl:hidden">Chat</span>
           </Btn>
           <Btn
             variant="danger"
@@ -364,8 +371,9 @@ function ProjectPage({ project }: { project: Project }) {
         className="-ml-2 mt-3"
       />
 
-      <div className="mt-7 flex items-center justify-between border-b border-line-subtle pb-3">
+      <div className="mt-5 border-b border-line-subtle pb-3 md:mt-7">
         <Tabs
+          bleed="max-md:-mx-5 max-md:px-5"
           value={panel}
           onChange={setPanel}
           options={[

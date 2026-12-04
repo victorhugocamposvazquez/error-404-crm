@@ -138,11 +138,11 @@ function EmpresaList() {
             ]}
           />
         }
+        search={<FilterInput value={query} onChange={setQuery} placeholder="Filtrar empresa o ciudad" />}
       >
-        <FilterInput value={query} onChange={setQuery} placeholder="Filtrar empresa o ciudad" />
         <Btn variant="primary" kbd="C" onClick={() => openCreate("client")}>
           <Plus className="h-3.5 w-3.5" />
-          Nueva empresa
+          Nueva<span className="max-sm:hidden"> empresa</span>
         </Btn>
       </ViewHeader>
 
@@ -250,17 +250,17 @@ function EmpresaList() {
               </Empty>
             ) : (
               <div className="overflow-hidden rounded-2xl bg-surface shadow-card">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-subtle px-5 py-3 text-[13.5px] text-ink-3">
-                  <span className="min-w-0 flex-1 basis-[260px]">
-                    <span className="font-semibold tabular-nums text-ink">{captured.total.toLocaleString("es-ES")}</span> empresas captadas por trabajar, de
-                    más a menos nota
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-line-subtle px-4 py-3 text-[13.5px] text-ink-3 md:px-5">
+                  <span className="min-w-0 flex-1 sm:basis-[260px]">
+                    <span className="font-semibold tabular-nums text-ink">{captured.total.toLocaleString("es-ES")}</span> empresas
+                    <span className="max-sm:hidden"> captadas</span> por trabajar<span className="max-sm:hidden">, de más a menos nota</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setActiveView("prospeccion", divisionId)}
-                    className="inline-flex items-center gap-1 font-semibold text-ink-2 hover:text-ink hover:underline"
+                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-ink-2 hover:text-ink hover:underline"
                   >
-                    Filtrar y repartir en Prospección
+                    <span className="max-sm:hidden">Filtrar y repartir en</span> Prospección
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </button>
                 </div>

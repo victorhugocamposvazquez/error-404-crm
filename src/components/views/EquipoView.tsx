@@ -88,14 +88,14 @@ export function EquipoView() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-canvas">
-      <header className="px-4 pb-2 pt-6 md:px-8 md:pt-8">
+      <header className="px-4 pb-2 pt-4 md:px-8 md:pt-8">
         <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[30px]">Equipo</h1>
         <p className="mt-0.5 text-[13.5px] text-ink-3">
           Quién trabaja en este espacio y con qué rol.
         </p>
       </header>
 
-      <div className="w-full max-w-[760px] px-4 py-6 md:px-8">
+      <div className="w-full max-w-[760px] px-4 py-4 md:px-8 md:py-6">
         <h2 className="text-[14px] font-semibold text-ink">
           Personas <span className="ml-1 font-normal tabular-nums text-ink-3">{team.length}</span>
         </h2>

@@ -83,7 +83,7 @@ export function ScoreBreakdown({ prospect: p }: { prospect: Scored }) {
 }
 
 /** La nota como botón: al pulsarla se abre de dónde sale. */
-export function ScoreButton({ prospect: p, size = "md" }: { prospect: Scored; size?: "md" | "lg" }) {
+export function ScoreButton({ prospect: p, size = "md", hint = false }: { prospect: Scored; size?: "md" | "lg"; /** «Ver por qué» debajo de la nota, para que se sepa que se puede pulsar */ hint?: boolean }) {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -99,9 +99,16 @@ export function ScoreButton({ prospect: p, size = "md" }: { prospect: Scored; si
           e.stopPropagation();
           setOpen((o) => !o);
         }}
-        className={cx("shrink-0 rounded-[12px] transition hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong", open && "shadow-md")}
+        className={cx(
+          "group shrink-0 rounded-[12px] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-strong",
+          hint ? "flex flex-col items-center gap-1" : "hover:shadow-md",
+          open && !hint && "shadow-md"
+        )}
       >
-        <Score value={p.score} size={size} />
+        <span className={cx("rounded-[12px] transition", hint && "group-hover:shadow-md", hint && open && "shadow-md")}>
+          <Score value={p.score} size={size} />
+        </span>
+        {hint && <span className="whitespace-nowrap text-[12.5px] font-medium text-ink-3 underline decoration-line-strong underline-offset-2 group-hover:text-ink">Ver por qué</span>}
       </button>
       {open && (
         <Popover anchor={anchor} onClose={() => setOpen(false)} label="De dónde sale la nota" width={340}>

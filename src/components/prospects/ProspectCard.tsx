@@ -299,7 +299,7 @@ export function ProspectCard({
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="px-5 pb-5 pt-2">
           <div className="flex items-start gap-4">
-            <ScoreButton prospect={p} size="lg" />
+            <ScoreButton prospect={p} size="lg" hint />
             <div className="min-w-0 flex-1">
               <h2 className="text-[21px] font-semibold leading-snug tracking-[-0.01em] text-ink">{p.companyName}</h2>
               <p className="mt-0.5 text-[14.5px] text-ink-3">

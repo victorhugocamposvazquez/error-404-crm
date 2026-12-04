@@ -84,6 +84,57 @@ export interface ProspectEvent {
   outcome: Outcome | "";
   note: string;
   createdAt: string;
+  /** cómo estaba la empresa antes de esta llamada: lo que se recupera al deshacerla */
+  before?: CallState | null;
+  /** si se deshizo, cuándo y quién */
+  undoneAt?: string | null;
+  undoneBy?: string;
+}
+
+/** Lo que cambia una llamada en la empresa (y lo que vuelve atrás al deshacerla). */
+export type CallState = Pick<
+  Prospect,
+  "status" | "assignedTo" | "nextActionAt" | "attempts" | "lastOutcome" | "lastContactAt" | "discardReason" | "promotedLeadId"
+>;
+
+export function callState(p: Prospect): CallState {
+  return {
+    status: p.status,
+    assignedTo: p.assignedTo,
+    nextActionAt: p.nextActionAt,
+    attempts: p.attempts,
+    lastOutcome: p.lastOutcome,
+    lastContactAt: p.lastContactAt,
+    discardReason: p.discardReason,
+    promotedLeadId: p.promotedLeadId,
+  };
+}
+
+/** La única llamada que se puede deshacer: la última que sigue en pie. Deshacer otra dejaría el estado sin sentido. */
+export function undoableCall(events: ProspectEvent[]): ProspectEvent | undefined {
+  return [...events]
+    .filter((e) => e.kind === "call" && e.outcome && !e.undoneAt)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+}
+
+/**
+ * Cómo queda la empresa al deshacer una llamada. Si la llamada guardó cómo estaba antes, vuelve
+ * a eso; si es de antes de que se guardara, se quita el intento y vuelve a la cola de hoy.
+ * La oportunidad que creó una «Interesada» deja de estar enlazada (quien deshace decide si la borra).
+ */
+export function undoCallPatch(event: ProspectEvent, p: Prospect, events: ProspectEvent[], now: Date): Partial<Prospect> {
+  if (event.before) return { ...event.before, promotedLeadId: event.outcome === "interested" ? null : event.before.promotedLeadId };
+  const previous = events
+    .filter((e) => e.id !== event.id && e.kind === "call" && e.outcome && !e.undoneAt && e.createdAt < event.createdAt)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const closed = event.outcome === "interested" || event.outcome === "not_interested" || event.outcome === "wrong_number" || event.outcome === "do_not_contact";
+  return {
+    attempts: Math.max(0, p.attempts - 1),
+    lastOutcome: previous?.outcome ?? "",
+    lastContactAt: previous?.createdAt ?? null,
+    nextActionAt: now.toISOString(),
+    ...(closed ? { status: "qualified" as ProspectStatus, discardReason: "", promotedLeadId: null } : {}),
+  };
 }
 
 export interface ProspectFilters {
@@ -406,6 +457,26 @@ export function patchToRow(patch: Partial<Prospect>): Record<string, unknown> {
   return row;
 }
 
+/** La foto de antes de una llamada, tal y como se guarda en la base (mismas columnas que la empresa). */
+export function callStateToRow(c: CallState): Record<string, unknown> {
+  return patchToRow(c);
+}
+export function rowToCallState(r: unknown): CallState | null {
+  if (!r || typeof r !== "object") return null;
+  const o = r as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+  return {
+    status: (str(o.status) ?? "qualified") as ProspectStatus,
+    assignedTo: str(o.assigned_to),
+    nextActionAt: str(o.next_action_at),
+    attempts: Number(o.attempts) || 0,
+    lastOutcome: (str(o.last_outcome) ?? "") as Outcome | "",
+    lastContactAt: str(o.last_contact_at),
+    discardReason: typeof o.discard_reason === "string" ? o.discard_reason : "",
+    promotedLeadId: str(o.promoted_lead_id),
+  };
+}
+
 /* ── Trabajo: estados, llamadas y cola ──────────────────────────────────── */
 
 export function workState(p: Pick<Prospect, "status" | "attempts">): WorkState {
@@ -469,6 +540,7 @@ export function applyOutcome(
       outcome,
       note,
       createdAt: ctx.now.toISOString(),
+      before: callState(p),
     },
   };
 }

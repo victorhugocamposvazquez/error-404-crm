@@ -4,6 +4,8 @@ import { test } from "node:test";
 import {
   Prospect,
   applyOutcome,
+  undoCallPatch,
+  undoableCall,
   callbackOptions,
   captureToRow,
   inQueue,
@@ -363,4 +365,42 @@ test("el filtro «abiertas» deja fuera las que ya son oportunidad, están desca
   assert.equal(matches(base({ status: "promoted" }), { open: true }), false);
   assert.equal(matches(base({ status: "discarded" }), { open: true }), false);
   assert.equal(matches(base({ status: "do_not_contact" }), { open: true }), false);
+});
+
+test("deshacer una llamada deja la empresa como estaba antes", () => {
+  const now = new Date(2026, 11, 3, 16, 0);
+  const before = base({ attempts: 1, lastOutcome: "no_answer", nextActionAt: "2026-12-03T09:00:00.000Z", assignedTo: "m1" });
+  const { patch, event } = applyOutcome(before, "not_interested", { now, memberId: "m1", memberName: "Hugo", note: "Ya tienen" });
+  const after: Prospect = { ...before, ...patch };
+  const ev = { ...event, id: "e2" };
+  const back = undoCallPatch(ev, after, [ev], now);
+  assert.equal(back.status, before.status);
+  assert.equal(back.attempts, 1);
+  assert.equal(back.lastOutcome, "no_answer");
+  assert.equal(back.discardReason, "");
+  assert.equal(back.nextActionAt, "2026-12-03T09:00:00.000Z");
+});
+
+test("deshacer una «Interesada» suelta la oportunidad", () => {
+  const now = new Date(2026, 11, 3, 16, 0);
+  const p = base();
+  const { patch, event } = applyOutcome(p, "interested", { now, memberId: "m1", memberName: "Hugo" });
+  const after: Prospect = { ...p, ...patch, promotedLeadId: "lead-1" };
+  const back = undoCallPatch({ ...event, id: "e1" }, after, [], now);
+  assert.equal(back.status, p.status);
+  assert.equal(back.promotedLeadId, null);
+});
+
+test("una llamada antigua, sin foto de antes, se deshace quitando el intento y volviendo a la cola", () => {
+  const now = new Date(2026, 11, 3, 16, 0);
+  const old = { id: "e1", prospectId: "p", memberId: "m1", memberName: "Hugo", kind: "call" as const, outcome: "no_answer" as const, note: "", createdAt: "2026-12-01T10:00:00.000Z" };
+  const last = { ...old, id: "e2", outcome: "wrong_number" as const, createdAt: "2026-12-02T10:00:00.000Z" };
+  const p = base({ attempts: 2, status: "discarded", discardReason: "Teléfono erróneo", lastOutcome: "wrong_number" });
+  assert.equal(undoableCall([old, last])?.id, "e2", "solo la última");
+  assert.equal(undoableCall([old, { ...last, undoneAt: "2026-12-03T10:00:00.000Z" }])?.id, "e1", "deshecha la última, la anterior");
+  const back = undoCallPatch(last, p, [old, last], now);
+  assert.deepEqual(
+    { attempts: back.attempts, status: back.status, lastOutcome: back.lastOutcome, discardReason: back.discardReason, next: back.nextActionAt },
+    { attempts: 1, status: "qualified", lastOutcome: "no_answer", discardReason: "", next: now.toISOString() }
+  );
 });

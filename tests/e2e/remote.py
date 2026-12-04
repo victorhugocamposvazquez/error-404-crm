@@ -92,7 +92,7 @@ def handle(route):
     if path == "/rest/v1/rpc/prospect_stats":
         groups = {}
         for e in DB["prospect_events"]:
-            if e.get("kind") == "call" and e.get("outcome"):
+            if e.get("kind") == "call" and e.get("outcome") and not e.get("undone_at"):
                 key = (e["member_id"], e["member_name"], e["outcome"]); groups[key] = groups.get(key, 0) + 1
         return out(200, [{"member_id": m, "member_name": name, "outcome": o, "total": t} for (m, name, o), t in groups.items()])
     if path.startswith("/rest/v1/"):
@@ -332,8 +332,15 @@ with sync_playwright() as p:
     at = datetime.fromisoformat(str(a1.get("next_action_at") or "1970-01-01T00:00:00Z").replace("Z", "+00:00")).astimezone()
     ok("la rellamada queda para el día y la hora elegidos, y quien llama se la queda",
        (at.day, at.hour, at.minute) == (15, 12, 30) and a1.get("last_outcome") == "callback" and a1.get("assigned_to") == member, str(a1.get("next_action_at")))
+    # Deshacer la última llamada: la empresa vuelve a como estaba y la llamada queda tachada, no borrada.
+    card.get_by_role("button", name="Deshacer").click(); pg.wait_for_timeout(900)
+    a1 = next(x for x in DB["prospects"] if x["company_name"] == "Agencia 1")
+    cb = next((e for e in DB["prospect_events"] if e.get("outcome") == "callback"), {})
+    ok("deshacer la llamada devuelve la empresa a como estaba y la deja en el historial, firmada",
+       a1.get("attempts") == 0 and a1.get("last_outcome") in ("", None) and a1.get("next_action_at") in (None, "") and cb.get("undone_by") == member and cb.get("undone_at")
+       and card.get_by_text("Deshecha por Ana Admin").count() == 1, str((a1.get("attempts"), a1.get("last_outcome"), cb)))
     shut(); pg.get_by_role("button", name="Medición", exact=True).click(); pg.wait_for_timeout(500)
-    ok("la medición cuenta las llamadas por persona", pg.get_by_text("Ana Admin").count() >= 1 and pg.get_by_text("2 · 67 %").count() == 1)
+    ok("la medición cuenta las llamadas por persona, sin las deshechas", pg.get_by_text("Ana Admin").count() >= 1 and pg.get_by_text("1 · 50 %").count() == 1)
 
     pg.get_by_role("button", name="Cerrar sesión").click()
     expect(pg.get_by_role("heading", name="Bienvenido de nuevo")).to_be_visible()

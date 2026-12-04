@@ -11,6 +11,8 @@ import {
   ProspectFilters,
   endOfDay,
   importRowToProspect,
+  callStateToRow,
+  rowToCallState,
   inQueue,
   isOpen,
   matches,
@@ -48,6 +50,8 @@ export interface ProspectsApi {
   events(prospectId: string): Promise<ProspectEvent[]>;
   update(id: string, patch: Partial<Prospect>): Promise<void>;
   addEvent(event: Omit<ProspectEvent, "id">): Promise<void>;
+  /** Marca una llamada como deshecha (no se borra del historial). */
+  undoEvent(id: string, by: { id: string; name: string }): Promise<void>;
   /** Reparte a una persona las `count` mejores sin asignar del filtro. Devuelve cuántas. */
   assign(filters: ProspectFilters, scope: string[] | null, to: { id: string; name: string }, count: number, by: { id: string; name: string }): Promise<number>;
   importRows(rows: ImportRow[], vertical: string, onProgress: (done: number) => void): Promise<{ nuevas: number; actualizadas: number }>;
@@ -147,7 +151,7 @@ function remoteApi(session: RemoteSession): ProspectsApi {
     async events(prospectId) {
       const { data, error } = await client
         .from("prospect_events")
-        .select("id,prospect_id,member_id,member_name,kind,outcome,note,created_at")
+        .select("id,prospect_id,member_id,member_name,kind,outcome,note,created_at,before,undone_at,undone_by_name")
         .eq("prospect_id", prospectId)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -161,6 +165,9 @@ function remoteApi(session: RemoteSession): ProspectsApi {
         outcome: (r.outcome ?? "") as ProspectEvent["outcome"],
         note: String(r.note ?? ""),
         createdAt: String(r.created_at),
+        before: rowToCallState(r.before),
+        undoneAt: (r.undone_at as string | null) ?? null,
+        undoneBy: String(r.undone_by_name ?? ""),
       }));
     },
     async update(id, patch) {
@@ -177,8 +184,17 @@ function remoteApi(session: RemoteSession): ProspectsApi {
         kind: event.kind,
         outcome: event.outcome,
         note: event.note,
+        ...(event.before ? { before: callStateToRow(event.before) } : {}),
       });
       fail(error, "No se pudo apuntar en el historial");
+      changed();
+    },
+    async undoEvent(id, by) {
+      const { error } = await client
+        .from("prospect_events")
+        .update({ undone_at: new Date().toISOString(), undone_by: by.id, undone_by_name: by.name })
+        .eq("id", id);
+      fail(error, "No se pudo deshacer");
       changed();
     },
     async assign(filters, scope, to, count, by) {
@@ -359,6 +375,11 @@ function localApi(): ProspectsApi {
       local().events.push({ ...event, id: newId() });
       changed();
     },
+    async undoEvent(id, by) {
+      const s = local();
+      s.events = s.events.map((e) => (e.id === id ? { ...e, undoneAt: new Date().toISOString(), undoneBy: by.name } : e));
+      changed();
+    },
     async assign(filters, scope, to, count, by) {
       const s = local();
       const picked = s.prospects
@@ -398,7 +419,7 @@ function localApi(): ProspectsApi {
     async stats(from) {
       const groups = new Map<string, CallStat>();
       for (const e of local().events) {
-        if (e.kind !== "call" || !e.outcome || new Date(e.createdAt) < from) continue;
+        if (e.kind !== "call" || !e.outcome || e.undoneAt || new Date(e.createdAt) < from) continue;
         const key = `${e.memberId}|${e.outcome}`;
         const g = groups.get(key) ?? { memberId: e.memberId, memberName: e.memberName, outcome: e.outcome, total: 0 };
         g.total++;

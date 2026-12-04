@@ -592,19 +592,10 @@ export function ProspectCard({
           <Block title="Software actual · planes y cuota inicial">
             <div className="space-y-3">
               {lookupSoftwarePricing(p.software).map((sw) => (
-                <div key={sw.name} className="rounded-[12px] bg-hover/70 p-3.5 text-[14px]">
+                <div key={sw.name} className="rounded-[12px] bg-ok-soft/60 p-4 text-[14px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-ink">{sw.name}</span>
-                    <span
-                      className={cx(
-                        "rounded-full px-2.5 py-0.5 text-[12px] font-semibold",
-                        sw.hasSetupFee === "no"
-                          ? "bg-ok-soft text-ok"
-                          : sw.hasSetupFee === "si"
-                          ? "bg-warn-soft text-warn"
-                          : "bg-surface text-ink-2"
-                      )}
-                    >
+                    <span className="text-[15.5px] font-bold text-ok">{sw.name}</span>
+                    <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-[12.5px] font-bold text-ok">
                       {sw.hasSetupFee === "no"
                         ? "Sin cuota inicial"
                         : sw.hasSetupFee === "si"
@@ -612,18 +603,18 @@ export function ProspectCard({
                         : "Cuota inicial variable"}
                     </span>
                   </div>
-                  <dl className="mt-2 space-y-1.5 text-[13.5px] leading-relaxed">
+                  <dl className="mt-2.5 space-y-1.5 text-[14px] leading-relaxed">
                     <div>
-                      <dt className="inline font-medium text-ink-3">Planes posibles: </dt>
-                      <dd className="inline text-ink">{sw.plans}</dd>
+                      <dt className="inline font-semibold text-ink-2">Planes posibles: </dt>
+                      <dd className="inline font-bold text-ok">{sw.plans}</dd>
                     </div>
                     <div>
-                      <dt className="inline font-medium text-ink-3">Cuota inicial / alta: </dt>
-                      <dd className="inline text-ink-2">{sw.setupFee}</dd>
+                      <dt className="inline font-semibold text-ink-2">Cuota inicial / alta: </dt>
+                      <dd className="inline font-bold text-ok">{sw.setupFee}</dd>
                     </div>
                     <div>
                       <dt className="inline font-medium text-ink-3">Modelo: </dt>
-                      <dd className="inline text-ink-3">{sw.model}</dd>
+                      <dd className="inline text-ink-2">{sw.model}</dd>
                     </div>
                   </dl>
                 </div>

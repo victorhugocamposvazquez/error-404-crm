@@ -253,7 +253,19 @@ export function ProspectRow({
       <button type="button" aria-current={current ? "true" : undefined} className="flex min-w-0 flex-1 flex-col text-left focus-visible:outline-none focus-visible:underline">
         <span className="truncate text-[15px] font-semibold text-ink">{p.companyName}</span>
         <span className="truncate text-[13.5px] text-ink-3">
-          {[place, p.software, p.franchise].filter(Boolean).join(" · ") || "Sin dirección"}
+          {place || (!p.software && !p.franchise ? "Sin dirección" : "")}
+          {p.software && (
+            <>
+              {place ? " · " : ""}
+              <strong className="font-bold text-ok">{p.software}</strong>
+            </>
+          )}
+          {p.franchise && (
+            <>
+              {place || p.software ? " · " : ""}
+              {p.franchise}
+            </>
+          )}
         </span>
       </button>
       {queue ? (

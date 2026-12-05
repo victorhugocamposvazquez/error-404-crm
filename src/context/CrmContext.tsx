@@ -151,7 +151,8 @@ interface CrmContextValue {
   createProjectFromTemplate: (
     templateId: string,
     clientId: string,
-    customName?: string
+    customName?: string,
+    clientOverride?: Client
   ) => Project | null;
 
   addTask: (task: Omit<Task, "id">) => Task;
@@ -729,9 +730,9 @@ export function CrmProvider({
   );
 
   const createProjectFromTemplate = useCallback(
-    (templateId: string, clientId: string, customName?: string) => {
+    (templateId: string, clientId: string, customName?: string, clientOverride?: Client) => {
       const tpl = templates.find((t) => t.id === templateId);
-      const client = clients.find((c) => c.id === clientId);
+      const client = clientOverride ?? clients.find((c) => c.id === clientId);
       if (!tpl || !client) return null;
 
       const today = isoDay();

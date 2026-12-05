@@ -73,7 +73,7 @@ export function ImportDialog({ open, onClose, api }: { open: boolean; onClose: (
 
   return (
     <Dialog open={open} onClose={() => !uploading && onClose()} label="Subir empresas" width={540}>
-      <div className="p-5 md:p-6">
+      <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))] md:p-6">
         <h2 className={title}>Subir empresas</h2>
         {result ? (
           <>
@@ -213,7 +213,7 @@ export function AssignDialog({
 
   return (
     <Dialog open={open} onClose={onClose} label="Repartir empresas" width={520}>
-      <form onSubmit={give} className="p-5 md:p-6">
+      <form onSubmit={give} className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))] md:p-6">
         <h2 className={title}>Repartir empresas</h2>
         <p className={lead}>
           Se entregan primero las de más nota que nadie tiene todavía{hasFilters(filters) ? ", dentro de los filtros que has puesto" : ""}. Le aparecerán en
@@ -275,7 +275,7 @@ export function SegmentDialog({ open, onClose, onSave }: { open: boolean; onClos
   return (
     <Dialog open={open} onClose={onClose} label="Guardar segmento" width={460}>
       <form
-        className="p-5 md:p-6"
+        className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))] md:p-6"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim()) return;

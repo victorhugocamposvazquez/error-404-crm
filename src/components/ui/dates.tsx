@@ -120,8 +120,9 @@ export function Calendar({ value, onPick, min }: { value: string; onPick: (day: 
 
 const shortcut = "h-8 rounded-full bg-hover px-3 text-[13px] font-medium text-ink-2 transition hover:text-ink";
 
-/** Aspecto de la fecha dentro de una ficha: discreta hasta que se pasa por encima. */
-export const quietDate = "h-9 w-full rounded-lg px-2 text-[14px] text-ink transition hover:bg-hover";
+/** Aspecto de la fecha dentro de una ficha: discreta en escritorio y con fondo suave en móvil para indicar que se edita. */
+export const quietDate =
+  "h-9 w-full rounded-lg px-2.5 text-[14px] text-ink transition max-md:bg-hover/65 md:px-2 md:hover:bg-hover";
 
 /** Una fecha que se elige en un calendario. Enseña «Hoy», «Mañana» o «mié 9 dic». */
 export function DateField({

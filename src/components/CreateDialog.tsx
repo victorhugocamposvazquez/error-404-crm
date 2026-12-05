@@ -90,36 +90,54 @@ function CreateForm({ initial }: { initial: CreateState }) {
   const [creatingClient, setCreatingClient] = useState(false);
   const [newClientName, setNewClientName] = useState("");
   const [newClientContact, setNewClientContact] = useState("");
+  const [newClientPhone, setNewClientPhone] = useState("");
   const [more, setMore] = useState(false);
 
   const nameRef = useRef<HTMLInputElement>(null);
-  useEffect(() => nameRef.current?.focus(), [kind]);
+  useEffect(() => {
+    // Solo enfocar automáticamente en escritorio para no abrir el teclado en móvil al abrir el diálogo.
+    if (typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches) {
+      nameRef.current?.focus();
+    }
+  }, [kind]);
 
   const copy = COPY[kind];
   const clientOptions = clients
     .filter((c) => !division || c.divisionId === division)
     .map((c) => ({ value: c.id, label: c.companyName }));
   const client = clients.find((c) => c.id === clientId);
-  const ready = !!name.trim() && (kind !== "project" || !!client);
+  const existingInlineClient =
+    kind === "project" && creatingClient && newClientName.trim()
+      ? clientForLead({ divisionId: division || divisions[0]?.id || "", companyName: newClientName }, clients)
+      : undefined;
+  const canCreateInlineClient = creatingClient && !!newClientName.trim();
+  const ready = !!name.trim() && (kind !== "project" || !!client || canCreateInlineClient);
 
-  const createInlineClient = () => {
+  const buildInlineClient = () => {
     const trimmed = newClientName.trim();
-    if (!trimmed) return;
-    const created = crm.addClient({
+    if (!trimmed) return null;
+    if (existingInlineClient) return existingInlineClient;
+    return crm.addClient({
       divisionId: division || divisions[0]?.id || "",
       companyName: trimmed,
       contactName: newClientContact.trim(),
       email: "",
-      phone: "",
+      phone: newClientPhone.trim(),
       sector: "",
       status: "onboarding",
       health: "excelente",
       ownerId: owner,
       notes: "",
     });
+  };
+
+  const createInlineClient = () => {
+    const created = buildInlineClient();
+    if (!created) return;
     setClientId(created.id);
     setNewClientName("");
     setNewClientContact("");
+    setNewClientPhone("");
     setCreatingClient(false);
   };
 
@@ -164,10 +182,12 @@ function CreateForm({ initial }: { initial: CreateState }) {
         notes: notes.trim(),
       });
       if (!more) crm.openDetail("clientes", created.id, created.divisionId || null);
-    } else if (client) {
+    } else {
+      const targetClient = creatingClient ? buildInlineClient() : client;
+      if (!targetClient) return;
       const project = crm.addProject({
-        divisionId: client.divisionId,
-        clientId: client.id,
+        divisionId: targetClient.divisionId,
+        clientId: targetClient.id,
         name: name.trim(),
         summary: second.trim(),
         serviceType: service,
@@ -177,7 +197,15 @@ function CreateForm({ initial }: { initial: CreateState }) {
         targetDate: date,
         ownerId: owner,
       });
-      if (!more) crm.openDetail("proyectos", project.id, project.divisionId || null);
+      if (more) {
+        setClientId(targetClient.id);
+        setCreatingClient(false);
+        setNewClientName("");
+        setNewClientContact("");
+        setNewClientPhone("");
+      } else {
+        crm.openDetail("proyectos", project.id, project.divisionId || null);
+      }
     }
 
     if (more) {
@@ -190,7 +218,9 @@ function CreateForm({ initial }: { initial: CreateState }) {
       setPhone("");
       setSector("");
       setNotes("");
-      nameRef.current?.focus();
+      if (typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches) {
+        nameRef.current?.focus();
+      }
     } else {
       crm.closeCreate();
     }
@@ -363,19 +393,65 @@ function CreateForm({ initial }: { initial: CreateState }) {
                     placeholder="Nombre de la empresa *"
                     className={inputCls}
                   />
-                  <div className="flex flex-wrap items-center gap-2">
+                  {existingInlineClient && (
+                    <p
+                      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-info-soft px-3 py-2 text-[13px] text-info"
+                      role="status"
+                    >
+                      <span>Ya existe {existingInlineClient.companyName}.</span>
+                      <button
+                        type="button"
+                        className="font-semibold underline"
+                        onClick={() => {
+                          setClientId(existingInlineClient.id);
+                          setNewClientName("");
+                          setNewClientContact("");
+                          setNewClientPhone("");
+                          setCreatingClient(false);
+                        }}
+                      >
+                        Usar ese cliente
+                      </button>
+                    </p>
+                  )}
+                  <div className="grid gap-2 sm:grid-cols-2">
                     <input
                       value={newClientContact}
                       onChange={(e) => setNewClientContact(e.target.value)}
                       placeholder="Persona de contacto (opcional)"
-                      className={`${inputCls} min-w-[160px] flex-1`}
+                      className={inputCls}
                     />
+                    <input
+                      type="tel"
+                      value={newClientPhone}
+                      onChange={(e) => setNewClientPhone(e.target.value)}
+                      placeholder="Teléfono (opcional)"
+                      className={inputCls}
+                    />
+                  </div>
+                  {divisions.length > 1 && (
+                    <SelectMenu
+                      label="División del cliente"
+                      value={division}
+                      options={divisionOptions(divisions)}
+                      onChange={setDivision}
+                      size="md"
+                      fullWidth
+                    />
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                    <span className="text-[12.5px] text-ink-3">
+                      {existingInlineClient
+                        ? "Se vinculará a ese cliente al crear el proyecto."
+                        : "Se creará el cliente al guardar el proyecto."}
+                    </span>
                     <Btn
-                      variant="primary"
+                      variant="outline"
                       disabled={!newClientName.trim()}
                       onClick={createInlineClient}
+                      className="h-9 px-3 text-[13px]"
                     >
-                      Crear y seleccionar
+                      {existingInlineClient ? "Seleccionar" : "Crear ahora"}
                     </Btn>
                   </div>
                 </div>

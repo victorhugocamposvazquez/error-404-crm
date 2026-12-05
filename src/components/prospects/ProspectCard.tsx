@@ -4,7 +4,7 @@
 // un botón por cada cosa que puede pasar en la llamada y todo lo hablado hasta hoy.
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Globe, Mail, MapPin, MessageCircle, Pencil, Phone, RotateCcw, SkipForward, Undo2, X } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Globe, Mail, MapPin, MessageCircle, Pencil, Phone, RotateCcw, SkipForward, Undo2, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { lookupSoftwarePricing } from "@/lib/software-pricing";
 import { ProspectsApi } from "@/lib/data/prospects";
@@ -640,6 +640,7 @@ export function ProspectCard({
                 <Menu value={p.assignedTo ?? NOBODY} options={memberMenu} onChange={assign} label="Quién la lleva" className="flex h-9 w-full items-center gap-2 rounded-lg bg-hover/55 px-2.5 text-left text-[14.5px] text-ink transition hover:bg-hover">
                   <MemberAvatar member={assignee} size="sm" />
                   <span className="truncate">{assignee?.name ?? "Sin asignar"}</span>
+                  <ChevronDown className="ml-auto h-3.5 w-3.5 shrink-0 text-ink-4" />
                 </Menu>
               </dd>
             </div>
@@ -648,11 +649,12 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 text-ink-3">Teléfono</dt>
               <dd className="min-w-0 flex-1">
                 <Field
+                  tinted
                   label="Teléfono"
                   type="tel"
                   value={p.phone}
                   placeholder="Añadir teléfono"
-                  className="bg-hover/55 px-2.5 tabular-nums hover:bg-hover"
+                  className="tabular-nums"
                   onCommit={(v) => {
                     const nextPhone = v.trim();
                     const mobile = isMobile(nextPhone);
@@ -670,11 +672,12 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 text-ink-3">Email</dt>
               <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
                 <Field
+                  tinted
                   label="Email"
                   type="email"
                   value={p.email}
                   placeholder="Añadir email"
-                  className="flex-1 bg-hover/55 px-2.5 hover:bg-hover"
+                  className="flex-1"
                   onCommit={(v) => void save({ email: v.trim() })}
                 />
                 {p.email && p.emailMxValid === false && (
@@ -687,10 +690,10 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 text-ink-3">Web</dt>
               <dd className="min-w-0 flex-1">
                 <Field
+                  tinted
                   label="Web"
                   value={p.website}
                   placeholder="https://…"
-                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ website: v.trim() })}
                 />
               </dd>
@@ -700,10 +703,10 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 pt-2 text-ink-3">Dirección</dt>
               <dd className="min-w-0 flex-1">
                 <Field
+                  tinted
                   label="Dirección"
                   value={p.address || place}
                   placeholder="Añadir dirección"
-                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ address: v.trim() })}
                 />
               </dd>
@@ -713,10 +716,10 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 text-ink-3">Programa</dt>
               <dd className="min-w-0 flex-1">
                 <Field
+                  tinted
                   label="Programa o CRM actual"
                   value={p.software}
                   placeholder="No se le ve ninguno"
-                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ software: v.trim() })}
                 />
               </dd>
@@ -726,10 +729,10 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 text-ink-3">Franquicia</dt>
               <dd className="min-w-0 flex-1">
                 <Field
+                  tinted
                   label="Franquicia"
                   value={p.franchise}
                   placeholder="Independiente"
-                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ franchise: v.trim() })}
                 />
               </dd>
@@ -747,10 +750,10 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 text-ink-3">Razón social</dt>
               <dd className="min-w-0 flex-1">
                 <Field
+                  tinted
                   label="Razón social"
                   value={p.legalName}
                   placeholder="Añadir razón social"
-                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ legalName: v.trim() })}
                 />
               </dd>
@@ -760,10 +763,11 @@ export function ProspectCard({
               <dt className="w-[104px] shrink-0 text-ink-3">CIF</dt>
               <dd className="min-w-0 flex-1">
                 <Field
+                  tinted
                   label="CIF"
                   value={p.cif}
                   placeholder="Añadir CIF"
-                  className="bg-hover/55 px-2.5 tabular-nums hover:bg-hover"
+                  className="tabular-nums"
                   onCommit={(v) => void save({ cif: v.trim().toUpperCase() })}
                 />
               </dd>
@@ -777,7 +781,7 @@ export function ProspectCard({
             onCommit={(notes) => save({ notes })}
             label="Notas de la empresa"
             placeholder="Lo que convenga recordar: con quién hablar, a qué hora pillarles…"
-            className="-mx-2 !w-[calc(100%+1rem)]"
+            className="md:-mx-2 md:!w-[calc(100%+1rem)]"
           />
         </Block>
 

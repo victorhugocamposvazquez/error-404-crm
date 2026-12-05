@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { RefreshCw, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 
 const CLIENT_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "";
 const POLL_MS = 3 * 60 * 1000;
@@ -11,9 +11,22 @@ const POLL_MS = 3 * 60 * 1000;
  * en PWA instalada en iOS/Android) y muestra un aviso discreto arriba para recargar.
  */
 export function UpdateBanner() {
-  const [hasUpdate, setHasUpdate] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
+  const [serverVersion, setServerVersion] = useState<string | null>(null);
+  const [dismissedVersion, setDismissedVersion] = useState<string | null>(null);
   const [reloading, setReloading] = useState(false);
+
+  // Limpia el parámetro de recarga forzada si venimos de aplicar una actualización.
+  useEffect(() => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("_v")) {
+        url.searchParams.delete("_v");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      /* ignorar si history no está disponible */
+    }
+  }, []);
 
   const check = useCallback(async () => {
     if (!CLIENT_VERSION || CLIENT_VERSION === "dev") return;
@@ -25,7 +38,7 @@ export function UpdateBanner() {
       if (!res.ok) return;
       const data = (await res.json()) as { version?: string };
       if (data.version && data.version !== "dev" && data.version !== CLIENT_VERSION) {
-        setHasUpdate(true);
+        setServerVersion(data.version);
       }
     } catch {
       /* sin red o temporalmente inaccesible */
@@ -38,15 +51,19 @@ export function UpdateBanner() {
     const onVisible = () => {
       if (document.visibilityState === "visible") void check();
     };
-    const onFocus = () => void check();
+    const onWake = () => void check();
 
     document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onFocus);
+    window.addEventListener("focus", onWake);
+    window.addEventListener("pageshow", onWake);
+    window.addEventListener("online", onWake);
     return () => {
       window.clearTimeout(initial);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onWake);
+      window.removeEventListener("pageshow", onWake);
+      window.removeEventListener("online", onWake);
     };
   }, [check]);
 
@@ -64,22 +81,36 @@ export function UpdateBanner() {
     } catch {
       /* recargamos igualmente */
     }
-    window.location.reload();
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("_v", serverVersion || String(Date.now()));
+      window.location.replace(url.toString());
+    } catch {
+      window.location.reload();
+    }
   };
 
-  if (!hasUpdate || dismissed) return null;
+  if (!serverVersion || dismissedVersion === serverVersion) return null;
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="flex shrink-0 items-center justify-between gap-3 border-b border-line-subtle bg-div-soft px-4 py-2 text-[13.5px] text-div-ink md:px-6"
+      className="flex shrink-0 items-center justify-between gap-2.5 border-b border-line-subtle bg-div-soft px-3.5 py-2 text-[13.5px] text-div-ink md:px-6"
     >
       <div className="flex min-w-0 items-center gap-2">
-        <RefreshCw className="h-3.5 w-3.5 shrink-0" />
-        <span className="truncate font-medium">Hay una nueva versión del CRM disponible.</span>
+        <RefreshCw className={reloading ? "h-3.5 w-3.5 shrink-0 animate-spin" : "h-3.5 w-3.5 shrink-0"} />
+        <span className="truncate font-medium sm:hidden">Nueva versión disponible</span>
+        <span className="hidden truncate font-medium sm:inline">Hay una nueva versión del CRM disponible.</span>
       </div>
       <div className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setDismissedVersion(serverVersion)}
+          className="inline-flex h-8 items-center rounded-lg px-2.5 text-[13px] font-medium text-div-ink/80 transition hover:bg-hover hover:text-ink"
+        >
+          Luego
+        </button>
         <button
           type="button"
           disabled={reloading}
@@ -87,14 +118,6 @@ export function UpdateBanner() {
           className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-btn px-3 text-[13px] font-semibold text-btn-ink shadow-sm transition hover:bg-btn-hover disabled:opacity-60"
         >
           {reloading ? "Actualizando…" : "Actualizar"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setDismissed(true)}
-          aria-label="Ocultar aviso de actualización"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-div-ink/75 transition hover:bg-hover hover:text-ink"
-        >
-          <X className="h-4 w-4" />
         </button>
       </div>
     </div>

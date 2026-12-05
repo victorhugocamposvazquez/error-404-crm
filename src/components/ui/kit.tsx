@@ -333,7 +333,7 @@ export interface Option<T extends string> {
 }
 
 export const propBtn =
-  "flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 text-left text-[14px] text-ink transition hover:bg-hover";
+  "flex h-9 w-full min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-left text-[14px] text-ink transition max-md:bg-hover/65 md:px-2 md:hover:bg-hover";
 
 /** Botón que abre una lista de opciones. Flechas, Intro o el número de la opción para elegir. */
 export function Menu<T extends string>({
@@ -733,8 +733,8 @@ export function Section({
 
 /* ── Campos que guardan al salir ─────────────────────────────────────────── */
 
-const quiet =
-  "w-full rounded-lg bg-transparent px-2 text-ink placeholder:text-ink-4 transition hover:bg-hover focus:bg-surface focus:shadow-md focus:outline-none";
+const quietBase =
+  "w-full rounded-lg text-ink placeholder:text-ink-4 transition focus:bg-surface focus:shadow-md focus:ring-2 focus:ring-line-strong focus:outline-none";
 
 /** Campo de una línea. Guarda al salir o con Intro; Esc deshace. Para fechas, `DateField` (ui/dates). */
 export function Field({
@@ -745,6 +745,7 @@ export function Field({
   placeholder,
   className,
   display,
+  tinted = false,
 }: {
   value: string;
   onCommit: (v: string) => void;
@@ -755,6 +756,8 @@ export function Field({
   className?: string;
   /** cómo se enseña el valor mientras no se edita, p. ej. «4.200 €» */
   display?: (v: string) => string;
+  /** fondo suave siempre visible (útil cuando convive con datos de solo lectura) */
+  tinted?: boolean;
 }) {
   const [v, setV] = useState(value);
   const [editing, setEditing] = useState(false);
@@ -776,7 +779,14 @@ export function Field({
         if (e.key === "Enter") (e.target as HTMLInputElement).blur();
         if (e.key === "Escape") setV(value);
       }}
-      className={cx(quiet, "h-9 text-[14px]", className)}
+      className={cx(
+        quietBase,
+        tinted
+          ? "bg-hover/55 px-2.5 hover:bg-hover"
+          : "max-md:bg-hover/65 max-md:px-2.5 md:bg-transparent md:px-2 md:hover:bg-hover",
+        "h-9 text-[14px]",
+        className
+      )}
     />
   );
 }
@@ -822,7 +832,14 @@ export function Area({
           (e.target as HTMLTextAreaElement).blur();
         }
       }}
-      className={cx(quiet, "resize-none py-2 text-[15px] leading-[1.6] text-ink-2", className)}
+      className={cx(
+        quietBase,
+        oneLine
+          ? "bg-transparent px-2 hover:bg-hover"
+          : "max-md:bg-hover/60 max-md:px-2.5 md:bg-transparent md:px-2 md:hover:bg-hover",
+        "resize-none py-2 text-[15px] leading-[1.6] text-ink-2",
+        className
+      )}
     />
   );
 }
@@ -844,6 +861,7 @@ export function Dialog({
 }) {
   const isTop = useOverlay(open);
   const close = useRef(onClose);
+  const [vpBox, setVpBox] = useState<{ top: number; height: number } | null>(null);
   useEffect(() => {
     close.current = onClose;
   });
@@ -856,17 +874,43 @@ export function Dialog({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, isTop]);
+
+  // En iOS Safari/PWA, 100dvh no siempre se encoge al abrir el teclado virtual:
+  // seguimos visualViewport en pantallas estrechas para que la barra inferior del diálogo no quede tapada.
+  useEffect(() => {
+    if (!open || typeof window === "undefined" || !window.visualViewport) return;
+    const vv = window.visualViewport;
+    const sync = () => {
+      if (window.innerWidth >= 640) {
+        setVpBox(null);
+        return;
+      }
+      setVpBox({ top: Math.round(vv.offsetTop), height: Math.round(vv.height) });
+    };
+    sync();
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    window.addEventListener("resize", sync);
+    return () => {
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+      setVpBox(null);
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4"
+      className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center bg-scrim p-0 sm:inset-0 sm:h-auto sm:items-center sm:p-4"
+      style={vpBox ? { top: vpBox.top, height: vpBox.height } : undefined}
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop sm:max-h-[88dvh] sm:rounded-2xl"
+        className="flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop sm:max-h-[88dvh] sm:rounded-2xl"
         style={{ maxWidth: width }}
       >
         {children}

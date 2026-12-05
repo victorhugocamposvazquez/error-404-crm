@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const buildVersion =
   process.env.VERCEL_DEPLOYMENT_ID ||
   process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) ||
-  new Date().toISOString();
+  (process.env.NODE_ENV === "production" ? new Date().toISOString() : "dev");
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,

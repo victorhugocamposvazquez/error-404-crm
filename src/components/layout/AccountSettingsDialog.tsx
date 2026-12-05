@@ -199,9 +199,9 @@ export function AccountSettingsDialog({
 
   return (
     <Dialog open={open} onClose={onClose} label="Ajustes de cuenta y espacio" width={540}>
-      <div className="flex flex-col">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {/* Cabecera y pestañas */}
-        <div className="border-b border-line-subtle px-5 pt-5">
+        <div className="shrink-0 border-b border-line-subtle px-5 pt-5">
           <h2 className="text-[17.5px] font-semibold text-ink">Ajustes</h2>
           <p className="mt-0.5 text-[13.5px] text-ink-3">
             Gestiona tu perfil, credenciales de acceso y el nombre de tu empresa.
@@ -230,7 +230,7 @@ export function AccountSettingsDialog({
         </div>
 
         {/* Contenido */}
-        <div className="max-h-[70vh] overflow-y-auto p-5">
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))]">
           {tab === "perfil" && (
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div className="flex items-center gap-3.5">

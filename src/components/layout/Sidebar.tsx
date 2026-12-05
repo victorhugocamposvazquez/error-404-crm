@@ -174,7 +174,7 @@ function DivisionSwitcher({ compact = false }: { compact?: boolean }) {
 
       <Dialog open={adding} onClose={() => setAdding(false)} label="Nueva división" width={440}>
         <form
-          className="p-5"
+          className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))]"
           onSubmit={(e) => {
             e.preventDefault();
             create();
@@ -349,7 +349,7 @@ export function MobileTopBar() {
   };
 
   return (
-    <header className="relative z-20 flex shrink-0 items-center gap-2 bg-rail px-3 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] shadow-sm md:hidden">
+    <header className="relative z-20 flex shrink-0 items-center gap-2 bg-rail px-3 pb-2.5 pt-[calc(env(safe-area-inset-top)+14px)] shadow-sm md:hidden">
       <div className="min-w-0 flex-1">
         <div className="max-w-[230px]">
           <DivisionSwitcher compact />
@@ -398,7 +398,7 @@ export function MobileTabs() {
   return (
     <nav
       aria-label="Secciones"
-      className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(6px,calc(env(safe-area-inset-bottom)-8px))] pt-1 shadow-up md:hidden"
+      className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(4px,calc(env(safe-area-inset-bottom)-18px))] pt-0.5 shadow-up md:hidden"
     >
       {MAIN.filter((it) => it.mobile !== false).map((it) => {
         const isActive = activeView === it.id;
@@ -411,7 +411,7 @@ export function MobileTabs() {
             aria-current={isActive ? "page" : undefined}
             style={{ flexGrow: it.grow ?? 1 }}
             className={cx(
-              "flex min-h-[52px] basis-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px]",
+              "flex min-h-[46px] basis-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px]",
               isActive ? "font-bold text-div-ink" : "font-semibold text-ink-3"
             )}
           >

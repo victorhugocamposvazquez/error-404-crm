@@ -93,7 +93,7 @@ function TaskDialog({ message, onClose }: { message: ChatMessage | null; onClose
 
   return (
     <Dialog open={!!message} onClose={onClose} label="Crear tarea desde el mensaje" width={520}>
-      <form onSubmit={create} className="p-5 md:p-6">
+      <form onSubmit={create} className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))] md:p-6">
         <h2 className="text-[18px] font-semibold text-ink">Crear tarea desde el mensaje</h2>
         <p className="mt-1 text-[14px] text-ink-3">Queda enlazada al mensaje y aparece en las tareas del proyecto.</p>
         <label className="mt-5 block text-[13.5px] font-semibold text-ink-2">

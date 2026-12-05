@@ -7,6 +7,7 @@ import {
   Compass,
   FolderKanban,
   MessageSquare,
+  Plus,
   Search,
   Users,
 } from "lucide-react";
@@ -20,6 +21,7 @@ export function CommandPalette() {
     openProjectDetail,
     openDetail,
     openChat,
+    openCreate,
     clients,
     projects,
     leads,
@@ -91,21 +93,50 @@ export function CommandPalette() {
         onClick={() => setCommandOpen(false)}
       />
       <div className="relative z-10 w-full max-w-xl overflow-hidden rounded-2xl bg-surface shadow-pop">
-        <div className="flex items-center gap-3 border-b border-line-subtle px-4 py-2.5">
+        <div className="flex items-center gap-3 border-b border-line-subtle px-4 py-3">
           <Search className="h-4 w-4 text-ink-3" />
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Ir a un proyecto, cliente, lead o chat..."
-            className="w-full bg-transparent text-[13.5px] text-ink placeholder-ink-4 focus:outline-none"
+            placeholder="Buscar proyecto, empresa, oportunidad o crear…"
+            className="w-full bg-transparent text-[15px] text-ink placeholder-ink-4 focus:outline-none"
           />
-          <kbd className="rounded bg-hover px-2 py-0.5 text-[11.5px] text-ink-3">
+          <kbd className="rounded bg-hover px-2 py-0.5 text-[12px] text-ink-3">
             Esc
           </kbd>
         </div>
 
-        <div className="max-h-[60vh] overflow-y-auto p-2 space-y-4">
+        <div className="max-h-[60vh] overflow-y-auto p-2.5 space-y-4">
+          {!query.trim() && (
+            <div>
+              <p className="px-3 pb-1.5 pt-1 text-[12.5px] font-medium text-ink-3">
+                Acciones rápidas
+              </p>
+              <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
+                {(
+                  [
+                    ["lead", "Nueva oportunidad"],
+                    ["client", "Nueva empresa"],
+                    ["project", "Nuevo proyecto"],
+                  ] as const
+                ).map(([kind, label]) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => {
+                      setCommandOpen(false);
+                      openCreate(kind);
+                    }}
+                    className="flex items-center gap-2 rounded-[10px] bg-hover px-3 py-2.5 text-[13.5px] font-medium text-ink transition hover:bg-div-soft hover:text-div-ink"
+                  >
+                    <Plus className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {results.matchedProjects.length > 0 && (
             <div>
               <p className="px-3 pb-1.5 pt-2 text-[12px] font-medium uppercase tracking-wider text-ink-3">

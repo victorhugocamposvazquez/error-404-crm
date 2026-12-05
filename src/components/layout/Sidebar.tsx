@@ -208,7 +208,7 @@ function DivisionSwitcher({ compact = false }: { compact?: boolean }) {
 
 /** Barra lateral de escritorio. */
 export function Sidebar() {
-  const { activeView, setActiveView, setCommandOpen, currentUser, divisionId, isRemote, workspaceName, signOut } = useCrm();
+  const { activeView, setActiveView, setCommandOpen, openCreate, currentUser, divisionId, isRemote, workspaceName, signOut } = useCrm();
   const counts = useCounts();
   const theme = useTheme();
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
@@ -260,18 +260,30 @@ export function Sidebar() {
 
       <DivisionSwitcher />
 
-      <button
-        onClick={() => setCommandOpen(true)}
-        className="flex h-10 w-full items-center gap-2.5 rounded-[10px] bg-canvas px-3 text-[14px] text-ink-3 transition hover:bg-hover hover:text-ink"
-      >
-        <Search className="h-4 w-4" />
-        <span className="flex-1 text-left">Buscar</span>
-        <kbd className="font-sans text-[11.5px] text-ink-4">⌘K</kbd>
-      </button>
+      <div className="flex items-center gap-2">
+        <button
+          onClick={() => setCommandOpen(true)}
+          className="flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] bg-canvas px-3 text-[14px] text-ink-3 transition hover:bg-hover hover:text-ink"
+        >
+          <Search className="h-4 w-4 shrink-0" />
+          <span className="flex-1 truncate text-left">Buscar</span>
+          <kbd className="font-sans text-[11.5px] text-ink-4">⌘K</kbd>
+        </button>
+        <button
+          type="button"
+          onClick={() => openCreate("lead")}
+          title="Crear oportunidad, empresa o proyecto (C)"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[10px] bg-btn px-3 text-[13.5px] font-medium text-btn-ink shadow-sm transition hover:bg-btn-hover"
+        >
+          <Plus className="h-4 w-4" />
+          <span>Nuevo</span>
+        </button>
+      </div>
 
       <nav className="flex-1 overflow-y-auto">
+        <p className="mb-1.5 px-3 text-[12.5px] font-semibold text-ink-3">Operativa</p>
         <div className="space-y-0.5">{MAIN.map(item)}</div>
-        <p className="mb-1.5 mt-6 px-3 text-[12.5px] font-semibold text-ink-3">Más</p>
+        <p className="mb-1.5 mt-6 px-3 text-[12.5px] font-semibold text-ink-3">Espacio</p>
         <div className="space-y-0.5">{MORE.map(item)}</div>
       </nav>
 

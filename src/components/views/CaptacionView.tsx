@@ -83,11 +83,13 @@ export function CaptacionView() {
 }
 
 function LeadList() {
-  const { leads, divisions, getMember, openDetail, openCreate } = useCrm();
+  const { leads, divisions, team, getMember, openDetail, openCreate } = useCrm();
   const { division, inScope } = useScope();
   const setStage = useStageChange();
   const [tab, setTab] = useState<Tab>("activas");
   const [query, setQuery] = useState("");
+  const [ownerFilter, setOwnerFilter] = useState("todos");
+  const [onlyDue, setOnlyDue] = useState(false);
   // El tablero es la vista de partida: se entiende sin explicar nada (cada columna, una etapa).
   // Se recuerda la última que eligió cada uno.
   const [board, setBoardState] = useState(true);
@@ -111,9 +113,12 @@ function LeadList() {
 
   const scoped = inScope(leads);
   const q = query.trim().toLowerCase();
+  const isDue = (l: Lead) => !!l.nextFollowUp && l.nextFollowUp <= today && OPEN_LEAD_STAGES.includes(l.stage);
   const shown = scoped.filter(
     (l) =>
       TAB_STAGES[tab].includes(l.stage) &&
+      (ownerFilter === "todos" || l.ownerId === ownerFilter) &&
+      (!onlyDue || isDue(l)) &&
       (!q || `${l.companyName} ${l.contactName} ${l.title}`.toLowerCase().includes(q))
   );
   const groups: Group<Lead>[] = TAB_STAGES[tab].map((stage) => {
@@ -127,7 +132,7 @@ function LeadList() {
     };
   });
   const open = (l: Lead) => openDetail("captacion", l.id);
-  const isDue = (l: Lead) => !!l.nextFollowUp && l.nextFollowUp <= today && OPEN_LEAD_STAGES.includes(l.stage);
+  const hasFilters = ownerFilter !== "todos" || onlyDue || !!query.trim();
 
   const row = (l: Lead) => (
     <>
@@ -204,6 +209,55 @@ function LeadList() {
           Nueva
         </Btn>
       </ViewHeader>
+
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
+        <select
+          aria-label="Filtrar por responsable"
+          value={ownerFilter}
+          onChange={(e) => setOwnerFilter(e.target.value)}
+          className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+        >
+          <option value="todos">Todos los responsables</option>
+          {team.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          aria-pressed={onlyDue}
+          onClick={() => setOnlyDue((v) => !v)}
+          className={cx(
+            "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold transition",
+            onlyDue
+              ? "bg-div-soft text-div-ink shadow-sm"
+              : "bg-surface text-ink-2 shadow-sm hover:bg-hover hover:text-ink"
+          )}
+        >
+          Vencidos hoy
+        </button>
+
+        {hasFilters && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                setOwnerFilter("todos");
+                setOnlyDue(false);
+                setQuery("");
+              }}
+              className="inline-flex h-9 items-center rounded-[10px] px-3 text-[13.5px] font-medium text-ink-3 transition hover:bg-hover hover:text-ink"
+            >
+              Limpiar filtros
+            </button>
+            <span className="ml-auto text-[13px] tabular-nums text-ink-3">
+              {shown.length} {shown.length === 1 ? "oportunidad" : "oportunidades"}
+            </span>
+          </>
+        )}
+      </div>
 
       {board ? (
         <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-6 md:snap-none md:gap-4 md:px-8 md:pb-8">

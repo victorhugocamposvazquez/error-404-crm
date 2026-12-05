@@ -3,7 +3,7 @@
 // Proyectos: lista agrupada por estado y ficha con tareas y conversación.
 
 import React, { useEffect, useRef, useState } from "react";
-import { MessageSquare, Plus, Trash2 } from "lucide-react";
+import { Columns2, MessageSquare, Plus, Trash2 } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { PROJECT_STATUS_META, SERVICE_TYPE_META, formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
@@ -252,6 +252,7 @@ function ProjectPage({ project }: { project: Project }) {
   const { updateProject, deleteProject, closeDetail, clients, tasks, messages, team, getMember, currentUser, addTask, openDetail, openChat, divisions, chatReads, chatReadsReady } = useCrm();
   const [draft, setDraft] = useState("");
   const [panel, setPanel] = useState<"tareas" | "chat" | "cliente">("tareas");
+  const [splitChat, setSplitChat] = useState(true);
   // Al abrir el chat se baja lo justo para que la caja de escribir quede a la vista.
   const chatBox = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -372,7 +373,7 @@ function ProjectPage({ project }: { project: Project }) {
         className="-ml-2 mt-3"
       />
 
-      <div className="mt-5 border-b border-line-subtle pb-3 md:mt-7">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-3 md:mt-7">
         <Tabs
           collapse={false}
           bleed="max-md:-mx-5 max-md:px-5"
@@ -384,29 +385,58 @@ function ProjectPage({ project }: { project: Project }) {
             { value: "cliente", label: "Con el cliente", count: clientCount || undefined },
           ]}
         />
+        {panel === "tareas" && (
+          <div className="hidden xl:block">
+            <Btn variant={splitChat ? "outline" : "ghost"} onClick={() => setSplitChat((v) => !v)}>
+              <Columns2 className="h-3.5 w-3.5" />
+              {splitChat ? "Plegar chat" : "Ver chat al lado"}
+            </Btn>
+          </div>
+        )}
       </div>
 
       {panel === "tareas" ? (
-        <Section title="Tareas" meta={own.length ? `${done}/${own.length}` : undefined}>
-          <div className="mb-4 flex items-center gap-3">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && add()}
-              aria-label="Nueva tarea"
-              placeholder="Añadir tarea y pulsar Intro"
-              className="h-10 w-full rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
-            />
-            <Btn variant="outline" onClick={add} disabled={!draft.trim()}>
-              <Plus className="h-3.5 w-3.5" />
-              Añadir
-            </Btn>
+        <div className={cx("grid grid-cols-1 gap-6", splitChat && "xl:grid-cols-12")}>
+          <div className={cx(splitChat && "xl:col-span-7")}>
+            <Section title="Tareas" meta={own.length ? `${done}/${own.length}` : undefined}>
+              <div className="mb-4 flex items-center gap-3">
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && add()}
+                  aria-label="Nueva tarea"
+                  placeholder="Añadir tarea y pulsar Intro"
+                  className="h-10 w-full rounded-[10px] bg-hover px-3.5 text-[14px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
+                />
+                <Btn variant="outline" onClick={add} disabled={!draft.trim()}>
+                  <Plus className="h-3.5 w-3.5" />
+                  Añadir
+                </Btn>
+              </div>
+              {own.length === 0 && <p className="py-2 text-[13px] text-ink-3">Sin tareas todavía.</p>}
+              {own.map((t) => (
+                <TaskRow key={t.id} task={t} />
+              ))}
+            </Section>
           </div>
-          {own.length === 0 && <p className="py-2 text-[13px] text-ink-3">Sin tareas todavía.</p>}
-          {own.map((t) => (
-            <TaskRow key={t.id} task={t} />
-          ))}
-        </Section>
+
+          {splitChat && (
+            <div className="hidden h-[min(560px,62dvh)] overflow-hidden rounded-2xl bg-canvas shadow-sm xl:col-span-5 xl:mt-6 xl:block">
+              <PeekProvider>
+                <Conversation
+                  projectId={project.id}
+                  title="Chat del equipo"
+                  actions={
+                    <Btn variant="outline" onClick={() => openChat("project", project.id)}>
+                      Pantalla completa
+                    </Btn>
+                  }
+                />
+                <PeekDialog chatProjectId={project.id} />
+              </PeekProvider>
+            </div>
+          )}
+        </div>
       ) : panel === "chat" ? (
         <div
           ref={chatBox}

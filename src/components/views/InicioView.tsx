@@ -4,7 +4,7 @@
 // que te han repartido, la cola de seguimientos con «Llamar» y su resultado, y tus tareas por fecha.
 
 import React, { useEffect, useState } from "react";
-import { Phone, PhoneCall, X } from "lucide-react";
+import { Clock, Phone, PhoneCall, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
@@ -67,6 +67,7 @@ export function InicioView() {
   const [who, setWho] = useState<"mios" | "equipo">("mios");
   const [callingLeadId, setCallingLeadId] = useState<string | null>(null);
   const [callNote, setCallNote] = useState("");
+  const [doneToday, setDoneToday] = useState(0);
   const today = isoDay();
   const week = isoDay(7);
   const mine = who === "mios";
@@ -111,9 +112,21 @@ export function InicioView() {
       showToast(`${lead.companyName}: ${meta.label} · próximo paso en ${meta.nextDays}d`);
     }
 
+    setDoneToday((n) => n + 1);
     setCallNote("");
     setCallingLeadId(null);
   };
+
+  const snoozeLead = (lead: Lead) => {
+    updateLead(lead.id, { nextFollowUp: isoDay(1) });
+    setDoneToday((n) => n + 1);
+    showToast(`${lead.companyName} pospuesto a mañana`);
+  };
+
+  const overdueCount = myLeads.filter((l) => l.nextFollowUp && l.nextFollowUp < today).length;
+  const dueTodayCount = myLeads.filter((l) => l.nextFollowUp === today).length;
+  const totalTodayTarget = dueTodayCount + overdueCount + doneToday;
+  const todayPct = totalTodayTarget > 0 ? Math.round((doneToday / totalTodayTarget) * 100) : 0;
 
   function byDue<T extends { id: string }>(items: T[], date: (x: T) => string): Group<T>[] {
     return DUE_BUCKETS.map((b) => ({
@@ -161,6 +174,34 @@ export function InicioView() {
           />
         )}
       </ViewHeader>
+
+      {/* Franja de triaje calmado (3 cifras útiles + barra de avance diario) */}
+      <div className="px-4 pb-4 md:px-8">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-2xl bg-surface px-5 py-3.5 shadow-sm">
+          <div className="flex items-baseline gap-2">
+            <span className="text-[13px] text-ink-3">Para hoy</span>
+            <span className="text-[16px] font-semibold tabular-nums text-ink">{dueTodayCount}</span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-[13px] text-ink-3">Vencidos</span>
+            <span className={cx("text-[16px] font-semibold tabular-nums", overdueCount > 0 ? "text-warn" : "text-ink")}>
+              {overdueCount}
+            </span>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-[13px] text-ink-3">Gestionados hoy</span>
+            <span className="text-[16px] font-semibold tabular-nums text-ok">{doneToday}</span>
+          </div>
+          {totalTodayTarget > 0 && (
+            <div className="ml-auto flex items-center gap-2.5">
+              <div className="h-1.5 w-24 overflow-hidden rounded-full bg-hover">
+                <div className="h-full rounded-full bg-div transition-all" style={{ width: `${todayPct}%` }} />
+              </div>
+              <span className="text-[12.5px] font-medium tabular-nums text-ink-3">{todayPct}%</span>
+            </div>
+          )}
+        </div>
+      </div>
 
       {tab === "seguimientos" && callingLead && (
         <div className="px-4 pb-4 md:px-8">
@@ -254,6 +295,18 @@ export function InicioView() {
               )}
               <span className={cx(dateCls(l.nextFollowUp), "max-sm:hidden")}>{l.nextFollowUp && formatDateES(l.nextFollowUp)}</span>
               <span className="hidden w-20 shrink-0 text-right tabular-nums text-ink-2 sm:block">{formatCurrency(l.estimatedValue)}</span>
+              <span
+                onClick={(e) => {
+                  e.stopPropagation();
+                  snoozeLead(l);
+                }}
+                className="hidden shrink-0 sm:inline-flex"
+              >
+                <Btn variant="outline" title="Posponer a mañana">
+                  <Clock className="h-3.5 w-3.5" />
+                  Mañana
+                </Btn>
+              </span>
               <span
                 onClick={(e) => {
                   e.stopPropagation();

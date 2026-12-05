@@ -21,6 +21,7 @@ import {
   ProspectEvent,
   applyOutcome,
   callbackOptions,
+  isMobile,
   leadFromProspect,
   safeUrl,
   talkingPoints,
@@ -29,7 +30,7 @@ import {
   whenLabel,
   workState,
 } from "@/lib/prospects";
-import { Area, Btn, Menu, Option, cx, iconBtn } from "@/components/ui/kit";
+import { Area, Btn, Field, Menu, Option, cx, iconBtn } from "@/components/ui/kit";
 import { Calendar, TimeChips } from "@/components/ui/dates";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { ScoreBreakdown, ScoreButton, StateTag, field } from "@/components/prospects/parts";
@@ -628,7 +629,7 @@ export function ProspectCard({
         </Block>
 
         <Block title="Datos">
-          <dl>
+          <dl className="space-y-0.5">
             <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
               <dt className="w-[108px] shrink-0 text-ink-3">La lleva</dt>
               <dd className="min-w-0 flex-1">
@@ -638,16 +639,98 @@ export function ProspectCard({
                 </Menu>
               </dd>
             </div>
-            {p.phone && <Fact label="Teléfono">{p.phone}</Fact>}
-            {p.email && (
-              <Fact label="Email">
-                {p.email}
-                {p.emailMxValid === false && <span className="text-ink-3"> (puede que no exista)</span>}
-              </Fact>
-            )}
-            {place && <Fact label="Dirección">{place}</Fact>}
-            <Fact label="Programa">{p.software || "No se le ve ninguno"}</Fact>
-            {p.franchise && <Fact label="Franquicia">{p.franchise}</Fact>}
+
+            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 text-ink-3">Teléfono</dt>
+              <dd className="min-w-0 flex-1">
+                <Field
+                  label="Teléfono"
+                  type="tel"
+                  value={p.phone}
+                  placeholder="Añadir teléfono"
+                  className="-ml-2 tabular-nums"
+                  onCommit={(v) => {
+                    const nextPhone = v.trim();
+                    const mobile = isMobile(nextPhone);
+                    void save({
+                      phone: nextPhone,
+                      hasMobile: mobile || p.whatsapp !== "",
+                      ...(mobile && !p.whatsapp ? { whatsapp: nextPhone } : {}),
+                    });
+                  }}
+                />
+              </dd>
+            </div>
+
+            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 text-ink-3">Email</dt>
+              <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
+                <Field
+                  label="Email"
+                  type="email"
+                  value={p.email}
+                  placeholder="Añadir email"
+                  className="-ml-2 flex-1"
+                  onCommit={(v) => void save({ email: v.trim() })}
+                />
+                {p.email && p.emailMxValid === false && (
+                  <span className="text-[13px] text-ink-3">(puede que no exista)</span>
+                )}
+              </dd>
+            </div>
+
+            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 text-ink-3">Web</dt>
+              <dd className="min-w-0 flex-1">
+                <Field
+                  label="Web"
+                  value={p.website}
+                  placeholder="https://…"
+                  className="-ml-2"
+                  onCommit={(v) => void save({ website: v.trim() })}
+                />
+              </dd>
+            </div>
+
+            <div className="flex items-start gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 pt-2 text-ink-3">Dirección</dt>
+              <dd className="min-w-0 flex-1">
+                <Field
+                  label="Dirección"
+                  value={p.address || place}
+                  placeholder="Añadir dirección"
+                  className="-ml-2"
+                  onCommit={(v) => void save({ address: v.trim() })}
+                />
+              </dd>
+            </div>
+
+            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 text-ink-3">Programa</dt>
+              <dd className="min-w-0 flex-1">
+                <Field
+                  label="Programa o CRM actual"
+                  value={p.software}
+                  placeholder="No se le ve ninguno"
+                  className="-ml-2"
+                  onCommit={(v) => void save({ software: v.trim() })}
+                />
+              </dd>
+            </div>
+
+            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 text-ink-3">Franquicia</dt>
+              <dd className="min-w-0 flex-1">
+                <Field
+                  label="Franquicia"
+                  value={p.franchise}
+                  placeholder="Independiente"
+                  className="-ml-2"
+                  onCommit={(v) => void save({ franchise: v.trim() })}
+                />
+              </dd>
+            </div>
+
             {p.cms && <Fact label="Su web">Hecha con {p.cms}</Fact>}
             {p.googleRating !== null && (
               <Fact label="En Google">
@@ -655,8 +738,32 @@ export function ProspectCard({
                 {p.googleReviews ? ` · ${p.googleReviews.toLocaleString("es-ES")} reseñas` : ""}
               </Fact>
             )}
-            {p.legalName && <Fact label="Razón social">{p.legalName}</Fact>}
-            {p.cif && <Fact label="CIF">{p.cif}</Fact>}
+
+            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 text-ink-3">Razón social</dt>
+              <dd className="min-w-0 flex-1">
+                <Field
+                  label="Razón social"
+                  value={p.legalName}
+                  placeholder="Añadir razón social"
+                  className="-ml-2"
+                  onCommit={(v) => void save({ legalName: v.trim() })}
+                />
+              </dd>
+            </div>
+
+            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
+              <dt className="w-[108px] shrink-0 text-ink-3">CIF</dt>
+              <dd className="min-w-0 flex-1">
+                <Field
+                  label="CIF"
+                  value={p.cif}
+                  placeholder="Añadir CIF"
+                  className="-ml-2 tabular-nums"
+                  onCommit={(v) => void save({ cif: v.trim().toUpperCase() })}
+                />
+              </dd>
+            </div>
           </dl>
         </Block>
 

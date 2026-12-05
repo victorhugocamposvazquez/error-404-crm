@@ -456,6 +456,20 @@ export function patchToRow(patch: Partial<Prospect>): Record<string, unknown> {
     ["discardReason", "discard_reason"],
     ["promotedLeadId", "promoted_lead_id"],
     ["notes", "notes"],
+    ["companyName", "company_name"],
+    ["legalName", "legal_name"],
+    ["cif", "cif"],
+    ["phone", "phone"],
+    ["whatsapp", "whatsapp"],
+    ["hasMobile", "has_mobile"],
+    ["email", "email"],
+    ["website", "website"],
+    ["address", "address"],
+    ["city", "city"],
+    ["province", "province"],
+    ["postalCode", "postal_code"],
+    ["software", "software"],
+    ["franchise", "franchise"],
   ];
   const row: Record<string, unknown> = {};
   for (const [key, column] of map) if (key in patch) row[column] = patch[key];

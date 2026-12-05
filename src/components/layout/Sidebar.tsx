@@ -349,7 +349,7 @@ export function MobileTopBar() {
   };
 
   return (
-    <header className="relative z-20 flex shrink-0 items-center gap-2 bg-rail px-3 pb-2 pt-[max(8px,env(safe-area-inset-top))] shadow-sm md:hidden">
+    <header className="relative z-20 flex shrink-0 items-center gap-2 bg-rail px-3 pb-2 pt-[calc(env(safe-area-inset-top)+8px)] shadow-sm md:hidden">
       <div className="min-w-0 flex-1">
         <div className="max-w-[230px]">
           <DivisionSwitcher compact />
@@ -398,7 +398,7 @@ export function MobileTabs() {
   return (
     <nav
       aria-label="Secciones"
-      className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(8px,env(safe-area-inset-bottom))] pt-1.5 shadow-up md:hidden"
+      className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(6px,calc(env(safe-area-inset-bottom)-8px))] pt-1 shadow-up md:hidden"
     >
       {MAIN.filter((it) => it.mobile !== false).map((it) => {
         const isActive = activeView === it.id;

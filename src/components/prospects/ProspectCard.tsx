@@ -4,7 +4,7 @@
 // un botón por cada cosa que puede pasar en la llamada y todo lo hablado hasta hoy.
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, Check, Globe, Mail, MapPin, MessageCircle, Phone, RotateCcw, SkipForward, Undo2, X } from "lucide-react";
+import { ArrowRight, Check, Globe, Mail, MapPin, MessageCircle, Pencil, Phone, RotateCcw, SkipForward, Undo2, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { lookupSoftwarePricing } from "@/lib/software-pricing";
 import { ProspectsApi } from "@/lib/data/prospects";
@@ -629,26 +629,30 @@ export function ProspectCard({
         </Block>
 
         <Block title="Datos">
-          <dl className="space-y-0.5">
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">La lleva</dt>
+          <p className="mb-2.5 flex items-center gap-1.5 text-[12.5px] text-ink-3">
+            <Pencil className="h-3 w-3 shrink-0" />
+            Toca cualquier campo para editarlo (se guarda al salir)
+          </p>
+          <dl className="space-y-1.5">
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">La lleva</dt>
               <dd className="min-w-0 flex-1">
-                <Menu value={p.assignedTo ?? NOBODY} options={memberMenu} onChange={assign} label="Quién la lleva" className="-ml-2 flex h-9 max-w-full items-center gap-2 rounded-lg px-2 text-left text-[14.5px] text-ink transition hover:bg-hover">
+                <Menu value={p.assignedTo ?? NOBODY} options={memberMenu} onChange={assign} label="Quién la lleva" className="flex h-9 w-full items-center gap-2 rounded-lg bg-hover/55 px-2.5 text-left text-[14.5px] text-ink transition hover:bg-hover">
                   <MemberAvatar member={assignee} size="sm" />
                   <span className="truncate">{assignee?.name ?? "Sin asignar"}</span>
                 </Menu>
               </dd>
             </div>
 
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">Teléfono</dt>
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">Teléfono</dt>
               <dd className="min-w-0 flex-1">
                 <Field
                   label="Teléfono"
                   type="tel"
                   value={p.phone}
                   placeholder="Añadir teléfono"
-                  className="-ml-2 tabular-nums"
+                  className="bg-hover/55 px-2.5 tabular-nums hover:bg-hover"
                   onCommit={(v) => {
                     const nextPhone = v.trim();
                     const mobile = isMobile(nextPhone);
@@ -662,15 +666,15 @@ export function ProspectCard({
               </dd>
             </div>
 
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">Email</dt>
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">Email</dt>
               <dd className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
                 <Field
                   label="Email"
                   type="email"
                   value={p.email}
                   placeholder="Añadir email"
-                  className="-ml-2 flex-1"
+                  className="flex-1 bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ email: v.trim() })}
                 />
                 {p.email && p.emailMxValid === false && (
@@ -679,53 +683,53 @@ export function ProspectCard({
               </dd>
             </div>
 
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">Web</dt>
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">Web</dt>
               <dd className="min-w-0 flex-1">
                 <Field
                   label="Web"
                   value={p.website}
                   placeholder="https://…"
-                  className="-ml-2"
+                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ website: v.trim() })}
                 />
               </dd>
             </div>
 
-            <div className="flex items-start gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 pt-2 text-ink-3">Dirección</dt>
+            <div className="flex items-start gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 pt-2 text-ink-3">Dirección</dt>
               <dd className="min-w-0 flex-1">
                 <Field
                   label="Dirección"
                   value={p.address || place}
                   placeholder="Añadir dirección"
-                  className="-ml-2"
+                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ address: v.trim() })}
                 />
               </dd>
             </div>
 
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">Programa</dt>
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">Programa</dt>
               <dd className="min-w-0 flex-1">
                 <Field
                   label="Programa o CRM actual"
                   value={p.software}
                   placeholder="No se le ve ninguno"
-                  className="-ml-2"
+                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ software: v.trim() })}
                 />
               </dd>
             </div>
 
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">Franquicia</dt>
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">Franquicia</dt>
               <dd className="min-w-0 flex-1">
                 <Field
                   label="Franquicia"
                   value={p.franchise}
                   placeholder="Independiente"
-                  className="-ml-2"
+                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ franchise: v.trim() })}
                 />
               </dd>
@@ -739,27 +743,27 @@ export function ProspectCard({
               </Fact>
             )}
 
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">Razón social</dt>
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">Razón social</dt>
               <dd className="min-w-0 flex-1">
                 <Field
                   label="Razón social"
                   value={p.legalName}
                   placeholder="Añadir razón social"
-                  className="-ml-2"
+                  className="bg-hover/55 px-2.5 hover:bg-hover"
                   onCommit={(v) => void save({ legalName: v.trim() })}
                 />
               </dd>
             </div>
 
-            <div className="flex items-center gap-3 py-0.5 text-[14.5px]">
-              <dt className="w-[108px] shrink-0 text-ink-3">CIF</dt>
+            <div className="flex items-center gap-3 text-[14.5px]">
+              <dt className="w-[104px] shrink-0 text-ink-3">CIF</dt>
               <dd className="min-w-0 flex-1">
                 <Field
                   label="CIF"
                   value={p.cif}
                   placeholder="Añadir CIF"
-                  className="-ml-2 tabular-nums"
+                  className="bg-hover/55 px-2.5 tabular-nums hover:bg-hover"
                   onCommit={(v) => void save({ cif: v.trim().toUpperCase() })}
                 />
               </dd>

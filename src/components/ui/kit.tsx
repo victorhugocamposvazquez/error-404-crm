@@ -859,10 +859,16 @@ export function Dialog({
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-3 pt-[8vh] md:px-4 md:pt-[14vh]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 sm:items-center sm:p-4"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={label} className="w-full rounded-2xl bg-surface shadow-pop" style={{ maxWidth: width }}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className="flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop sm:max-h-[88dvh] sm:rounded-2xl"
+        style={{ maxWidth: width }}
+      >
         {children}
       </div>
     </div>

@@ -87,6 +87,9 @@ function CreateForm({ initial }: { initial: CreateState }) {
   const [sector, setSector] = useState("");
   const [notes, setNotes] = useState("");
   const [clientId, setClientId] = useState(initial.clientId ?? "");
+  const [creatingClient, setCreatingClient] = useState(false);
+  const [newClientName, setNewClientName] = useState("");
+  const [newClientContact, setNewClientContact] = useState("");
   const [more, setMore] = useState(false);
 
   const nameRef = useRef<HTMLInputElement>(null);
@@ -98,6 +101,27 @@ function CreateForm({ initial }: { initial: CreateState }) {
     .map((c) => ({ value: c.id, label: c.companyName }));
   const client = clients.find((c) => c.id === clientId);
   const ready = !!name.trim() && (kind !== "project" || !!client);
+
+  const createInlineClient = () => {
+    const trimmed = newClientName.trim();
+    if (!trimmed) return;
+    const created = crm.addClient({
+      divisionId: division || divisions[0]?.id || "",
+      companyName: trimmed,
+      contactName: newClientContact.trim(),
+      email: "",
+      phone: "",
+      sector: "",
+      status: "onboarding",
+      health: "excelente",
+      ownerId: owner,
+      notes: "",
+    });
+    setClientId(created.id);
+    setNewClientName("");
+    setNewClientContact("");
+    setCreatingClient(false);
+  };
 
   const known =
     kind === "project" || !name.trim()
@@ -174,6 +198,7 @@ function CreateForm({ initial }: { initial: CreateState }) {
 
   return (
     <form
+      className="flex min-h-0 flex-1 flex-col overflow-hidden"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -185,17 +210,17 @@ function CreateForm({ initial }: { initial: CreateState }) {
         }
       }}
     >
-      <div className="border-b border-line-subtle px-6 pb-4 pt-5">
+      <div className="shrink-0 border-b border-line-subtle px-5 pb-3.5 pt-4 sm:px-6 sm:pt-5">
         <Tabs
           collapse={false}
           value={kind}
           onChange={setKind}
           options={(Object.keys(COPY) as CreateKind[]).map((k) => ({ value: k, label: COPY[k].tab }))}
         />
-        <p className="mt-2.5 text-[13px] leading-relaxed text-ink-3">{copy.hint}</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-ink-3">{copy.hint}</p>
       </div>
 
-      <div className="max-h-[68vh] space-y-4 overflow-y-auto px-6 py-5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
         {/* Identificación principal */}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -319,17 +344,52 @@ function CreateForm({ initial }: { initial: CreateState }) {
           )}
 
           {kind === "project" && (
-            <div>
-              <label className={fieldLabel}>Cliente *</label>
-              <SelectMenu
-                label="Cliente"
-                value={clientId}
-                options={clientOptions}
-                onChange={setClientId}
-                placeholder="Elegir cliente"
-                size="md"
-                fullWidth
-              />
+            <div className="sm:col-span-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="text-[12.5px] font-semibold text-ink-2">Cliente *</label>
+                <button
+                  type="button"
+                  onClick={() => setCreatingClient((v) => !v)}
+                  className="text-[12.5px] font-semibold text-div-ink hover:underline"
+                >
+                  {creatingClient ? "Elegir existente" : "+ Nuevo cliente"}
+                </button>
+              </div>
+              {creatingClient ? (
+                <div className="space-y-2.5 rounded-xl bg-canvas p-3">
+                  <input
+                    value={newClientName}
+                    onChange={(e) => setNewClientName(e.target.value)}
+                    placeholder="Nombre de la empresa *"
+                    className={inputCls}
+                  />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      value={newClientContact}
+                      onChange={(e) => setNewClientContact(e.target.value)}
+                      placeholder="Persona de contacto (opcional)"
+                      className={`${inputCls} min-w-[160px] flex-1`}
+                    />
+                    <Btn
+                      variant="primary"
+                      disabled={!newClientName.trim()}
+                      onClick={createInlineClient}
+                    >
+                      Crear y seleccionar
+                    </Btn>
+                  </div>
+                </div>
+              ) : (
+                <SelectMenu
+                  label="Cliente"
+                  value={clientId}
+                  options={clientOptions}
+                  onChange={setClientId}
+                  placeholder={clientOptions.length === 0 ? "Sin clientes — pulsa «+ Nuevo cliente»" : "Elegir cliente"}
+                  size="md"
+                  fullWidth
+                />
+              )}
             </div>
           )}
 
@@ -497,15 +557,15 @@ function CreateForm({ initial }: { initial: CreateState }) {
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3 border-t border-line-subtle px-6 py-4">
-        {kind === "project" && clientOptions.length === 0 && (
-          <span className="text-[12.5px] text-ink-3">Crea antes un cliente en esta división.</span>
-        )}
-        <label className="ml-auto flex items-center gap-1.5 text-[13px] text-ink-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2.5 border-t border-line-subtle bg-surface px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-up sm:px-6 sm:py-4 sm:shadow-none">
+        <Btn variant="ghost" onClick={crm.closeCreate} className="sm:hidden">
+          Cancelar
+        </Btn>
+        <label className="hidden items-center gap-1.5 text-[13px] text-ink-3 sm:ml-auto sm:flex">
           <input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} />
           Crear otra después
         </label>
-        <Btn type="submit" variant="primary" kbd="⌘↵" disabled={!ready}>
+        <Btn type="submit" variant="primary" kbd="⌘↵" disabled={!ready} className="ml-auto sm:ml-0">
           {copy.submit}
         </Btn>
       </div>

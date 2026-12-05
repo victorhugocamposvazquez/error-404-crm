@@ -447,6 +447,55 @@ export function Menu<T extends string>({
   );
 }
 
+/** Selector desplegable del sistema de diseño (sustituye al select nativo del navegador). */
+export function SelectMenu<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+  placeholder = "Seleccionar",
+  prefix,
+  size = "sm",
+  fullWidth = false,
+  align = "left",
+  className,
+}: {
+  value: T | "";
+  options: Option<T>[];
+  onChange: (v: T) => void;
+  label: string;
+  placeholder?: string;
+  prefix?: string;
+  size?: "sm" | "md";
+  fullWidth?: boolean;
+  align?: "left" | "right";
+  className?: string;
+}) {
+  const current = options.find((o) => o.value === value);
+  return (
+    <Menu
+      value={value}
+      options={options}
+      onChange={onChange}
+      label={label}
+      align={align}
+      className={cx(
+        "inline-flex items-center justify-between gap-2.5 rounded-[10px] bg-surface px-3.5 text-left font-medium text-ink shadow-sm transition hover:bg-hover hover:shadow-md focus:outline-none focus:ring-2 focus:ring-line-strong",
+        size === "md" ? "h-10 text-[14px]" : "h-9 text-[13.5px]",
+        fullWidth && "w-full",
+        className
+      )}
+    >
+      <span className="flex min-w-0 items-center gap-2 truncate">
+        {current?.icon}
+        {prefix && <span className="text-ink-3">{prefix}</span>}
+        <span className={cx("truncate", !current && "text-ink-3")}>{current?.label ?? placeholder}</span>
+      </span>
+      <ChevronDown className="h-4 w-4 shrink-0 text-ink-3" />
+    </Menu>
+  );
+}
+
 /* ── Lista agrupada con teclado ──────────────────────────────────────────── */
 
 export interface Group<T> {

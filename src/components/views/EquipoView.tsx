@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useCrm } from "@/context/CrmContext";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
+import { SelectMenu } from "@/components/ui/kit";
 import { Invite, MemberRole, TeamMember } from "@/types/crm";
 
 const ROLES: { value: MemberRole; label: string }[] = [
@@ -11,9 +12,6 @@ const ROLES: { value: MemberRole; label: string }[] = [
   { value: "pm", label: "Gestión de proyectos" },
   { value: "dev", label: "Desarrollo" },
 ];
-
-const selectCls =
-  "h-10 rounded-[10px] bg-surface px-3 text-[14.5px] text-ink shadow-sm focus:outline-none focus:ring-2 focus:ring-line-strong";
 
 export function EquipoView() {
   const { team, currentUser, isRemote, remoteSession, reloadData, showToast } = useCrm();
@@ -113,18 +111,14 @@ export function EquipoView() {
                 <p className="truncate text-[13px] text-ink-3">{m.email}</p>
               </div>
               {canManage && m.id !== currentUser.id ? (
-                <select
-                  aria-label={`Rol de ${m.name}`}
+                <SelectMenu
+                  label={`Rol de ${m.name}`}
                   value={m.role}
-                  onChange={(e) => void changeRole(m, e.target.value as MemberRole)}
-                  className={selectCls}
-                >
-                  {ROLES.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
+                  options={ROLES}
+                  onChange={(v) => void changeRole(m, v)}
+                  size="md"
+                  align="right"
+                />
               ) : (
                 <span className="text-[13.5px] text-ink-2">{m.roleLabel}</span>
               )}
@@ -156,18 +150,13 @@ export function EquipoView() {
                 aria-label="Correo de la persona"
                 className="h-10 min-w-[240px] flex-1 rounded-[10px] bg-surface px-3 text-[14.5px] shadow-sm focus:outline-none focus:ring-2 focus:ring-line-strong"
               />
-              <select
-                aria-label="Rol"
+              <SelectMenu
+                label="Rol"
                 value={role}
-                onChange={(e) => setRole(e.target.value as MemberRole)}
-                className={selectCls}
-              >
-                {ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
-                  </option>
-                ))}
-              </select>
+                options={ROLES}
+                onChange={setRole}
+                size="md"
+              />
               <button
                 type="submit"
                 disabled={busy}

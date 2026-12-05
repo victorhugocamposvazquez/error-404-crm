@@ -41,3 +41,12 @@ test("las fechas usan el calendario propio, no el del navegador", () => {
   }
   assert.deepEqual(problems, [], "usa DateField, Calendar o TimeChips de src/components/ui/dates.tsx");
 });
+
+test("los selectores usan SelectMenu o Menu propio, nunca <select> nativo", () => {
+  const problems: string[] = [];
+  for (const file of [...files("src/components"), ...files("src/app")]) {
+    const source = readFileSync(file, "utf8");
+    if (/<select\b/.test(source)) problems.push(file);
+  }
+  assert.deepEqual(problems, [], "usa SelectMenu o Menu de src/components/ui/kit.tsx en vez de <select> nativo");
+});

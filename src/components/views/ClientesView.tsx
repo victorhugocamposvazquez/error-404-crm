@@ -31,6 +31,7 @@ import {
   Prop,
   PropDivider,
   Section,
+  SelectMenu,
   SlideOver,
   Tabs,
   ViewHeader,
@@ -179,47 +180,40 @@ function EmpresaList() {
 
       {tab !== "prospectos" && (
         <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
-          <select
-            aria-label="Filtrar por responsable"
+          <SelectMenu
+            label="Filtrar por responsable"
             value={ownerFilter}
-            onChange={(e) => setOwnerFilter(e.target.value)}
-            className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
-          >
-            <option value="todos">Todos los responsables</option>
-            {team.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+            onChange={setOwnerFilter}
+            options={[
+              { value: "todos", label: "Todos los responsables" },
+              ...team.map((m) => ({ value: m.id, label: m.name })),
+            ]}
+          />
 
           {!division && divisions.length > 1 && (
-            <select
-              aria-label="Filtrar por división"
+            <SelectMenu
+              label="Filtrar por división"
               value={divFilter}
-              onChange={(e) => setDivFilter(e.target.value)}
-              className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
-            >
-              <option value="todas">Todas las divisiones</option>
-              {divisions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+              onChange={setDivFilter}
+              options={[
+                { value: "todas", label: "Todas las divisiones" },
+                ...divisions.map((d) => ({ value: d.id, label: d.name, icon: <Dot tone={d.tone} /> })),
+              ]}
+            />
           )}
 
           {tab === "clientes" && (
-            <select
-              aria-label="Ordenar clientes"
+            <SelectMenu
+              label="Ordenar clientes"
+              prefix="Ordenar:"
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as ClientSort)}
-              className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
-            >
-              <option value="nombre">Ordenar: nombre A–Z</option>
-              <option value="salud">Ordenar: atención primero</option>
-              <option value="proyectos">Ordenar: más proyectos</option>
-            </select>
+              onChange={setSortBy}
+              options={[
+                { value: "nombre", label: "Nombre A–Z" },
+                { value: "salud", label: "Atención primero" },
+                { value: "proyectos", label: "Más proyectos" },
+              ]}
+            />
           )}
 
           <button

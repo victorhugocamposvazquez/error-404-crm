@@ -22,6 +22,7 @@ import {
   Prop,
   PropDivider,
   Section,
+  SelectMenu,
   SlideOver,
   Tabs,
   ViewHeader,
@@ -170,46 +171,39 @@ function ProjectList() {
       </ViewHeader>
 
       <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
-        <select
-          aria-label="Filtrar por responsable"
+        <SelectMenu
+          label="Filtrar por responsable"
           value={ownerFilter}
-          onChange={(e) => setOwnerFilter(e.target.value)}
-          className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
-        >
-          <option value="todos">Todos los responsables</option>
-          {team.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
+          onChange={setOwnerFilter}
+          options={[
+            { value: "todos", label: "Todos los responsables" },
+            ...team.map((m) => ({ value: m.id, label: m.name })),
+          ]}
+        />
 
         {!division && divisions.length > 1 && (
-          <select
-            aria-label="Filtrar por división"
+          <SelectMenu
+            label="Filtrar por división"
             value={divFilter}
-            onChange={(e) => setDivFilter(e.target.value)}
-            className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
-          >
-            <option value="todas">Todas las divisiones</option>
-            {divisions.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
+            onChange={setDivFilter}
+            options={[
+              { value: "todas", label: "Todas las divisiones" },
+              ...divisions.map((d) => ({ value: d.id, label: d.name })),
+            ]}
+          />
         )}
 
-        <select
-          aria-label="Ordenar proyectos"
+        <SelectMenu
+          label="Ordenar proyectos"
+          prefix="Ordenar:"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as ProjectSort)}
-          className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
-        >
-          <option value="entrega">Ordenar: entrega próxima</option>
-          <option value="progreso">Ordenar: menor progreso</option>
-          <option value="nombre">Ordenar: nombre A–Z</option>
-        </select>
+          onChange={setSortBy}
+          options={[
+            { value: "entrega", label: "Entrega próxima" },
+            { value: "progreso", label: "Menor progreso" },
+            { value: "nombre", label: "Nombre A–Z" },
+          ]}
+        />
 
         <button
           type="button"

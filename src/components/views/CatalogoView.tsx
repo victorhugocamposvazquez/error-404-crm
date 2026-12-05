@@ -6,6 +6,7 @@ import { useCrm } from "@/context/CrmContext";
 import { formatCurrency } from "@/lib/format";
 import { CrmTemplate } from "@/types/crm";
 import { Modal, ServiceTag } from "@/components/ui/CalmPrimitives";
+import { SelectMenu } from "@/components/ui/kit";
 
 export function CatalogoView() {
   const {
@@ -121,17 +122,20 @@ export function CatalogoView() {
               <label className="block text-[12.5px] font-medium text-ink-2">
                 Cliente *
               </label>
-              <select
-                value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
-                className="mt-1 h-10 w-full rounded-[10px] bg-hover px-3 text-[14.5px] focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
-              >
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.companyName} ({c.contactName})
-                  </option>
-                ))}
-              </select>
+              <div className="mt-1">
+                <SelectMenu
+                  label="Cliente"
+                  value={clientId}
+                  onChange={setClientId}
+                  options={clients.map((c) => ({
+                    value: c.id,
+                    label: `${c.companyName} (${c.contactName})`,
+                  }))}
+                  placeholder="Seleccionar cliente"
+                  size="md"
+                  fullWidth
+                />
+              </div>
             </div>
 
             <div>

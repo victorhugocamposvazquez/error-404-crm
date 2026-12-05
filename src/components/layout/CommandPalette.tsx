@@ -168,7 +168,7 @@ export function CommandPalette() {
   const trimmed = query.trim();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh] sm:px-6 sm:pt-[12vh]">
+    <div className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[max(12px,env(safe-area-inset-top))] sm:px-6 sm:pt-[12vh]">
       <div
         className="fixed inset-0 bg-scrim"
         onClick={() => setCommandOpen(false)}
@@ -181,7 +181,7 @@ export function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar empresa, contacto, teléfono, proyecto o tarea…"
-            className="w-full bg-transparent text-[15px] text-ink placeholder-ink-4 focus:outline-none"
+            className="w-full bg-transparent text-[16px] text-ink placeholder-ink-4 focus:outline-none sm:text-[15px]"
           />
           {trimmed && (
             <button
@@ -197,7 +197,7 @@ export function CommandPalette() {
           </kbd>
         </div>
 
-        <div className="max-h-[65vh] overflow-y-auto p-2.5 space-y-4">
+        <div className="max-h-[42dvh] overflow-y-auto p-2.5 space-y-4 sm:max-h-[65vh]">
           {!trimmed && (
             <div>
               <p className="px-3 pb-1.5 pt-1 text-[12.5px] font-medium text-ink-3">

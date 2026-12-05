@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 
@@ -6,6 +6,20 @@ export const metadata: Metadata = {
   title: "Error 404 · CRM & Operativa",
   description:
     "CRM de Error 404: el trabajo de hoy, oportunidades, clientes, proyectos y el chat de cada equipo.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Error 404 CRM",
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -28,7 +42,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-canvas text-ink antialiased">
+      <body className="h-dvh w-full overflow-hidden bg-canvas text-ink antialiased">
         {children}
       </body>
     </html>

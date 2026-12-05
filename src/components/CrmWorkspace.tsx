@@ -4,6 +4,7 @@ import React from "react";
 import { Check } from "lucide-react";
 import { CrmProvider, useCrm } from "@/context/CrmContext";
 import { MobileTabs, MobileTopBar, Sidebar } from "@/components/layout/Sidebar";
+import { UpdateBanner } from "@/components/layout/UpdateBanner";
 import { useScope } from "@/components/views/scope";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { InicioView } from "@/components/views/InicioView";
@@ -134,6 +135,7 @@ function WorkspaceInner() {
       )}
 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <UpdateBanner />
         {dataReady && activeView === "inicio" && <InicioView />}
         {dataReady && activeView === "prospeccion" && <ProspeccionView />}
         {dataReady && activeView === "captacion" && <CaptacionView />}

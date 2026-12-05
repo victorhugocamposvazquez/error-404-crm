@@ -245,6 +245,20 @@
       animation-duration: 0.01ms !important;
     }
   }
+
+  /* Evita el auto-zoom de iOS Safari/PWA al enfocar buscadores o inputs y el rebote del viewport */
+  html,
+  body {
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  @media (max-width: 767px) {
+    input,
+    textarea {
+      font-size: 16px !important;
+    }
+  }
 }
 
 /* Barras de desplazamiento discretas */

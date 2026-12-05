@@ -30,7 +30,7 @@ import {
   X,
 } from "lucide-react";
 
-type OptionId = "obsidian" | "attio" | "bento";
+type OptionId = "stripe" | "mercury" | "aura" | "obsidian" | "attio" | "bento";
 type ScreenId = "hoy" | "oportunidades" | "proyecto";
 
 interface DemoLead {
@@ -66,7 +66,7 @@ const INITIAL_LEADS: DemoLead[] = [
     contact: "Raúl Espinosa",
     title: "CRM a medida para equipo de 14 comerciales",
     division: "Error 404 · CRM",
-    divisionColor: "#2563EB",
+    divisionColor: "#635BFF",
     stage: "Propuesta",
     value: 18500,
     followUp: "Hoy · 16:30",
@@ -82,7 +82,7 @@ const INITIAL_LEADS: DemoLead[] = [
     contact: "Laura Pardo",
     title: "Implantación CRM Clínicas + agenda pacientes",
     division: "Vertical Salud",
-    divisionColor: "#16A34A",
+    divisionColor: "#00D4AA",
     stage: "Discovery",
     value: 4800,
     followUp: "Hoy · 18:00",
@@ -98,7 +98,7 @@ const INITIAL_LEADS: DemoLead[] = [
     contact: "Fernando Gil",
     title: "Portal B2B y CRM de distribuidores",
     division: "Error 404 · CRM",
-    divisionColor: "#2563EB",
+    divisionColor: "#635BFF",
     stage: "Propuesta",
     value: 24000,
     followUp: "Mañana · 11:00",
@@ -130,7 +130,7 @@ const INITIAL_LEADS: DemoLead[] = [
     contact: "Javier Navarro",
     title: "Web técnica + configurador de presupuestos",
     division: "Studio Web",
-    divisionColor: "#D97706",
+    divisionColor: "#F59E0B",
     stage: "Nuevo",
     value: 7200,
     followUp: "Vie · 12:00",
@@ -160,7 +160,7 @@ const STAGES: DemoLead["stage"][] = ["Nuevo", "Contactado", "Discovery", "Propue
 const STAGE_STYLE: Record<DemoLead["stage"], { dot: string; badgeLight: string; badgeDark: string }> = {
   Nuevo: { dot: "#64748B", badgeLight: "bg-slate-100 text-slate-700", badgeDark: "bg-slate-800/80 text-slate-300" },
   Contactado: { dot: "#2563EB", badgeLight: "bg-blue-50 text-blue-700", badgeDark: "bg-blue-500/15 text-blue-300" },
-  Discovery: { dot: "#7C3AED", badgeLight: "bg-violet-50 text-violet-700", badgeDark: "bg-violet-500/15 text-violet-300" },
+  Discovery: { dot: "#635BFF", badgeLight: "bg-indigo-50 text-indigo-700", badgeDark: "bg-indigo-500/15 text-indigo-300" },
   Propuesta: { dot: "#D97706", badgeLight: "bg-amber-50 text-amber-800", badgeDark: "bg-amber-500/15 text-amber-300" },
 };
 
@@ -171,28 +171,56 @@ const OPTIONS: {
   subtitle: string;
   inspiration: string;
   defaultDark: boolean;
+  isNew?: boolean;
 }[] = [
   {
+    id: "stripe",
+    code: "Opción 1",
+    name: "Stripe Prism",
+    subtitle: "Fintech moderno: sombras en capas, índigo eléctrico y sparklines",
+    inspiration: "Stripe Dashboard · Billing · Radar",
+    defaultDark: false,
+    isNew: true,
+  },
+  {
+    id: "mercury",
+    code: "Opción 2",
+    name: "Mercury Precision",
+    subtitle: "Ultra-limpio, minimalismo financiero, alta confianza y foco en métricas",
+    inspiration: "Mercury · Ramp · Brex",
+    defaultDark: false,
+    isNew: true,
+  },
+  {
+    id: "aura",
+    code: "Opción 3",
+    name: "Aura Glass",
+    subtitle: "Atmosférico, vidrio translúcido, reflejos sutiles y degradados vivos",
+    inspiration: "Raycast · Arc · Framer",
+    defaultDark: true,
+    isNew: true,
+  },
+  {
     id: "obsidian",
-    code: "Opción A",
+    code: "Opción 4",
     name: "Obsidian Command",
     subtitle: "Técnico, afilado y de alta velocidad",
-    inspiration: "Linear · Raycast · Vercel",
+    inspiration: "Linear · Vercel",
     defaultDark: true,
   },
   {
     id: "attio",
-    code: "Opción B",
+    code: "Opción 5",
     name: "Attio Crisp",
-    subtitle: "Limpio, estructurado y ultra-legible",
-    inspiration: "Attio · Stripe · Notion",
+    subtitle: "Editorial estructurado, blanco puro y tablas limpias",
+    inspiration: "Attio · Notion",
     defaultDark: false,
   },
   {
     id: "bento",
-    code: "Opción C",
+    code: "Opción 6",
     name: "Studio Warm Bento",
-    subtitle: "Editorial, cálido y arquitectónico",
+    subtitle: "Cálido, piedra/lino y tarjetas Bento redondeadas",
     inspiration: "Craft · Apple · Cron",
     defaultDark: false,
   },
@@ -202,9 +230,33 @@ function eur(n: number) {
   return new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 }
 
+function MiniSparkline({ color, id }: { color: string; id: string }) {
+  return (
+    <svg viewBox="0 0 180 46" className="h-11 w-full overflow-visible" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M2 38 C22 36, 30 28, 48 30 C66 32, 74 18, 92 20 C110 22, 120 12, 138 14 C154 16, 162 6, 178 4 L178 46 L2 46 Z"
+        fill={`url(#${id})`}
+      />
+      <path
+        d="M2 38 C22 36, 30 28, 48 30 C66 32, 74 18, 92 20 C110 22, 120 12, 138 14 C154 16, 162 6, 178 4"
+        stroke={color}
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <circle cx="178" cy="4" r="3.5" fill={color} />
+    </svg>
+  );
+}
+
 export default function DesignLabPage() {
-  const [option, setOption] = useState<OptionId>("obsidian");
-  const [dark, setDark] = useState<boolean>(true);
+  const [option, setOption] = useState<OptionId>("stripe");
+  const [dark, setDark] = useState<boolean>(false);
   const [screen, setScreen] = useState<ScreenId>("hoy");
   const [leads, setLeads] = useState<DemoLead[]>(INITIAL_LEADS);
   const [tasks, setTasks] = useState<DemoTask[]>(INITIAL_TASKS);
@@ -231,6 +283,15 @@ export default function DesignLabPage() {
   const totalPipeline = useMemo(() => leads.reduce((s, l) => s + l.value, 0), [leads]);
   const dueCount = useMemo(() => leads.filter((l) => l.due).length, [leads]);
 
+  const stageBreakdown = useMemo(
+    () =>
+      STAGES.map((stage) => {
+        const sum = leads.filter((l) => l.stage === stage).reduce((s, l) => s + l.value, 0);
+        return { stage, sum, pct: totalPipeline ? Math.round((sum / totalPipeline) * 100) : 0 };
+      }),
+    [leads, totalPipeline]
+  );
+
   const snoozeLead = (id: string) => {
     setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, due: false, followUp: "Mañana · 10:00" } : l)));
   };
@@ -250,8 +311,163 @@ export default function DesignLabPage() {
     setDraftMsg("");
   };
 
-  // Visual theme tokens per Option × Light/Dark
   const t = useMemo(() => {
+    if (option === "stripe") {
+      return dark
+        ? {
+            shell: "bg-[#0A0D14] text-[#F1F5F9]",
+            rail: "bg-[#0F131D] border-r border-white/[0.07]",
+            topbar: "bg-[#0A0D14]/90 border-b border-white/[0.07] backdrop-blur",
+            card: "bg-[#121726] border border-white/[0.08] rounded-xl shadow-[0_8px_28px_rgba(0,0,0,0.32)]",
+            heroCard: "bg-gradient-to-br from-[#161C30] via-[#131829] to-[#121726] border border-[#635BFF]/30 rounded-xl shadow-[0_12px_32px_rgba(99,91,255,0.14)]",
+            cardHover: "hover:border-[#635BFF]/45 hover:bg-[#171E30]",
+            subtle: "bg-white/[0.05]",
+            muted: "text-[#94A3B8]",
+            muted2: "text-[#64748B]",
+            accentBtn: "bg-[#635BFF] text-white hover:bg-[#5851DF] shadow-[0_2px_12px_rgba(99,91,255,0.38)]",
+            ghostBtn: "bg-[#161C2C] text-[#E2E8F0] border border-white/[0.09] hover:bg-[#1E263B]",
+            navActive: "bg-[#635BFF]/15 text-[#A5B4FC] font-semibold",
+            navIdle: "text-[#94A3B8] hover:text-white hover:bg-white/[0.04]",
+            input: "bg-[#0F131D] border border-white/[0.1] text-white placeholder:text-[#64748B]",
+            divider: "border-white/[0.07]",
+            accentText: "text-[#818CF8]",
+            sparkColor: "#818CF8",
+            progressTrack: "bg-white/[0.08]",
+            progressFill: "bg-gradient-to-r from-[#635BFF] to-[#00D4AA]",
+            brandBg: "bg-gradient-to-br from-[#635BFF] to-[#00D4AA]",
+            mono: "",
+            ambient: false,
+          }
+        : {
+            shell: "bg-[#F6F9FC] text-[#0A2540]",
+            rail: "bg-white border-r border-[#E3E8EE]",
+            topbar: "bg-white/90 border-b border-[#E3E8EE] backdrop-blur",
+            card: "bg-white rounded-xl border border-[#E3E8EE]/90 shadow-[0_2px_5px_rgba(50,50,93,0.06),0_1px_1px_rgba(0,0,0,0.04)]",
+            heroCard: "bg-gradient-to-br from-white via-white to-[#F4F3FF] rounded-xl border border-[#635BFF]/20 shadow-[0_6px_20px_rgba(99,91,255,0.09),0_1px_2px_rgba(50,50,93,0.05)]",
+            cardHover: "hover:border-[#635BFF]/40 hover:shadow-[0_6px_18px_rgba(50,50,93,0.09)]",
+            subtle: "bg-[#F0F4F8]",
+            muted: "text-[#425466]",
+            muted2: "text-[#697386]",
+            accentBtn: "bg-[#635BFF] text-white hover:bg-[#5349E8] shadow-[0_2px_6px_rgba(99,91,255,0.32)]",
+            ghostBtn: "bg-white text-[#0A2540] border border-[#D8DEE4] shadow-[0_1px_1px_rgba(0,0,0,0.03)] hover:bg-[#F7FAFC]",
+            navActive: "bg-[#635BFF]/[0.09] text-[#635BFF] font-semibold",
+            navIdle: "text-[#425466] hover:text-[#0A2540] hover:bg-[#F6F9FC]",
+            input: "bg-white border border-[#D8DEE4] text-[#0A2540] placeholder:text-[#8792A2] shadow-[0_1px_2px_rgba(0,0,0,0.02)]",
+            divider: "border-[#E3E8EE]",
+            accentText: "text-[#635BFF]",
+            sparkColor: "#635BFF",
+            progressTrack: "bg-[#E3E8EE]",
+            progressFill: "bg-gradient-to-r from-[#635BFF] to-[#00D4AA]",
+            brandBg: "bg-gradient-to-br from-[#635BFF] to-[#00D4AA]",
+            mono: "",
+            ambient: false,
+          };
+    }
+
+    if (option === "mercury") {
+      return dark
+        ? {
+            shell: "bg-[#0D0F12] text-[#F2F4F8]",
+            rail: "bg-[#111419] border-r border-white/[0.06]",
+            topbar: "bg-[#0D0F12]/95 border-b border-white/[0.06]",
+            card: "bg-[#14181F] border border-white/[0.07] rounded-2xl",
+            heroCard: "bg-[#14181F] border border-[#10B981]/25 rounded-2xl",
+            cardHover: "hover:border-white/[0.16] hover:bg-[#191E27]",
+            subtle: "bg-white/[0.05]",
+            muted: "text-[#98A2B3]",
+            muted2: "text-[#667085]",
+            accentBtn: "bg-[#10B981] text-[#052E16] font-semibold hover:bg-[#34D399]",
+            ghostBtn: "bg-[#14181F] text-[#E4E7EC] border border-white/[0.08] hover:bg-[#1D232D]",
+            navActive: "bg-white/[0.08] text-white font-semibold",
+            navIdle: "text-[#98A2B3] hover:text-white hover:bg-white/[0.04]",
+            input: "bg-[#111419] border border-white/[0.09] text-white placeholder:text-[#667085]",
+            divider: "border-white/[0.06]",
+            accentText: "text-[#34D399]",
+            sparkColor: "#10B981",
+            progressTrack: "bg-white/[0.08]",
+            progressFill: "bg-[#10B981]",
+            brandBg: "bg-gradient-to-br from-[#10B981] to-[#0EA5E9]",
+            mono: "",
+            ambient: false,
+          }
+        : {
+            shell: "bg-[#F8F9FC] text-[#101828]",
+            rail: "bg-[#F3F5FA] border-r border-[#E4E7EC]",
+            topbar: "bg-[#F8F9FC]/90 border-b border-[#E4E7EC] backdrop-blur",
+            card: "bg-white border border-[#E4E7EC] rounded-2xl shadow-[0_1px_2px_rgba(16,24,40,0.04)]",
+            heroCard: "bg-white border border-[#D0D5DD] rounded-2xl shadow-[0_4px_16px_rgba(16,24,40,0.05)]",
+            cardHover: "hover:border-[#98A2B3] hover:shadow-[0_4px_12px_rgba(16,24,40,0.06)]",
+            subtle: "bg-[#EEF2F6]",
+            muted: "text-[#475467]",
+            muted2: "text-[#667085]",
+            accentBtn: "bg-[#101828] text-white hover:bg-[#1D2939]",
+            ghostBtn: "bg-white text-[#344054] border border-[#D0D5DD] hover:bg-[#F9FAFB]",
+            navActive: "bg-white text-[#101828] font-semibold shadow-[0_1px_3px_rgba(16,24,40,0.08)]",
+            navIdle: "text-[#475467] hover:text-[#101828] hover:bg-white/60",
+            input: "bg-white border border-[#D0D5DD] text-[#101828] placeholder:text-[#98A2B3]",
+            divider: "border-[#EAECF0]",
+            accentText: "text-[#059669]",
+            sparkColor: "#059669",
+            progressTrack: "bg-[#EAECF0]",
+            progressFill: "bg-[#059669]",
+            brandBg: "bg-gradient-to-br from-[#101828] to-[#344054]",
+            mono: "",
+            ambient: false,
+          };
+    }
+
+    if (option === "aura") {
+      return dark
+        ? {
+            shell: "bg-[#070812] text-[#F8FAFC]",
+            rail: "bg-white/[0.03] border-r border-white/[0.08] backdrop-blur-xl",
+            topbar: "bg-white/[0.02] border-b border-white/[0.08] backdrop-blur-xl",
+            card: "bg-white/[0.045] border border-white/[0.1] rounded-2xl backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.35)]",
+            heroCard: "bg-gradient-to-br from-[#6366F1]/20 via-white/[0.06] to-[#06B6D4]/15 border border-white/[0.16] rounded-2xl backdrop-blur-xl shadow-[0_12px_40px_rgba(99,102,241,0.22)]",
+            cardHover: "hover:bg-white/[0.08] hover:border-white/[0.2]",
+            subtle: "bg-white/[0.06]",
+            muted: "text-[#CBD5E1]",
+            muted2: "text-[#94A3B8]",
+            accentBtn: "bg-gradient-to-r from-[#6366F1] via-[#8B5CF6] to-[#06B6D4] text-white hover:opacity-95 shadow-[0_4px_20px_rgba(99,102,241,0.4)]",
+            ghostBtn: "bg-white/[0.06] text-white border border-white/[0.12] hover:bg-white/[0.12]",
+            navActive: "bg-white/[0.12] text-white font-semibold border border-white/[0.14]",
+            navIdle: "text-[#94A3B8] hover:text-white hover:bg-white/[0.06]",
+            input: "bg-white/[0.05] border border-white/[0.12] text-white placeholder:text-[#94A3B8]",
+            divider: "border-white/[0.08]",
+            accentText: "text-[#38BDF8]",
+            sparkColor: "#38BDF8",
+            progressTrack: "bg-white/[0.1]",
+            progressFill: "bg-gradient-to-r from-[#6366F1] via-[#A855F7] to-[#38BDF8]",
+            brandBg: "bg-gradient-to-br from-[#6366F1] via-[#A855F7] to-[#06B6D4]",
+            mono: "",
+            ambient: true,
+          }
+        : {
+            shell: "bg-[#F4F6FD] text-[#0F172A]",
+            rail: "bg-white/70 border-r border-white/80 backdrop-blur-xl",
+            topbar: "bg-white/70 border-b border-white/80 backdrop-blur-xl",
+            card: "bg-white/80 border border-white rounded-2xl backdrop-blur-xl shadow-[0_8px_30px_rgba(99,102,241,0.07)]",
+            heroCard: "bg-gradient-to-br from-white/95 via-[#EEF2FF]/90 to-[#ECFEFF]/90 border border-[#818CF8]/30 rounded-2xl backdrop-blur-xl shadow-[0_12px_36px_rgba(99,102,241,0.12)]",
+            cardHover: "hover:bg-white hover:shadow-[0_10px_28px_rgba(99,102,241,0.12)]",
+            subtle: "bg-[#E2E8F0]/60",
+            muted: "text-[#475569]",
+            muted2: "text-[#64748B]",
+            accentBtn: "bg-gradient-to-r from-[#4F46E5] to-[#0EA5E9] text-white hover:opacity-95 shadow-[0_4px_14px_rgba(79,70,229,0.28)]",
+            ghostBtn: "bg-white/80 text-[#1E293B] border border-[#E2E8F0] hover:bg-white",
+            navActive: "bg-white text-[#4F46E5] font-semibold shadow-sm",
+            navIdle: "text-[#475569] hover:text-[#0F172A] hover:bg-white/60",
+            input: "bg-white/80 border border-[#CBD5E1] text-[#0F172A] placeholder:text-[#94A3B8]",
+            divider: "border-[#E2E8F0]/80",
+            accentText: "text-[#4F46E5]",
+            sparkColor: "#4F46E5",
+            progressTrack: "bg-[#E2E8F0]",
+            progressFill: "bg-gradient-to-r from-[#4F46E5] to-[#0EA5E9]",
+            brandBg: "bg-gradient-to-br from-[#4F46E5] to-[#0EA5E9]",
+            mono: "",
+            ambient: true,
+          };
+    }
+
     if (option === "obsidian") {
       return dark
         ? {
@@ -259,8 +475,8 @@ export default function DesignLabPage() {
             rail: "bg-[#0E1017] border-r border-white/[0.07]",
             topbar: "bg-[#0B0D13]/90 border-b border-white/[0.07] backdrop-blur",
             card: "bg-[#12151E] border border-white/[0.08] rounded-xl",
+            heroCard: "bg-[#12151E] border border-[#38BDF8]/30 rounded-xl",
             cardHover: "hover:border-[#38BDF8]/40 hover:bg-[#161A26]",
-            cardRadius: "rounded-xl",
             subtle: "bg-white/[0.04]",
             muted: "text-[#8B92A5]",
             muted2: "text-[#636A7E]",
@@ -271,17 +487,20 @@ export default function DesignLabPage() {
             input: "bg-[#0B0D13] border border-white/[0.09] text-white placeholder:text-[#636A7E]",
             divider: "border-white/[0.07]",
             accentText: "text-[#38BDF8]",
+            sparkColor: "#38BDF8",
             progressTrack: "bg-white/[0.08]",
             progressFill: "bg-gradient-to-r from-[#3B82F6] to-[#38BDF8]",
+            brandBg: "bg-gradient-to-br from-[#2563EB] to-[#38BDF8]",
             mono: "font-mono",
+            ambient: false,
           }
         : {
             shell: "bg-[#F6F7FA] text-[#0F172A]",
             rail: "bg-[#FFFFFF] border-r border-[#E2E8F0]",
             topbar: "bg-white/90 border-b border-[#E2E8F0] backdrop-blur",
             card: "bg-white border border-[#E2E8F0] rounded-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)]",
+            heroCard: "bg-white border border-[#2563EB]/30 rounded-xl shadow-[0_2px_10px_rgba(37,99,235,0.07)]",
             cardHover: "hover:border-[#2563EB]/40 hover:shadow-[0_4px_16px_rgba(37,99,235,0.08)]",
-            cardRadius: "rounded-xl",
             subtle: "bg-[#F1F5F9]",
             muted: "text-[#475569]",
             muted2: "text-[#64748B]",
@@ -292,9 +511,12 @@ export default function DesignLabPage() {
             input: "bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] placeholder:text-[#94A3B8]",
             divider: "border-[#E2E8F0]",
             accentText: "text-[#2563EB]",
+            sparkColor: "#2563EB",
             progressTrack: "bg-[#E2E8F0]",
             progressFill: "bg-[#2563EB]",
+            brandBg: "bg-gradient-to-br from-[#0F172A] to-[#2563EB]",
             mono: "font-mono",
+            ambient: false,
           };
     }
 
@@ -305,8 +527,8 @@ export default function DesignLabPage() {
             rail: "bg-[#16171A] border-r border-[#27272A]",
             topbar: "bg-[#111214]/95 border-b border-[#27272A]",
             card: "bg-[#18191D] border border-[#27272A] rounded-lg",
+            heroCard: "bg-[#18191D] border border-[#3F3F46] rounded-lg",
             cardHover: "hover:border-[#3F3F46] hover:bg-[#1E2025]",
-            cardRadius: "rounded-lg",
             subtle: "bg-[#222328]",
             muted: "text-[#A1A1AA]",
             muted2: "text-[#71717A]",
@@ -317,17 +539,20 @@ export default function DesignLabPage() {
             input: "bg-[#18191D] border border-[#27272A] text-white placeholder:text-[#71717A]",
             divider: "border-[#27272A]",
             accentText: "text-[#A78BFA]",
+            sparkColor: "#A78BFA",
             progressTrack: "bg-[#27272A]",
             progressFill: "bg-[#8B5CF6]",
+            brandBg: "bg-[#27272A]",
             mono: "",
+            ambient: false,
           }
         : {
             shell: "bg-[#FFFFFF] text-[#18181B]",
             rail: "bg-[#FAFAFB] border-r border-[#E4E4E7]",
             topbar: "bg-white border-b border-[#E4E4E7]",
             card: "bg-white border border-[#E4E4E7] rounded-lg shadow-[0_1px_2px_rgba(0,0,0,0.03)]",
+            heroCard: "bg-white border border-[#D4D4D8] rounded-lg shadow-[0_2px_8px_rgba(0,0,0,0.04)]",
             cardHover: "hover:border-[#D4D4D8] hover:bg-[#FAFAFB]",
-            cardRadius: "rounded-lg",
             subtle: "bg-[#F4F4F5]",
             muted: "text-[#52525B]",
             muted2: "text-[#71717A]",
@@ -338,21 +563,24 @@ export default function DesignLabPage() {
             input: "bg-white border border-[#E4E4E7] text-[#18181B] placeholder:text-[#A1A1AA]",
             divider: "border-[#E4E4E7]",
             accentText: "text-[#4F46E5]",
+            sparkColor: "#4F46E5",
             progressTrack: "bg-[#E4E4E7]",
             progressFill: "bg-[#18181B]",
+            brandBg: "bg-[#18181B]",
             mono: "",
+            ambient: false,
           };
     }
 
-    // Option C: Studio Warm Bento
+    // Studio Warm Bento
     return dark
       ? {
           shell: "bg-[#141311] text-[#F5F2EB]",
           rail: "bg-[#1C1A17] border-r border-white/[0.06]",
           topbar: "bg-[#141311]/90 border-b border-white/[0.06]",
           card: "bg-[#1E1C19] rounded-[20px] shadow-[0_6px_24px_rgba(0,0,0,0.28)] border border-white/[0.05]",
+          heroCard: "bg-[#23201C] rounded-[20px] shadow-[0_8px_28px_rgba(0,0,0,0.34)] border border-[#D97757]/25",
           cardHover: "hover:bg-[#25221E] hover:-translate-y-[1px]",
-          cardRadius: "rounded-[20px]",
           subtle: "bg-[#282521]",
           muted: "text-[#B8B0A4]",
           muted2: "text-[#8A8276]",
@@ -363,17 +591,20 @@ export default function DesignLabPage() {
           input: "bg-[#1E1C19] border border-white/[0.08] text-[#F5F2EB] placeholder:text-[#8A8276]",
           divider: "border-white/[0.07]",
           accentText: "text-[#E5987E]",
+          sparkColor: "#D97757",
           progressTrack: "bg-[#2C2824]",
           progressFill: "bg-[#D97757]",
+          brandBg: "bg-[#D97757]",
           mono: "",
+          ambient: false,
         }
       : {
           shell: "bg-[#F3EFE9] text-[#1F1C18]",
           rail: "bg-[#EAE4DA] border-r border-[#DED7CB]",
           topbar: "bg-[#F3EFE9]/90 border-b border-[#E3DDD2]",
           card: "bg-[#FFFDF9] rounded-[20px] shadow-[0_2px_12px_rgba(31,28,24,0.05)] border border-[#E8E2D8]",
+          heroCard: "bg-[#FFFDF9] rounded-[20px] shadow-[0_6px_22px_rgba(30,77,59,0.08)] border border-[#1E4D3B]/20",
           cardHover: "hover:shadow-[0_8px_24px_rgba(31,28,24,0.08)] hover:-translate-y-[1px]",
-          cardRadius: "rounded-[20px]",
           subtle: "bg-[#F4EFE6]",
           muted: "text-[#5E574E]",
           muted2: "text-[#867E73]",
@@ -384,9 +615,12 @@ export default function DesignLabPage() {
           input: "bg-[#FFFDF9] border border-[#E2DBD0] text-[#1F1C18] placeholder:text-[#9A9287]",
           divider: "border-[#E5DFD4]",
           accentText: "text-[#1E4D3B]",
+          sparkColor: "#1E4D3B",
           progressTrack: "bg-[#E5DFD4]",
           progressFill: "bg-[#1E4D3B]",
+          brandBg: "bg-[#1E4D3B]",
           mono: "",
+          ambient: false,
         };
   }, [option, dark]);
 
@@ -406,90 +640,109 @@ export default function DesignLabPage() {
               Volver al CRM
             </Link>
             <div className="hidden h-5 w-px bg-white/10 sm:block" />
-            <div>
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-sky-400" />
-                <span className="text-[14px] font-semibold tracking-tight text-white">Laboratorio de Diseño · 3 Propuestas</span>
-              </div>
-              <p className="hidden text-[12px] text-white/55 md:block">
-                Cambia de opción, prueba las 3 vistas (`Hoy`, `Oportunidades`, `Proyecto`) y haz clic en cualquier tarjeta.
-              </p>
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-indigo-400" />
+              <span className="text-[14px] font-semibold tracking-tight text-white">Design Lab · 6 Propuestas</span>
             </div>
           </div>
 
-          {/* Selector de las 3 propuestas */}
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] p-1">
-            {OPTIONS.map((o) => {
-              const active = option === o.id;
-              return (
+          {/* Toggle claro / oscuro */}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] p-0.5">
+              {(
+                [
+                  ["hoy", "Hoy"],
+                  ["oportunidades", "Oportunidades"],
+                  ["proyecto", "Proyecto"],
+                ] as const
+              ).map(([id, label]) => (
                 <button
-                  key={o.id}
+                  key={id}
                   type="button"
-                  onClick={() => selectOption(o.id)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-left transition ${
-                    active ? "bg-white text-[#0B0D12] shadow-sm" : "text-white/75 hover:bg-white/10 hover:text-white"
+                  onClick={() => setScreen(id)}
+                  className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition ${
+                    screen === id ? "bg-indigo-500 text-white" : "text-white/65 hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <span className={`text-[11px] font-bold uppercase tracking-wider ${active ? "text-sky-600" : "text-white/45"}`}>
-                    {o.code}
-                  </span>
-                  <span className="text-[13px] font-semibold">{o.name}</span>
+                  {label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setDark((d) => !d)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-3 text-[12.5px] font-medium text-white/85 transition hover:bg-white/10"
+            >
+              {dark ? <Sun className="h-3.5 w-3.5 text-amber-300" /> : <Moon className="h-3.5 w-3.5 text-indigo-300" />}
+              <span className="hidden sm:inline">{dark ? "Claro" : "Oscuro"}</span>
+            </button>
           </div>
+        </div>
 
-          {/* Toggle claro / oscuro */}
-          <button
-            type="button"
-            onClick={() => setDark((d) => !d)}
-            className="inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 text-[13px] font-medium text-white/85 transition hover:bg-white/10"
-          >
-            {dark ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4 text-sky-300" />}
-            <span>{dark ? "Modo claro" : "Modo oscuro"}</span>
-          </button>
+        {/* Selector de las 6 propuestas */}
+        <div className="mx-auto mt-2.5 flex max-w-[1600px] items-center gap-1.5 overflow-x-auto pb-0.5">
+          {OPTIONS.map((o) => {
+            const active = option === o.id;
+            return (
+              <button
+                key={o.id}
+                type="button"
+                onClick={() => selectOption(o.id)}
+                className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-left transition ${
+                  active
+                    ? "bg-white text-[#0B0D12] shadow-sm"
+                    : "border border-white/[0.08] bg-white/[0.03] text-white/75 hover:bg-white/10 hover:text-white"
+                }`}
+              >
+                <span className={`text-[10.5px] font-bold uppercase tracking-wider ${active ? "text-indigo-600" : "text-white/45"}`}>
+                  {o.code}
+                </span>
+                <span className="text-[13px] font-semibold">{o.name}</span>
+                {o.isNew && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                      active ? "bg-indigo-100 text-indigo-700" : "bg-indigo-500/25 text-indigo-200"
+                    }`}
+                  >
+                    Nuevo
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* Sub-banda con explicación rápida de la opción seleccionada */}
-        <div className="mx-auto mt-2.5 flex max-w-[1600px] flex-wrap items-center justify-between gap-2 border-t border-white/[0.07] pt-2 text-[12.5px]">
-          <div className="flex flex-wrap items-center gap-2 text-white/80">
-            <span className="rounded-md bg-sky-500/15 px-2 py-0.5 font-semibold text-sky-300">{currentMeta.code} · {currentMeta.name}</span>
-            <span>{currentMeta.subtitle}</span>
-            <span className="text-white/40">·</span>
-            <span className="text-white/55">Referencias: {currentMeta.inspiration}</span>
-          </div>
-          <div className="flex items-center gap-1">
-            {(
-              [
-                ["hoy", "Hoy"],
-                ["oportunidades", "Oportunidades"],
-                ["proyecto", "Proyecto"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setScreen(id)}
-                className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition ${
-                  screen === id ? "bg-sky-500 text-white" : "text-white/60 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div className="mx-auto mt-2 flex max-w-[1600px] flex-wrap items-center gap-2 border-t border-white/[0.07] pt-2 text-[12px] text-white/75">
+          <span className="font-semibold text-white">{currentMeta.name}:</span>
+          <span>{currentMeta.subtitle}</span>
+          <span className="text-white/35">·</span>
+          <span className="text-white/50">Inspiración: {currentMeta.inspiration}</span>
         </div>
       </header>
 
       {/* ── Lienzo interactivo del CRM prototipado ────────────────────────── */}
-      <div className={`flex flex-1 transition-colors duration-200 ${t.shell}`}>
+      <div className={`relative flex flex-1 overflow-hidden transition-colors duration-200 ${t.shell}`}>
+        {/* Fondo atmosférico radial solo para Opción 3 (Aura Glass) */}
+        {t.ambient && (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            <div
+              className="absolute -left-24 -top-24 h-[420px] w-[420px] rounded-full blur-[110px]"
+              style={{ background: dark ? "rgba(99,102,241,0.22)" : "rgba(99,102,241,0.16)" }}
+            />
+            <div
+              className="absolute right-0 top-12 h-[360px] w-[360px] rounded-full blur-[110px]"
+              style={{ background: dark ? "rgba(6,182,212,0.18)" : "rgba(14,165,233,0.14)" }}
+            />
+          </div>
+        )}
+
         {/* Sidebar del prototipo */}
-        <aside className={`hidden w-[250px] shrink-0 flex-col justify-between p-4 lg:flex ${t.rail}`}>
+        <aside className={`relative z-10 hidden w-[252px] shrink-0 flex-col justify-between p-4 lg:flex ${t.rail}`}>
           <div className="space-y-5">
-            {/* Workspace switcher */}
             <div className={`flex items-center justify-between px-2.5 py-2 ${option === "bento" ? "rounded-2xl" : "rounded-xl"} ${t.subtle}`}>
               <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 text-[12px] font-bold text-white">
+                <div className={`flex h-8 w-8 items-center justify-center rounded-lg text-[12px] font-bold text-white ${t.brandBg}`}>
                   E4
                 </div>
                 <div>
@@ -500,7 +753,6 @@ export default function DesignLabPage() {
               <ChevronRight className={`h-4 w-4 ${t.muted2}`} />
             </div>
 
-            {/* Buscar + Nuevo */}
             <div className="flex items-center gap-2">
               <div className={`flex h-9 flex-1 items-center gap-2 rounded-lg px-2.5 text-[13px] ${t.input}`}>
                 <Search className={`h-3.5 w-3.5 ${t.muted2}`} />
@@ -517,7 +769,6 @@ export default function DesignLabPage() {
               </button>
             </div>
 
-            {/* Navegación principal */}
             <nav className="space-y-4">
               <div>
                 <div className={`mb-1.5 px-2.5 text-[11px] font-semibold uppercase tracking-wider ${t.muted2}`}>Operativa</div>
@@ -571,9 +822,8 @@ export default function DesignLabPage() {
             </nav>
           </div>
 
-          {/* Footer usuario */}
           <div className={`flex items-center gap-2.5 border-t pt-3 ${t.divider}`}>
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-[12px] font-bold text-white">HC</div>
+            <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[12px] font-bold text-white ${t.brandBg}`}>HC</div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13px] font-semibold">Hugo Campos</div>
               <div className={`truncate text-[11.5px] ${t.muted2}`}>Studio Owner</div>
@@ -582,15 +832,14 @@ export default function DesignLabPage() {
         </aside>
 
         {/* Área principal */}
-        <main className="flex min-w-0 flex-1 flex-col">
-          {/* Topbar contextual */}
+        <main className="relative z-10 flex min-w-0 flex-1 flex-col">
           <div className={`flex flex-wrap items-center justify-between gap-3 px-6 py-4 ${t.topbar}`}>
             <div>
               <div className={`flex items-center gap-2 text-[12px] font-medium ${t.muted2}`}>
                 <span>Error 404</span>
                 <span>/</span>
                 <span className={t.accentText}>
-                  {screen === "hoy" ? "Triaje diario" : screen === "oportunidades" ? "Pipeline comercial" : "Energía Verde · Implantación"}
+                  {screen === "hoy" ? "Resumen ejecutivo" : screen === "oportunidades" ? "Pipeline comercial" : "Energía Verde · Implantación"}
                 </span>
               </div>
               <h1 className="mt-0.5 text-[22px] font-semibold tracking-tight">
@@ -634,63 +883,87 @@ export default function DesignLabPage() {
             </div>
           </div>
 
-          {/* Contenido de cada pantalla */}
           <div className="mx-auto w-full max-w-[1320px] flex-1 p-6">
             {screen === "hoy" && (
               <div className="space-y-6">
-                {/* KPI Strip — cambia radicalmente entre Bento, Obsidian y Attio */}
-                <div className={`grid gap-4 ${option === "bento" ? "md:grid-cols-12" : "sm:grid-cols-2 lg:grid-cols-4"}`}>
-                  <div className={`${t.card} p-5 ${option === "bento" ? "md:col-span-5" : ""}`}>
+                {/* KPI Strip moderno con Sparkline SVG y barra de embudo */}
+                <div className="grid gap-4 md:grid-cols-12">
+                  <div className={`${t.heroCard} p-5 md:col-span-5`}>
                     <div className="flex items-center justify-between">
-                      <span className={`text-[12.5px] font-medium ${t.muted}`}>Pipeline activo</span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11.5px] font-semibold text-emerald-500">
-                        <TrendingUp className="h-3 w-3" /> +18%
+                      <span className={`text-[12.5px] font-semibold ${t.muted}`}>Pipeline activo</span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-emerald-500">
+                        <TrendingUp className="h-3 w-3" /> +18,4% este mes
                       </span>
                     </div>
-                    <div className={`mt-2 text-[28px] font-semibold tracking-tight tabular-nums ${t.mono}`}>
-                      {eur(totalPipeline)}
+                    <div className="mt-2 flex items-end justify-between gap-4">
+                      <div>
+                        <div className={`text-[30px] font-semibold tracking-tight tabular-nums ${t.mono}`}>
+                          {eur(totalPipeline)}
+                        </div>
+                        <p className={`mt-1 text-[12px] ${t.muted2}`}>5 oportunidades · 72% del objetivo Q4</p>
+                      </div>
+                      <div className="w-36 shrink-0">
+                        <MiniSparkline color={t.sparkColor} id={`spark-${option}-${dark ? "d" : "l"}`} />
+                      </div>
                     </div>
-                    <div className={`mt-3 h-1.5 w-full overflow-hidden rounded-full ${t.progressTrack}`}>
-                      <div className={`h-full w-[72%] rounded-full ${t.progressFill}`} />
+                    {/* Barra segmentada de etapas */}
+                    <div className="mt-4 flex h-2 w-full overflow-hidden rounded-full gap-0.5">
+                      {stageBreakdown.map((s) => (
+                        <div
+                          key={s.stage}
+                          style={{ width: `${Math.max(s.pct, 6)}%`, backgroundColor: STAGE_STYLE[s.stage].dot }}
+                          title={`${s.stage}: ${eur(s.sum)}`}
+                        />
+                      ))}
                     </div>
-                    <p className={`mt-2 text-[12px] ${t.muted2}`}>72% del objetivo trimestral · 5 oportunidades abiertas</p>
+                    <div className={`mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] ${t.muted2}`}>
+                      {stageBreakdown.map((s) => (
+                        <span key={s.stage} className="inline-flex items-center gap-1.5">
+                          <span className="h-2 w-2 rounded-full" style={{ backgroundColor: STAGE_STYLE[s.stage].dot }} />
+                          {s.stage} {s.pct}%
+                        </span>
+                      ))}
+                    </div>
                   </div>
 
-                  <div className={`${t.card} p-5 ${option === "bento" ? "md:col-span-4" : ""}`}>
+                  <div className={`${t.card} flex flex-col justify-between p-5 md:col-span-3`}>
                     <div className="flex items-center justify-between">
-                      <span className={`text-[12.5px] font-medium ${t.muted}`}>Seguimientos para hoy</span>
+                      <span className={`text-[12.5px] font-semibold ${t.muted}`}>Para hoy</span>
                       <Clock className={`h-4 w-4 ${t.accentText}`} />
                     </div>
-                    <div className={`mt-2 text-[28px] font-semibold tabular-nums ${t.mono}`}>{dueCount}</div>
-                    <p className={`mt-2 text-[12.5px] ${t.muted2}`}>
-                      {dueCount === 0 ? "Todo al día. Buen trabajo." : "2 llamadas prioritarias antes de las 18:00"}
-                    </p>
+                    <div className={`mt-2 text-[30px] font-semibold tabular-nums ${t.mono}`}>{dueCount}</div>
+                    <div>
+                      <div className={`h-1.5 w-full overflow-hidden rounded-full ${t.progressTrack}`}>
+                        <div className={`h-full w-[60%] rounded-full ${t.progressFill}`} />
+                      </div>
+                      <p className={`mt-2 text-[12px] ${t.muted2}`}>
+                        {dueCount === 0 ? "Todo al día. Buen trabajo." : "2 llamadas prioritarias antes de 18:00"}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className={`${t.card} p-5 ${option === "bento" ? "md:col-span-3" : ""}`}>
+                  <div className={`${t.card} flex flex-col justify-between p-5 md:col-span-2`}>
                     <div className="flex items-center justify-between">
-                      <span className={`text-[12.5px] font-medium ${t.muted}`}>Tareas completadas</span>
+                      <span className={`text-[12.5px] font-semibold ${t.muted}`}>Tareas</span>
                       <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                     </div>
-                    <div className={`mt-2 text-[28px] font-semibold tabular-nums ${t.mono}`}>
+                    <div className={`mt-2 text-[30px] font-semibold tabular-nums ${t.mono}`}>
                       {tasks.filter((x) => x.done).length}/{tasks.length}
                     </div>
-                    <p className={`mt-2 text-[12.5px] ${t.muted2}`}>En 3 proyectos activos</p>
+                    <p className={`text-[12px] ${t.muted2}`}>3 proyectos activos</p>
                   </div>
 
-                  {option !== "bento" && (
-                    <div className={`${t.card} p-5`}>
-                      <div className="flex items-center justify-between">
-                        <span className={`text-[12.5px] font-medium ${t.muted}`}>Tasa de cierre</span>
-                        <Command className={`h-4 w-4 ${t.muted2}`} />
-                      </div>
-                      <div className={`mt-2 text-[28px] font-semibold tabular-nums ${t.mono}`}>34%</div>
-                      <p className={`mt-2 text-[12.5px] ${t.muted2}`}>Media de los últimos 30 días</p>
+                  <div className={`${t.card} flex flex-col justify-between p-5 md:col-span-2`}>
+                    <div className="flex items-center justify-between">
+                      <span className={`text-[12.5px] font-semibold ${t.muted}`}>Cierre</span>
+                      <Command className={`h-4 w-4 ${t.muted2}`} />
                     </div>
-                  )}
+                    <div className={`mt-2 text-[30px] font-semibold tabular-nums ${t.mono}`}>34%</div>
+                    <p className={`text-[12px] ${t.muted2}`}>Últimos 30 días</p>
+                  </div>
                 </div>
 
-                {/* Bloque principal: Seguimientos + Tareas en 2 columnas */}
+                {/* Seguimientos + Tareas */}
                 <div className="grid gap-6 lg:grid-cols-12">
                   <section className={`${t.card} overflow-hidden lg:col-span-7`}>
                     <div className={`flex items-center justify-between border-b px-5 py-4 ${t.divider}`}>
@@ -806,7 +1079,6 @@ export default function DesignLabPage() {
 
             {screen === "oportunidades" && (
               <div className="space-y-5">
-                {/* Barra de filtros */}
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
                     <div className={`flex h-9 items-center gap-2 rounded-lg px-3 ${t.input}`}>
@@ -840,7 +1112,7 @@ export default function DesignLabPage() {
                       const items = filteredLeads.filter((l) => l.stage === stage);
                       const sum = items.reduce((s, l) => s + l.value, 0);
                       return (
-                        <div key={stage} className={`flex flex-col gap-3 p-3 ${option === "bento" ? "rounded-[22px]" : "rounded-xl"} ${t.subtle}`}>
+                        <div key={stage} className={`flex flex-col gap-3 p-3 ${option === "bento" ? "rounded-[22px]" : "rounded-2xl"} ${t.subtle}`}>
                           <div className="flex items-center justify-between px-1">
                             <div className="flex items-center gap-2">
                               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: STAGE_STYLE[stage].dot }} />
@@ -859,7 +1131,7 @@ export default function DesignLabPage() {
                                 className={`w-full p-4 text-left transition ${t.card} ${t.cardHover}`}
                               >
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-medium" style={{ color: l.divisionColor }}>
+                                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold" style={{ color: l.divisionColor }}>
                                     <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: l.divisionColor }} />
                                     {l.division}
                                   </span>
@@ -927,7 +1199,6 @@ export default function DesignLabPage() {
 
             {screen === "proyecto" && (
               <div className="grid gap-6 xl:grid-cols-12">
-                {/* Columna Tareas */}
                 <section className={`${t.card} overflow-hidden xl:col-span-7`}>
                   <div className={`flex items-center justify-between border-b px-5 py-4 ${t.divider}`}>
                     <div>
@@ -971,7 +1242,6 @@ export default function DesignLabPage() {
                   </div>
                 </section>
 
-                {/* Columna Chat del equipo */}
                 <section className={`${t.card} flex flex-col overflow-hidden xl:col-span-5`}>
                   <div className={`flex items-center justify-between border-b px-5 py-4 ${t.divider}`}>
                     <div className="flex items-center gap-2">

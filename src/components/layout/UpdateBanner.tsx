@@ -4,7 +4,31 @@ import React, { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 
 const CLIENT_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "";
-const POLL_MS = 3 * 60 * 1000;
+export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "";
+const POLL_MS = 60 * 1000;
+
+/** Limpia cachés del navegador/PWA y recarga preservando la ruta actual (#hash). */
+export async function forceAppReload(versionTag?: string) {
+  try {
+    if ("caches" in window) {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map((k) => window.caches.delete(k)));
+    }
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update()));
+    }
+  } catch {
+    /* recargamos igualmente */
+  }
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("_v", versionTag || String(Date.now()));
+    window.location.replace(url.toString());
+  } catch {
+    window.location.reload();
+  }
+}
 
 /**
  * Comprueba en segundo plano si hay un despliegue nuevo del CRM (útil especialmente
@@ -46,7 +70,7 @@ export function UpdateBanner() {
   }, []);
 
   useEffect(() => {
-    const initial = window.setTimeout(() => void check(), 3500);
+    const initial = window.setTimeout(() => void check(), 300);
     const interval = window.setInterval(() => void check(), POLL_MS);
     const onVisible = () => {
       if (document.visibilityState === "visible") void check();
@@ -69,25 +93,7 @@ export function UpdateBanner() {
 
   const applyUpdate = async () => {
     setReloading(true);
-    try {
-      if ("caches" in window) {
-        const keys = await window.caches.keys();
-        await Promise.all(keys.map((k) => window.caches.delete(k)));
-      }
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update()));
-      }
-    } catch {
-      /* recargamos igualmente */
-    }
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("_v", serverVersion || String(Date.now()));
-      window.location.replace(url.toString());
-    } catch {
-      window.location.reload();
-    }
+    await forceAppReload(serverVersion || undefined);
   };
 
   if (!serverVersion || dismissedVersion === serverVersion) return null;

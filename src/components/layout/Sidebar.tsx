@@ -18,6 +18,7 @@ import {
   Moon,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   Settings,
   Sun,
@@ -33,6 +34,7 @@ import { Btn, Dialog, Dot, Menu, Option, cx, iconBtn } from "@/components/ui/kit
 import { OPEN_LEAD_STAGES } from "@/components/ui/status";
 import { useChats } from "@/components/chat/useChats";
 import { useScope } from "@/components/views/scope";
+import { APP_COMMIT, forceAppReload } from "@/components/layout/UpdateBanner";
 import { isoDay } from "@/lib/id";
 import { AccountSettingsDialog, SettingsTab } from "@/components/layout/AccountSettingsDialog";
 
@@ -338,12 +340,19 @@ export function MobileTopBar() {
     { value: "perfil", label: "Perfil y contraseña", icon: <Settings className="h-4 w-4 text-ink-3" /> },
     { value: "empresa", label: "Nombre de empresa", icon: <Building2 className="h-4 w-4 text-ink-3" /> },
     { value: "tema", label: theme.label, icon: <theme.Icon className="h-4 w-4 text-ink-3" /> },
+    {
+      value: "actualizar",
+      label: "Actualizar app",
+      meta: APP_COMMIT && APP_COMMIT !== "dev" ? APP_COMMIT : undefined,
+      icon: <RefreshCw className="h-4 w-4 text-ink-3" />,
+    },
     ...(signOut ? [{ value: "salir", label: "Cerrar sesión", icon: <LogOut className="h-4 w-4 text-ink-3" /> }] : []),
   ];
   const pick = (value: string) => {
     if (value === "tema") theme.toggle();
     else if (value === "perfil") setSettingsTab("perfil");
     else if (value === "empresa") setSettingsTab("espacio");
+    else if (value === "actualizar") void forceAppReload();
     else if (value === "salir") signOut?.();
     else setActiveView(value as ActiveView, divisionId);
   };

@@ -1,27 +1,58 @@
 "use client";
 
-// Alta rápida (tecla C): lo mínimo para crear; el resto se completa en la ficha.
+// Alta rápida (tecla C): formulario claro y autoexplicativo para crear
+// una oportunidad, un cliente o un proyecto sin dudas sobre qué es cada campo.
 
 import React, { useEffect, useRef, useState } from "react";
 import { CreateKind, CreateState, useCrm } from "@/context/CrmContext";
-import { CLIENT_STATUS_META, LEAD_STAGE_META, SERVICE_TYPE_META } from "@/lib/format";
 import { isoDay } from "@/lib/id";
 import { ClientStatus, LeadStage, ServiceType } from "@/types/crm";
-import { Btn, Dialog, Dot, Menu, Tabs } from "@/components/ui/kit";
-import { ClientStatusDot, LeadStageIcon, clientStatusOptions, divisionOptions, leadStageOptions, memberOptions, serviceOptions } from "@/components/ui/status";
-import { MemberAvatar } from "@/components/ui/CalmPrimitives";
+import { Btn, Dialog, SelectMenu, Tabs, cx } from "@/components/ui/kit";
+import {
+  clientStatusOptions,
+  divisionOptions,
+  leadStageOptions,
+  memberOptions,
+  serviceOptions,
+} from "@/components/ui/status";
 import { DateField } from "@/components/ui/dates";
 import { clientForLead, sameCompany } from "@/lib/companies";
 
-const chip =
-  "flex h-8 max-w-[200px] items-center gap-2 rounded-lg bg-hover px-2.5 text-[13px] text-ink-2 transition hover:text-ink";
-const chipInput =
-  "h-8 rounded-lg bg-hover px-2.5 text-[13px] text-ink placeholder:text-ink-4 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong";
+const fieldLabel = "mb-1.5 block text-[12.5px] font-semibold text-ink-2";
+const inputCls =
+  "h-10 w-full rounded-[10px] bg-hover px-3 text-[14px] text-ink placeholder:text-ink-4 transition focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong";
 
-const COPY: Record<CreateKind, { tab: string; name: string; second: string; submit: string }> = {
-  lead: { tab: "Oportunidad", name: "Empresa", second: "Qué necesita", submit: "Crear oportunidad" },
-  client: { tab: "Cliente", name: "Empresa", second: "Persona de contacto", submit: "Crear cliente" },
-  project: { tab: "Proyecto", name: "Nombre del proyecto", second: "Qué se va a entregar", submit: "Crear proyecto" },
+const COPY: Record<
+  CreateKind,
+  { tab: string; hint: string; nameLabel: string; namePlaceholder: string; secondLabel: string; secondPlaceholder: string; submit: string }
+> = {
+  lead: {
+    tab: "Oportunidad",
+    hint: "Registra una empresa interesada. Aparecerá en Oportunidades y en tu vista Hoy en la fecha de seguimiento.",
+    nameLabel: "Empresa *",
+    namePlaceholder: "Ej. Inmobiliaria Costa Norte",
+    secondLabel: "Qué necesita",
+    secondPlaceholder: "Ej. CRM para 8 comerciales, web nueva, automatización…",
+    submit: "Crear oportunidad",
+  },
+  client: {
+    tab: "Cliente",
+    hint: "Da de alta una empresa que ya trabaja con nosotros para gestionar sus proyectos y conversaciones.",
+    nameLabel: "Empresa *",
+    namePlaceholder: "Ej. Bodegas Altamira",
+    secondLabel: "Persona de contacto",
+    secondPlaceholder: "Ej. Fernando Gil",
+    submit: "Crear cliente",
+  },
+  project: {
+    tab: "Proyecto",
+    hint: "Crea un proyecto ligado a un cliente para organizar sus tareas, entregas y chat de equipo.",
+    nameLabel: "Nombre del proyecto *",
+    namePlaceholder: "Ej. Implantación CRM Fase 1",
+    secondLabel: "Qué se va a entregar",
+    secondPlaceholder: "Ej. Configuración de embudo, migración de datos y formación",
+    submit: "Crear proyecto",
+  },
 };
 
 export function CreateDialog() {
@@ -38,35 +69,36 @@ function CreateForm({ initial }: { initial: CreateState }) {
   const { divisions, clients, team, currentUser } = crm;
   const presetClient = clients.find((c) => c.id === initial.clientId);
   const [kind, setKind] = useState<CreateKind>(initial.kind);
-  // Una oportunidad abierta desde la ficha de una empresa nace con sus datos y enlazada a ella.
   const fromClient = initial.kind === "lead" ? presetClient : undefined;
+
   const [name, setName] = useState(fromClient?.companyName ?? "");
   const [second, setSecond] = useState("");
+  const [contactName, setContactName] = useState(fromClient?.contactName ?? "");
   const [division, setDivision] = useState(presetClient?.divisionId || crm.divisionId || divisions[0]?.id || "");
   const [owner, setOwner] = useState(currentUser.id);
   const [stage, setStage] = useState<LeadStage>("nuevo");
   const [clientStatus, setClientStatus] = useState<ClientStatus>("onboarding");
   const [service, setService] = useState<ServiceType>("crm_producto");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState("");
+  const [date, setDate] = useState(initial.kind === "lead" ? isoDay(1) : "");
+  const [nextAction, setNextAction] = useState("");
   const [email, setEmail] = useState(fromClient?.email ?? "");
   const [phone, setPhone] = useState(fromClient?.phone ?? "");
   const [sector, setSector] = useState("");
   const [notes, setNotes] = useState("");
   const [clientId, setClientId] = useState(initial.clientId ?? "");
   const [more, setMore] = useState(false);
+
   const nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => nameRef.current?.focus(), [kind]);
 
   const copy = COPY[kind];
-  const currentDivision = divisions.find((d) => d.id === division);
-  const ownerMember = team.find((m) => m.id === owner);
   const clientOptions = clients
     .filter((c) => !division || c.divisionId === division)
     .map((c) => ({ value: c.id, label: c.companyName }));
   const client = clients.find((c) => c.id === clientId);
   const ready = !!name.trim() && (kind !== "project" || !!client);
-  // La empresa que ya tiene ficha con ese nombre: la oportunidad se enlaza a ella y no se da de alta dos veces.
+
   const known =
     kind === "project" || !name.trim()
       ? undefined
@@ -82,7 +114,7 @@ function CreateForm({ initial }: { initial: CreateState }) {
         clientId: known?.id,
         companyName: name.trim(),
         title: second.trim(),
-        contactName: known?.contactName ?? "",
+        contactName: contactName.trim() || known?.contactName || "",
         email: email.trim(),
         phone: phone.trim(),
         serviceType: service,
@@ -91,7 +123,7 @@ function CreateForm({ initial }: { initial: CreateState }) {
         source: "",
         ownerId: owner,
         nextFollowUp: date,
-        nextAction: "",
+        nextAction: nextAction.trim(),
         notes: notes.trim(),
       });
     } else if (kind === "client") {
@@ -123,9 +155,13 @@ function CreateForm({ initial }: { initial: CreateState }) {
       });
       if (!more) crm.openDetail("proyectos", project.id, project.divisionId || null);
     }
+
     if (more) {
       setName("");
       setSecond("");
+      setContactName("");
+      setNextAction("");
+      setAmount("");
       setEmail("");
       setPhone("");
       setSector("");
@@ -149,33 +185,49 @@ function CreateForm({ initial }: { initial: CreateState }) {
         }
       }}
     >
-      <div className="flex items-center px-5 pt-5">
+      <div className="border-b border-line-subtle px-6 pb-4 pt-5">
         <Tabs
           collapse={false}
           value={kind}
           onChange={setKind}
           options={(Object.keys(COPY) as CreateKind[]).map((k) => ({ value: k, label: COPY[k].tab }))}
         />
+        <p className="mt-2.5 text-[13px] leading-relaxed text-ink-3">{copy.hint}</p>
       </div>
-      <div className="px-6 pb-4 pt-5">
-        <input
-          ref={nameRef}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={copy.name}
-          aria-label={copy.name}
-          className="w-full bg-transparent text-[19px] font-medium text-ink placeholder:text-ink-4 focus:outline-none"
-        />
-        <input
-          value={second}
-          onChange={(e) => setSecond(e.target.value)}
-          placeholder={copy.second}
-          aria-label={copy.second}
-          className="mt-3 w-full bg-transparent text-[14.5px] text-ink-2 placeholder:text-ink-4 focus:outline-none"
-        />
+
+      <div className="max-h-[68vh] space-y-4 overflow-y-auto px-6 py-5">
+        {/* Identificación principal */}
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className={fieldLabel}>{copy.nameLabel}</label>
+            <input
+              ref={nameRef}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={copy.namePlaceholder}
+              className={inputCls}
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className={fieldLabel}>{copy.secondLabel}</label>
+            <input
+              value={second}
+              onChange={(e) => setSecond(e.target.value)}
+              placeholder={copy.secondPlaceholder}
+              className={inputCls}
+            />
+          </div>
+        </div>
+
         {known && (
-          <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-info-soft px-3 py-2 text-[13.5px] text-info" role="status">
-            {kind === "lead" ? `${known.companyName} ya es cliente: la oportunidad queda en su ficha.` : `Ya hay una empresa que se llama ${known.companyName}.`}
+          <p
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[10px] bg-info-soft px-3.5 py-2.5 text-[13.5px] text-info"
+            role="status"
+          >
+            {kind === "lead"
+              ? `${known.companyName} ya es cliente: la oportunidad quedará vinculada a su ficha.`
+              : `Ya existe una empresa llamada ${known.companyName}.`}
             {kind === "client" && (
               <button
                 type="button"
@@ -190,103 +242,266 @@ function CreateForm({ initial }: { initial: CreateState }) {
             )}
           </p>
         )}
-        {kind === "client" && (
-          <textarea
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder="Notas iniciales sobre el cliente (opcional)"
-            aria-label="Notas iniciales"
-            className="mt-3 w-full resize-none bg-transparent text-[13.5px] leading-relaxed text-ink-2 placeholder:text-ink-4 focus:outline-none"
-          />
-        )}
-      </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 px-6 pb-6 pt-3">
-        {divisions.length > 0 && kind !== "project" && (
-          <Menu value={division} options={divisionOptions(divisions)} onChange={setDivision} label="División" className={chip}>
-            {currentDivision && <Dot tone={currentDivision.tone} />}
-            <span className="truncate">{currentDivision?.name ?? "División"}</span>
-          </Menu>
-        )}
-        {kind === "project" && (
-          <Menu value={clientId} options={clientOptions} onChange={setClientId} label="Cliente" className={chip}>
-            <span className="truncate">{client?.companyName ?? "Elegir cliente"}</span>
-          </Menu>
-        )}
+        {/* Datos de contacto (Oportunidad y Cliente) */}
         {kind === "lead" && (
-          <Menu value={stage} options={leadStageOptions} onChange={setStage} label="Etapa" className={chip}>
-            <LeadStageIcon stage={stage} />
-            <span className="truncate">{LEAD_STAGE_META[stage].label}</span>
-          </Menu>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div>
+              <label className={fieldLabel}>Persona de contacto</label>
+              <input
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+                placeholder="Ej. Laura Pardo"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={fieldLabel}>Teléfono</label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Ej. 600 123 456"
+                className={inputCls}
+              />
+            </div>
+          </div>
         )}
+
         {kind === "client" && (
-          <>
-            <Menu value={clientStatus} options={clientStatusOptions} onChange={setClientStatus} label="Estado" className={chip}>
-              <ClientStatusDot status={clientStatus} />
-              <span className="truncate">{CLIENT_STATUS_META[clientStatus].label}</span>
-            </Menu>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="correo@empresa.com"
-              aria-label="Correo"
-              className={`${chipInput} w-[180px]`}
-            />
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="Teléfono"
-              aria-label="Teléfono"
-              className={`${chipInput} w-[136px]`}
-            />
-            <input
-              value={sector}
-              onChange={(e) => setSector(e.target.value)}
-              placeholder="Sector"
-              aria-label="Sector"
-              className={`${chipInput} w-[140px]`}
-            />
-          </>
+          <div className="grid gap-3.5 sm:grid-cols-3">
+            <div>
+              <label className={fieldLabel}>Teléfono</label>
+              <input
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="600 123 456"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={fieldLabel}>Correo</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="correo@empresa.com"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={fieldLabel}>Sector</label>
+              <input
+                value={sector}
+                onChange={(e) => setSector(e.target.value)}
+                placeholder="Ej. Inmobiliaria"
+                className={inputCls}
+              />
+            </div>
+          </div>
         )}
-        {kind !== "client" && (
-          <Menu value={service} options={serviceOptions} onChange={setService} label="Servicio" className={chip}>
-            <span className="truncate">{SERVICE_TYPE_META[service].label}</span>
-          </Menu>
+
+        {/* Clasificación y responsable */}
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          {divisions.length > 0 && kind !== "project" && (
+            <div>
+              <label className={fieldLabel}>División</label>
+              <SelectMenu
+                label="División"
+                value={division}
+                options={divisionOptions(divisions)}
+                onChange={setDivision}
+                size="md"
+                fullWidth
+              />
+            </div>
+          )}
+
+          {kind === "project" && (
+            <div>
+              <label className={fieldLabel}>Cliente *</label>
+              <SelectMenu
+                label="Cliente"
+                value={clientId}
+                options={clientOptions}
+                onChange={setClientId}
+                placeholder="Elegir cliente"
+                size="md"
+                fullWidth
+              />
+            </div>
+          )}
+
+          {kind === "lead" && (
+            <div>
+              <label className={fieldLabel}>Etapa inicial</label>
+              <SelectMenu
+                label="Etapa"
+                value={stage}
+                options={leadStageOptions}
+                onChange={setStage}
+                size="md"
+                fullWidth
+              />
+            </div>
+          )}
+
+          {kind === "client" && (
+            <div>
+              <label className={fieldLabel}>Estado</label>
+              <SelectMenu
+                label="Estado"
+                value={clientStatus}
+                options={clientStatusOptions}
+                onChange={setClientStatus}
+                size="md"
+                fullWidth
+              />
+            </div>
+          )}
+
+          {kind !== "client" && (
+            <div>
+              <label className={fieldLabel}>Tipo de servicio</label>
+              <SelectMenu
+                label="Servicio"
+                value={service}
+                options={serviceOptions}
+                onChange={setService}
+                size="md"
+                fullWidth
+              />
+            </div>
+          )}
+
+          <div>
+            <label className={fieldLabel}>Responsable</label>
+            <SelectMenu
+              label="Responsable"
+              value={owner}
+              options={memberOptions(team)}
+              onChange={setOwner}
+              size="md"
+              fullWidth
+            />
+          </div>
+        </div>
+
+        {/* Seguimiento / Entrega e importe */}
+        {kind === "lead" && (
+          <div className="rounded-xl bg-canvas p-4 space-y-3.5">
+            <div>
+              <p className="text-[13px] font-semibold text-ink">Seguimiento comercial</p>
+              <p className="text-[12.5px] text-ink-3">
+                Indica cuándo volver a contactar y qué toca hacer. Ese día te saldrá en tu pestaña Hoy.
+              </p>
+            </div>
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              <div>
+                <label className={fieldLabel}>Cuándo contactar</label>
+                <DateField
+                  value={date}
+                  onChange={setDate}
+                  label="Fecha de seguimiento"
+                  placeholder="Elegir fecha"
+                  className={inputCls}
+                />
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      [0, "Hoy"],
+                      [1, "Mañana"],
+                      [3, "+3 días"],
+                      [7, "Próx. sem."],
+                    ] as const
+                  ).map(([days, lbl]) => {
+                    const target = isoDay(days);
+                    return (
+                      <button
+                        key={lbl}
+                        type="button"
+                        onClick={() => setDate(target)}
+                        className={cx(
+                          "h-7 rounded-lg px-2 text-[12px] font-semibold transition",
+                          date === target ? "bg-div-soft text-div-ink" : "bg-surface text-ink-3 hover:text-ink"
+                        )}
+                      >
+                        {lbl}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <div>
+                <label className={fieldLabel}>Importe estimado (€)</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  placeholder="Ej. 4500"
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className={fieldLabel}>Qué hacer en ese seguimiento</label>
+                <input
+                  value={nextAction}
+                  onChange={(e) => setNextAction(e.target.value)}
+                  placeholder="Ej. Llamar para agendar demo, enviar propuesta económica…"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
         )}
-        <Menu value={owner} options={memberOptions(team)} onChange={setOwner} label="Responsable" className={chip}>
-          <MemberAvatar member={ownerMember} size="sm" />
-          <span className="truncate">{ownerMember?.name.split(" ")[0] ?? "Responsable"}</span>
-        </Menu>
-        {kind !== "client" && (
-          <>
-            <input
-              type="number"
-              min="0"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder={kind === "lead" ? "Valor €" : "Presupuesto €"}
-              aria-label={kind === "lead" ? "Valor estimado" : "Presupuesto"}
-              className={`${chipInput} w-[128px]`}
+
+        {kind === "project" && (
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div>
+              <label className={fieldLabel}>Presupuesto (€)</label>
+              <input
+                type="number"
+                min="0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="Ej. 8000"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className={fieldLabel}>Fecha prevista de entrega</label>
+              <DateField
+                value={date}
+                onChange={setDate}
+                label="Fecha de entrega"
+                placeholder="Elegir fecha"
+                className={inputCls}
+              />
+            </div>
+          </div>
+        )}
+
+        {kind === "client" && (
+          <div>
+            <label className={fieldLabel}>Notas iniciales (opcional)</label>
+            <textarea
+              rows={2}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Contexto del cliente, preferencias o acuerdos clave…"
+              className="w-full resize-none rounded-[10px] bg-hover p-3 text-[14px] leading-relaxed text-ink placeholder:text-ink-4 transition focus:bg-surface focus:outline-none focus:ring-2 focus:ring-line-strong"
             />
-            <DateField
-              value={date}
-              onChange={setDate}
-              label={kind === "lead" ? "Fecha del próximo paso" : "Fecha de entrega"}
-              placeholder={kind === "lead" ? "Próximo paso" : "Entrega"}
-              className={`${chipInput} w-[146px]`}
-            />
-          </>
+          </div>
         )}
       </div>
 
-      <div className="flex items-center gap-4 border-t border-line-subtle px-6 py-4">
+      <div className="flex flex-wrap items-center gap-3 border-t border-line-subtle px-6 py-4">
         {kind === "project" && clientOptions.length === 0 && (
           <span className="text-[12.5px] text-ink-3">Crea antes un cliente en esta división.</span>
         )}
-        <label className="ml-auto flex items-center gap-1.5 text-[12.5px] text-ink-3">
+        <label className="ml-auto flex items-center gap-1.5 text-[13px] text-ink-3">
           <input type="checkbox" checked={more} onChange={(e) => setMore(e.target.checked)} />
           Crear otra después
         </label>

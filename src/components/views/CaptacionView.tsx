@@ -566,19 +566,22 @@ function LeadPage({ lead }: { lead: Lead }) {
       )}
 
       <Section
-        title="Próximo paso"
+        title="Próximo seguimiento"
         action={isOpen && <Btn onClick={() => completeLeadFollowUp(lead.id, 3)}>Hecho, repetir en 3 días</Btn>}
       >
+        <p className="mb-2 text-[12.5px] text-ink-3">
+          Qué toca hacer y cuándo volver a contactar. Ese día aparecerá automáticamente en tu pestaña Hoy.
+        </p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Field
-            label="Próximo paso"
+            label="Qué hacer en el próximo seguimiento"
             value={lead.nextAction}
-            placeholder="Qué toca hacer ahora"
+            placeholder="Ej. Llamar para cerrar demo, enviar propuesta…"
             onCommit={(v) => set({ nextAction: v })}
             className="-ml-2"
           />
           <DateField
-            label="Fecha del próximo paso"
+            label="Cuándo volver a contactar"
             value={lead.nextFollowUp}
             onChange={(v) => set({ nextFollowUp: v })}
             className={`${quietDate} !w-[160px] shrink-0`}

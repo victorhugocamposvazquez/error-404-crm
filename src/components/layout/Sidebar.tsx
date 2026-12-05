@@ -329,7 +329,7 @@ export function Sidebar() {
 
 /** Barra superior del móvil: la división, buscar y lo demás. */
 export function MobileTopBar() {
-  const { setActiveView, setCommandOpen, currentUser, divisionId, signOut } = useCrm();
+  const { setActiveView, setCommandOpen, openCreate, currentUser, divisionId, signOut } = useCrm();
   const theme = useTheme();
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null);
 
@@ -355,6 +355,15 @@ export function MobileTopBar() {
           <DivisionSwitcher compact />
         </div>
       </div>
+      <button
+        type="button"
+        onClick={() => openCreate()}
+        aria-label="Crear nuevo"
+        title="Crear nuevo"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-btn text-btn-ink shadow-sm transition hover:bg-btn-hover"
+      >
+        <Plus className="h-[18px] w-[18px]" />
+      </button>
       <button
         type="button"
         onClick={() => setCommandOpen(true)}

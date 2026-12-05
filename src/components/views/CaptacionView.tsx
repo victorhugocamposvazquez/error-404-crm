@@ -3,11 +3,12 @@
 // Oportunidades: lista agrupada por etapa (o tablero) y ficha a página completa.
 
 import React, { useEffect, useState } from "react";
-import { Building2, CalendarClock, Columns3, FileText, LayoutList, Mail, MessageSquareText, PhoneCall, Plus, Trash2, Users } from "lucide-react";
+import { Building2, CalendarClock, Columns3, FileText, LayoutList, Mail, MessageCircle, MessageSquareText, Phone, PhoneCall, Plus, Trash2, Users } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { LEAD_STAGE_META, SERVICE_TYPE_META, formatCurrency, formatDateES, formatMessageTime } from "@/lib/format";
 import { isoDay } from "@/lib/id";
 import { ACTIVITY_KIND_LABEL, ActivityKind } from "@/lib/activity";
+import { isMobile, telUrl, whatsappUrl } from "@/lib/prospects";
 import { Lead, LeadStage } from "@/types/crm";
 import {
   Area,
@@ -534,6 +535,31 @@ function LeadPage({ lead }: { lead: Lead }) {
         className="-ml-2 mt-1"
       />
       <ContactActions name={lead.contactName} phone={lead.phone} email={lead.email} />
+
+      {/* Cambio de etapa en 1 clic sin abrir menú lateral */}
+      <div className="mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="Etapa rápida">
+        {OPEN_LEAD_STAGES.map((st) => {
+          const active = lead.stage === st;
+          return (
+            <button
+              key={st}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setStage(lead, st)}
+              className={cx(
+                "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-semibold transition",
+                active
+                  ? "bg-div-soft text-div-ink shadow-sm"
+                  : "bg-surface text-ink-3 shadow-sm hover:bg-hover hover:text-ink"
+              )}
+            >
+              <LeadStageIcon stage={st} />
+              {LEAD_STAGE_META[st].label}
+            </button>
+          );
+        })}
+      </div>
+
       {company && (
         <button
           type="button"
@@ -563,6 +589,34 @@ function LeadPage({ lead }: { lead: Lead }) {
             onChange={(v) => set({ nextFollowUp: v })}
             className={`${quietDate} !w-[160px] shrink-0`}
           />
+        </div>
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              [0, "Hoy"],
+              [1, "Mañana"],
+              [3, "+3 días"],
+              [7, "Próx. semana"],
+            ] as const
+          ).map(([days, label]) => {
+            const target = isoDay(days);
+            const active = lead.nextFollowUp === target;
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => set({ nextFollowUp: target })}
+                className={cx(
+                  "inline-flex h-8 items-center rounded-lg px-2.5 text-[12.5px] font-semibold transition",
+                  active
+                    ? "bg-div-soft text-div-ink"
+                    : "bg-hover text-ink-2 hover:text-ink"
+                )}
+              >
+                {label}
+              </button>
+            );
+          })}
         </div>
       </Section>
 
@@ -609,6 +663,45 @@ function LeadPage({ lead }: { lead: Lead }) {
           </div>
         )}
       </Section>
+
+      {/* Barra fija inferior en móvil para actuar con el pulgar sobre la marcha */}
+      {(() => {
+        const tel = telUrl(lead.phone);
+        const wa = isMobile(lead.phone) ? whatsappUrl(lead.phone) : "";
+        return (
+          <div className="sticky bottom-0 -mx-5 mt-6 flex items-center gap-2 border-t border-line-subtle bg-surface px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-up md:hidden">
+            {tel && (
+              <a
+                href={tel}
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-action px-3 text-[14px] font-semibold text-action-ink shadow-sm"
+              >
+                <Phone className="h-4 w-4" />
+                Llamar
+              </a>
+            )}
+            {wa && (
+              <a
+                href={wa}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] bg-hover px-3 text-[14px] font-semibold text-ink"
+              >
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp
+              </a>
+            )}
+            {isOpen && (
+              <button
+                type="button"
+                onClick={() => set({ nextFollowUp: isoDay(1) })}
+                className="inline-flex h-11 flex-1 items-center justify-center rounded-[10px] bg-hover px-3 text-[14px] font-semibold text-ink"
+              >
+                Mañana
+              </button>
+            )}
+          </div>
+        );
+      })()}
     </DetailPage>
   );
 }

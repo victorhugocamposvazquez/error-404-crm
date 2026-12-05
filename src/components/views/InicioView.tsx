@@ -4,11 +4,12 @@
 // que te han repartido, la cola de seguimientos con «Llamar» y su resultado, y tus tareas por fecha.
 
 import React, { useEffect, useState } from "react";
-import { Clock, Phone, PhoneCall, X } from "lucide-react";
+import { CalendarDays, Clock, MessageCircle, Phone, PhoneCall, X } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
-import { formatCurrency, formatDateES } from "@/lib/format";
+import { LEAD_STAGE_META, formatCurrency, formatDateES } from "@/lib/format";
 import { isoDay } from "@/lib/id";
 import { CALL_OUTCOME_META, CallOutcome } from "@/lib/activity";
+import { isMobile, whatsappUrl } from "@/lib/prospects";
 import { Lead, Task } from "@/types/crm";
 import { Btn, Empty, Group, GroupedList, Menu, Tabs, ViewHeader, cx, iconBtn } from "@/components/ui/kit";
 import {
@@ -26,7 +27,7 @@ import { CallQueue } from "@/components/prospects/CallQueue";
 import { useMyCalls } from "@/components/prospects/useProspects";
 import { useLogActivity } from "@/components/activity/useActivities";
 
-type Tab = "llamadas" | "seguimientos" | "tareas";
+type Tab = "llamadas" | "seguimientos" | "tareas" | "semana" | "metricas";
 const TAB_KEY = "e404.hoy.tab";
 
 export function InicioView() {
@@ -51,7 +52,7 @@ export function InicioView() {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(TAB_KEY);
-      if (saved === "llamadas" || saved === "tareas") setTabState(saved);
+      if (saved === "llamadas" || saved === "tareas" || saved === "semana" || saved === "metricas") setTabState(saved);
     } catch {
       /* sin almacenamiento, se empieza en Seguimientos */
     }
@@ -157,6 +158,8 @@ export function InicioView() {
               { value: "llamadas", label: "Llamadas", count: calls.queue.length },
               { value: "seguimientos", label: "Seguimientos", count: myLeads.length },
               { value: "tareas", label: "Tareas", count: myTasks.length },
+              { value: "semana", label: "Semana" },
+              { value: "metricas", label: "Métricas" },
             ]}
           />
         }
@@ -221,6 +224,17 @@ export function InicioView() {
                     >
                       <Phone className="h-3.5 w-3.5" />
                       {callingLead.phone}
+                    </a>
+                  )}
+                  {isMobile(callingLead.phone) && (
+                    <a
+                      href={whatsappUrl(callingLead.phone)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-hover px-2.5 py-1 text-[13.5px] font-medium text-ink transition hover:bg-div-soft hover:text-div-ink"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      WhatsApp
                     </a>
                   )}
                 </div>
@@ -333,6 +347,185 @@ export function InicioView() {
             </Empty>
           }
         />
+      ) : tab === "semana" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 7 }, (_, offset) => {
+              const dayIso = isoDay(offset);
+              const dayLeads = myLeads.filter((l) =>
+                offset === 0 ? !!l.nextFollowUp && l.nextFollowUp <= dayIso : l.nextFollowUp === dayIso
+              );
+              const dayTasks = myTasks.filter((t) =>
+                offset === 0 ? !!t.dueDate && t.dueDate <= dayIso : t.dueDate === dayIso
+              );
+              const label =
+                offset === 0
+                  ? "Hoy (y vencidos)"
+                  : offset === 1
+                    ? "Mañana"
+                    : new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "short" }).format(
+                        new Date(`${dayIso}T12:00:00`)
+                      );
+              const totalItems = dayLeads.length + dayTasks.length;
+              return (
+                <section key={dayIso} className="flex flex-col rounded-2xl bg-surface p-4 shadow-sm">
+                  <div className="flex items-center justify-between gap-2 border-b border-line-subtle pb-2.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <CalendarDays className={cx("h-4 w-4 shrink-0", offset === 0 ? "text-div-ink" : "text-ink-3")} />
+                      <h3 className="truncate text-[14px] font-semibold capitalize text-ink">{label}</h3>
+                    </div>
+                    <span className="rounded-full bg-hover px-2 py-0.5 text-[12px] font-semibold tabular-nums text-ink-2">
+                      {totalItems}
+                    </span>
+                  </div>
+                  {totalItems === 0 ? (
+                    <p className="py-6 text-center text-[13px] text-ink-4">Libre</p>
+                  ) : (
+                    <div className="mt-2.5 space-y-1.5">
+                      {dayLeads.map((l) => (
+                        <button
+                          key={l.id}
+                          type="button"
+                          onClick={() => openDetail("captacion", l.id)}
+                          className="flex w-full items-start gap-2 rounded-xl bg-canvas px-3 py-2 text-left transition hover:bg-hover"
+                        >
+                          <span className="mt-0.5 shrink-0">
+                            <LeadStageIcon stage={l.stage} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13.5px] font-semibold text-ink">{l.companyName}</span>
+                            <span className="block truncate text-[12px] text-ink-3">{l.nextAction || l.title}</span>
+                          </span>
+                          <span className="shrink-0 text-[12px] font-semibold tabular-nums text-ink-2">
+                            {formatCurrency(l.estimatedValue)}
+                          </span>
+                        </button>
+                      ))}
+                      {dayTasks.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => t.projectId && openDetail("proyectos", t.projectId)}
+                          className="flex w-full items-start gap-2 rounded-xl bg-canvas px-3 py-2 text-left transition hover:bg-hover"
+                        >
+                          <span className="mt-0.5 shrink-0">
+                            <TaskStatusIcon status={t.status} />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13.5px] font-medium text-ink">{t.title}</span>
+                            <span className="block truncate text-[12px] text-ink-3">
+                              {projects.find((p) => p.id === t.projectId)?.name ?? "Tarea"}
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      ) : tab === "metricas" ? (
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
+          {(() => {
+            const scopedAll = inScope(leads).filter((l) => !mine || l.ownerId === currentUser.id);
+            const openAll = scopedAll.filter((l) => OPEN_LEAD_STAGES.includes(l.stage));
+            const wonAll = scopedAll.filter((l) => l.stage === "ganado");
+            const lostAll = scopedAll.filter((l) => l.stage === "perdido");
+            const closedTotal = wonAll.length + lostAll.length;
+            const winRate = closedTotal > 0 ? Math.round((wonAll.length / closedTotal) * 100) : 0;
+            const openValue = openAll.reduce((s, l) => s + l.estimatedValue, 0);
+            const wonValue = wonAll.reduce((s, l) => s + l.estimatedValue, 0);
+            const avgTicket = openAll.length > 0 ? Math.round(openValue / openAll.length) : 0;
+
+            return (
+              <div className="space-y-6">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-2xl bg-surface p-5 shadow-sm">
+                    <p className="text-[13px] font-medium text-ink-3">Pipeline abierto</p>
+                    <p className="mt-1.5 text-[26px] font-semibold tabular-nums text-ink">{formatCurrency(openValue)}</p>
+                    <p className="mt-1 text-[12.5px] text-ink-3">{openAll.length} oportunidades activas</p>
+                  </div>
+                  <div className="rounded-2xl bg-surface p-5 shadow-sm">
+                    <p className="text-[13px] font-medium text-ink-3">Ganado acumulado</p>
+                    <p className="mt-1.5 text-[26px] font-semibold tabular-nums text-ok">{formatCurrency(wonValue)}</p>
+                    <p className="mt-1 text-[12.5px] text-ink-3">{wonAll.length} cerradas ganadas</p>
+                  </div>
+                  <div className="rounded-2xl bg-surface p-5 shadow-sm">
+                    <p className="text-[13px] font-medium text-ink-3">Tasa de cierre</p>
+                    <p className="mt-1.5 text-[26px] font-semibold tabular-nums text-ink">{winRate}%</p>
+                    <p className="mt-1 text-[12.5px] text-ink-3">
+                      {wonAll.length} ganadas · {lostAll.length} descartadas
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-surface p-5 shadow-sm">
+                    <p className="text-[13px] font-medium text-ink-3">Ticket medio abierto</p>
+                    <p className="mt-1.5 text-[26px] font-semibold tabular-nums text-ink">{formatCurrency(avgTicket)}</p>
+                    <p className="mt-1 text-[12.5px] text-ink-3">{myTasks.length} tareas abiertas</p>
+                  </div>
+                </div>
+
+                <div className="grid gap-6 lg:grid-cols-2">
+                  <section className="rounded-2xl bg-surface p-5 shadow-sm">
+                    <h3 className="text-[15px] font-semibold text-ink">Embudo por etapa</h3>
+                    <div className="mt-4 space-y-3">
+                      {OPEN_LEAD_STAGES.map((st) => {
+                        const items = openAll.filter((l) => l.stage === st);
+                        const sum = items.reduce((s, l) => s + l.estimatedValue, 0);
+                        const pct = openValue > 0 ? Math.round((sum / openValue) * 100) : 0;
+                        return (
+                          <div key={st} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[13.5px]">
+                              <span className="flex items-center gap-2 font-medium text-ink">
+                                <LeadStageIcon stage={st} />
+                                {LEAD_STAGE_META[st].label}
+                                <span className="text-[12.5px] tabular-nums text-ink-3">({items.length})</span>
+                              </span>
+                              <span className="font-semibold tabular-nums text-ink-2">
+                                {formatCurrency(sum)} · {pct}%
+                              </span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-hover">
+                              <div className="h-full rounded-full bg-div transition-all" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+
+                  <section className="rounded-2xl bg-surface p-5 shadow-sm">
+                    <h3 className="text-[15px] font-semibold text-ink">Pipeline por división</h3>
+                    <div className="mt-4 space-y-3">
+                      {divisions.map((d) => {
+                        const items = openAll.filter((l) => l.divisionId === d.id);
+                        const sum = items.reduce((s, l) => s + l.estimatedValue, 0);
+                        const pct = openValue > 0 ? Math.round((sum / openValue) * 100) : 0;
+                        return (
+                          <div key={d.id} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-[13.5px]">
+                              <span className="font-medium text-ink">
+                                {d.name}{" "}
+                                <span className="text-[12.5px] tabular-nums text-ink-3">({items.length})</span>
+                              </span>
+                              <span className="font-semibold tabular-nums text-ink-2">
+                                {formatCurrency(sum)} · {pct}%
+                              </span>
+                            </div>
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-hover">
+                              <div className="h-full rounded-full bg-div transition-all" style={{ width: `${pct}%` }} />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </section>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
       ) : (
         <GroupedList<Task>
           key="tareas"

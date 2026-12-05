@@ -75,11 +75,23 @@ export function ClientesView() {
   );
 }
 
+function normText(s: string | undefined | null): string {
+  return (s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+type ClientSort = "nombre" | "proyectos" | "salud";
+
 function EmpresaList() {
-  const { clients, leads, projects, divisions, divisionId, getMember, openDetail, openCreate, setActiveView } = useCrm();
+  const { clients, leads, projects, divisions, team, currentUser, divisionId, getMember, openDetail, openCreate, setActiveView } = useCrm();
   const { division, inScope } = useScope();
   const [tab, setTab] = useState<EmpresaTab>("clientes");
   const [query, setQuery] = useState("");
+  const [ownerFilter, setOwnerFilter] = useState("todos");
+  const [divFilter, setDivFilter] = useState("todas");
+  const [sortBy, setSortBy] = useState<ClientSort>("nombre");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedProspect, setSelectedProspect] = useState<Prospect | null>(null);
   const closeProspect = useCallback(() => setSelectedProspect(null), []);
@@ -99,11 +111,23 @@ function EmpresaList() {
 
   const scopedClients = inScope(clients);
   const scopedOpenLeads = inScope(leads).filter((l) => OPEN_LEAD_STAGES.includes(l.stage));
-  const q = query.trim().toLowerCase();
+  const q = normText(query.trim());
 
-  const shownClients = scopedClients.filter(
-    (c) => !q || `${c.companyName} ${c.contactName} ${c.sector}`.toLowerCase().includes(q)
-  );
+  const projectCount = (clientId: string) => projects.filter((p) => p.clientId === clientId).length;
+  const healthRank: Record<Client["health"], number> = { riesgo: 0, atencion: 1, excelente: 2 };
+
+  const shownClients = scopedClients
+    .filter(
+      (c) =>
+        (ownerFilter === "todos" || c.ownerId === ownerFilter) &&
+        (division || divFilter === "todas" || c.divisionId === divFilter) &&
+        (!q || normText(`${c.companyName} ${c.contactName} ${c.phone} ${c.email} ${c.sector}`).includes(q))
+    )
+    .sort((a, b) => {
+      if (sortBy === "proyectos") return projectCount(b.id) - projectCount(a.id);
+      if (sortBy === "salud") return healthRank[a.health] - healthRank[b.health];
+      return a.companyName.localeCompare(b.companyName, "es");
+    });
   const clientGroups: Group<Client>[] = CLIENT_STATUSES.map((status) => ({
     key: status,
     label: CLIENT_STATUS_META[status].label,
@@ -111,9 +135,14 @@ function EmpresaList() {
     items: shownClients.filter((c) => c.status === status),
   }));
 
-  const shownLeads = scopedOpenLeads.filter(
-    (l) => !q || `${l.companyName} ${l.contactName} ${l.title}`.toLowerCase().includes(q)
-  );
+  const shownLeads = scopedOpenLeads
+    .filter(
+      (l) =>
+        (ownerFilter === "todos" || l.ownerId === ownerFilter) &&
+        (division || divFilter === "todas" || l.divisionId === divFilter) &&
+        (!q || normText(`${l.companyName} ${l.contactName} ${l.phone} ${l.email} ${l.title}`).includes(q))
+    )
+    .sort((a, b) => a.companyName.localeCompare(b.companyName, "es"));
   const leadGroups: Group<Lead>[] = [
     {
       key: "open",
@@ -121,6 +150,7 @@ function EmpresaList() {
       items: shownLeads,
     },
   ];
+  const hasFilters = ownerFilter !== "todos" || (!division && divFilter !== "todas") || !!query.trim();
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -146,6 +176,86 @@ function EmpresaList() {
           Nueva<span className="max-sm:hidden"> empresa</span>
         </Btn>
       </ViewHeader>
+
+      {tab !== "prospectos" && (
+        <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
+          <select
+            aria-label="Filtrar por responsable"
+            value={ownerFilter}
+            onChange={(e) => setOwnerFilter(e.target.value)}
+            className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+          >
+            <option value="todos">Todos los responsables</option>
+            {team.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+
+          {!division && divisions.length > 1 && (
+            <select
+              aria-label="Filtrar por división"
+              value={divFilter}
+              onChange={(e) => setDivFilter(e.target.value)}
+              className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+            >
+              <option value="todas">Todas las divisiones</option>
+              {divisions.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          {tab === "clientes" && (
+            <select
+              aria-label="Ordenar clientes"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as ClientSort)}
+              className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+            >
+              <option value="nombre">Ordenar: nombre A–Z</option>
+              <option value="salud">Ordenar: atención primero</option>
+              <option value="proyectos">Ordenar: más proyectos</option>
+            </select>
+          )}
+
+          <button
+            type="button"
+            aria-pressed={ownerFilter === currentUser.id}
+            onClick={() => setOwnerFilter((v) => (v === currentUser.id ? "todos" : currentUser.id))}
+            className={
+              ownerFilter === currentUser.id
+                ? "inline-flex h-9 items-center rounded-[10px] bg-div-soft px-3 text-[13.5px] font-semibold text-div-ink shadow-sm transition"
+                : "inline-flex h-9 items-center rounded-[10px] bg-surface px-3 text-[13.5px] font-semibold text-ink-2 shadow-sm transition hover:bg-hover hover:text-ink"
+            }
+          >
+            Solo míos
+          </button>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setOwnerFilter("todos");
+                setDivFilter("todas");
+                setQuery("");
+              }}
+              className="inline-flex h-9 items-center rounded-[10px] px-3 text-[13.5px] font-medium text-ink-3 transition hover:bg-hover hover:text-ink"
+            >
+              Limpiar
+            </button>
+          )}
+
+          <span className="ml-auto text-[13px] font-medium tabular-nums text-ink-3">
+            {tab === "clientes"
+              ? `${shownClients.length} ${shownClients.length === 1 ? "cliente" : "clientes"}`
+              : `${shownLeads.length} ${shownLeads.length === 1 ? "oportunidad" : "oportunidades"}`}
+          </span>
+        </div>
+      )}
 
       {tab === "clientes" && (
         <GroupedList

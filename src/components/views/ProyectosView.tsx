@@ -89,24 +89,59 @@ function Progress({ done, total }: { done: number; total: number }) {
   );
 }
 
+function normText(s: string | undefined | null): string {
+  return (s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+type ProjectSort = "entrega" | "progreso" | "nombre";
+
 function ProjectList() {
-  const { projects, clients, tasks, messages, getMember, openDetail, openCreate, openChat, updateProject } = useCrm();
+  const { projects, clients, divisions, team, currentUser, tasks, messages, getMember, openDetail, openCreate, openChat, updateProject } = useCrm();
   const { division, inScope } = useScope();
   const [tab, setTab] = useState<Tab>("activos");
   const [query, setQuery] = useState("");
+  const [ownerFilter, setOwnerFilter] = useState("todos");
+  const [divFilter, setDivFilter] = useState("todas");
+  const [onlyOverdue, setOnlyOverdue] = useState(false);
+  const [sortBy, setSortBy] = useState<ProjectSort>("entrega");
   const today = isoDay();
   const scoped = inScope(projects);
   const clientName = (p: Project) => clients.find((c) => c.id === p.clientId)?.companyName ?? "";
-  const q = query.trim().toLowerCase();
-  const shown = scoped.filter(
-    (p) => TAB_STATUSES[tab].includes(p.status) && (!q || `${p.name} ${clientName(p)}`.toLowerCase().includes(q))
-  );
+  const isProjectOverdue = (p: Project) =>
+    (!!p.targetDate && p.targetDate < today && p.status !== "entregado") ||
+    tasks.some((t) => t.projectId === p.id && t.status !== "hecho" && !!t.dueDate && t.dueDate < today);
+  const projectPct = (p: Project) => {
+    const own = tasks.filter((t) => t.projectId === p.id);
+    return own.length ? own.filter((t) => t.status === "hecho").length / own.length : 1;
+  };
+  const q = normText(query.trim());
+  const shown = scoped
+    .filter(
+      (p) =>
+        TAB_STATUSES[tab].includes(p.status) &&
+        (ownerFilter === "todos" || p.ownerId === ownerFilter) &&
+        (division || divFilter === "todas" || p.divisionId === divFilter) &&
+        (!onlyOverdue || isProjectOverdue(p)) &&
+        (!q || normText(`${p.name} ${p.summary} ${clientName(p)}`).includes(q))
+    )
+    .sort((a, b) => {
+      if (sortBy === "nombre") return a.name.localeCompare(b.name, "es");
+      if (sortBy === "progreso") return projectPct(a) - projectPct(b);
+      const da = a.targetDate || "9999-12-31";
+      const db = b.targetDate || "9999-12-31";
+      return da.localeCompare(db);
+    });
   const groups: Group<Project>[] = TAB_STATUSES[tab].map((status) => ({
     key: status,
     label: PROJECT_STATUS_META[status].label,
     icon: <ProjectStatusIcon status={status} />,
     items: shown.filter((p) => p.status === status),
   }));
+  const onlyMine = ownerFilter === currentUser.id;
+  const hasFilters = ownerFilter !== "todos" || (!division && divFilter !== "todas") || onlyOverdue || !!query.trim();
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -133,6 +168,92 @@ function ProjectList() {
           Nuevo
         </Btn>
       </ViewHeader>
+
+      <div className="flex flex-wrap items-center gap-2 px-4 pb-3 md:px-8">
+        <select
+          aria-label="Filtrar por responsable"
+          value={ownerFilter}
+          onChange={(e) => setOwnerFilter(e.target.value)}
+          className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+        >
+          <option value="todos">Todos los responsables</option>
+          {team.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+
+        {!division && divisions.length > 1 && (
+          <select
+            aria-label="Filtrar por división"
+            value={divFilter}
+            onChange={(e) => setDivFilter(e.target.value)}
+            className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+          >
+            <option value="todas">Todas las divisiones</option>
+            {divisions.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <select
+          aria-label="Ordenar proyectos"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as ProjectSort)}
+          className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+        >
+          <option value="entrega">Ordenar: entrega próxima</option>
+          <option value="progreso">Ordenar: menor progreso</option>
+          <option value="nombre">Ordenar: nombre A–Z</option>
+        </select>
+
+        <button
+          type="button"
+          aria-pressed={onlyMine}
+          onClick={() => setOwnerFilter((v) => (v === currentUser.id ? "todos" : currentUser.id))}
+          className={cx(
+            "inline-flex h-9 items-center rounded-[10px] px-3 text-[13.5px] font-semibold transition",
+            onlyMine ? "bg-div-soft text-div-ink shadow-sm" : "bg-surface text-ink-2 shadow-sm hover:bg-hover hover:text-ink"
+          )}
+        >
+          Solo míos
+        </button>
+
+        <button
+          type="button"
+          aria-pressed={onlyOverdue}
+          onClick={() => setOnlyOverdue((v) => !v)}
+          className={cx(
+            "inline-flex h-9 items-center rounded-[10px] px-3 text-[13.5px] font-semibold transition",
+            onlyOverdue ? "bg-div-soft text-div-ink shadow-sm" : "bg-surface text-ink-2 shadow-sm hover:bg-hover hover:text-ink"
+          )}
+        >
+          Con retrasos
+        </button>
+
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              setOwnerFilter("todos");
+              setDivFilter("todas");
+              setOnlyOverdue(false);
+              setQuery("");
+            }}
+            className="inline-flex h-9 items-center rounded-[10px] px-3 text-[13.5px] font-medium text-ink-3 transition hover:bg-hover hover:text-ink"
+          >
+            Limpiar
+          </button>
+        )}
+
+        <span className="ml-auto text-[13px] font-medium tabular-nums text-ink-3">
+          {shown.length} {shown.length === 1 ? "proyecto" : "proyectos"}
+        </span>
+      </div>
       <GroupedList
         groups={groups}
         onOpen={(p) => openDetail("proyectos", p.id)}

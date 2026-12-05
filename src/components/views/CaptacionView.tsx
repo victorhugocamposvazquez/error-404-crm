@@ -82,14 +82,26 @@ export function CaptacionView() {
   );
 }
 
+function normText(s: string | undefined | null): string {
+  return (s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+type LeadSort = "urgencia" | "importe" | "reciente";
+
 function LeadList() {
-  const { leads, divisions, team, getMember, openDetail, openCreate } = useCrm();
+  const { leads, divisions, team, currentUser, getMember, openDetail, openCreate } = useCrm();
   const { division, inScope } = useScope();
   const setStage = useStageChange();
   const [tab, setTab] = useState<Tab>("activas");
   const [query, setQuery] = useState("");
   const [ownerFilter, setOwnerFilter] = useState("todos");
+  const [divFilter, setDivFilter] = useState("todas");
   const [onlyDue, setOnlyDue] = useState(false);
+  const [onlyNoFollowUp, setOnlyNoFollowUp] = useState(false);
+  const [sortBy, setSortBy] = useState<LeadSort>("urgencia");
   // El tablero es la vista de partida: se entiende sin explicar nada (cada columna, una etapa).
   // Se recuerda la última que eligió cada uno.
   const [board, setBoardState] = useState(true);
@@ -112,15 +124,27 @@ function LeadList() {
   const today = isoDay();
 
   const scoped = inScope(leads);
-  const q = query.trim().toLowerCase();
+  const q = normText(query.trim());
   const isDue = (l: Lead) => !!l.nextFollowUp && l.nextFollowUp <= today && OPEN_LEAD_STAGES.includes(l.stage);
-  const shown = scoped.filter(
+  const filtered = scoped.filter(
     (l) =>
       TAB_STAGES[tab].includes(l.stage) &&
       (ownerFilter === "todos" || l.ownerId === ownerFilter) &&
+      (division || divFilter === "todas" || l.divisionId === divFilter) &&
       (!onlyDue || isDue(l)) &&
-      (!q || `${l.companyName} ${l.contactName} ${l.title}`.toLowerCase().includes(q))
+      (!onlyNoFollowUp || !l.nextFollowUp) &&
+      (!q || normText(`${l.companyName} ${l.contactName} ${l.phone} ${l.email} ${l.title} ${l.nextAction}`).includes(q))
   );
+  const shown = [...filtered].sort((a, b) => {
+    if (sortBy === "importe") return b.estimatedValue - a.estimatedValue;
+    if (sortBy === "reciente") return (b.createdAt || "").localeCompare(a.createdAt || "");
+    // urgencia: con fecha más temprana primero, sin fecha al final, empate por mayor importe
+    const fa = a.nextFollowUp || "9999-12-31";
+    const fb = b.nextFollowUp || "9999-12-31";
+    if (fa !== fb) return fa.localeCompare(fb);
+    return b.estimatedValue - a.estimatedValue;
+  });
+  const totalShownValue = shown.reduce((sum, l) => sum + l.estimatedValue, 0);
   const groups: Group<Lead>[] = TAB_STAGES[tab].map((stage) => {
     const items = shown.filter((l) => l.stage === stage);
     return {
@@ -132,7 +156,8 @@ function LeadList() {
     };
   });
   const open = (l: Lead) => openDetail("captacion", l.id);
-  const hasFilters = ownerFilter !== "todos" || onlyDue || !!query.trim();
+  const onlyMine = ownerFilter === currentUser.id;
+  const hasFilters = ownerFilter !== "todos" || (!division && divFilter !== "todas") || onlyDue || onlyNoFollowUp || !!query.trim();
 
   const row = (l: Lead) => (
     <>
@@ -225,10 +250,54 @@ function LeadList() {
           ))}
         </select>
 
+        {!division && divisions.length > 1 && (
+          <select
+            aria-label="Filtrar por división"
+            value={divFilter}
+            onChange={(e) => setDivFilter(e.target.value)}
+            className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+          >
+            <option value="todas">Todas las divisiones</option>
+            {divisions.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <select
+          aria-label="Ordenar oportunidades"
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value as LeadSort)}
+          className="h-9 rounded-[10px] bg-surface px-3 text-[13.5px] font-medium text-ink shadow-sm outline-none transition hover:bg-hover focus:ring-2 focus:ring-div"
+        >
+          <option value="urgencia">Ordenar: más urgente</option>
+          <option value="importe">Ordenar: mayor importe</option>
+          <option value="reciente">Ordenar: más reciente</option>
+        </select>
+
+        <button
+          type="button"
+          aria-pressed={onlyMine}
+          onClick={() => setOwnerFilter((v) => (v === currentUser.id ? "todos" : currentUser.id))}
+          className={cx(
+            "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold transition",
+            onlyMine
+              ? "bg-div-soft text-div-ink shadow-sm"
+              : "bg-surface text-ink-2 shadow-sm hover:bg-hover hover:text-ink"
+          )}
+        >
+          Solo míos
+        </button>
+
         <button
           type="button"
           aria-pressed={onlyDue}
-          onClick={() => setOnlyDue((v) => !v)}
+          onClick={() => {
+            setOnlyDue((v) => !v);
+            setOnlyNoFollowUp(false);
+          }}
           className={cx(
             "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold transition",
             onlyDue
@@ -239,24 +308,43 @@ function LeadList() {
           Vencidos hoy
         </button>
 
+        <button
+          type="button"
+          aria-pressed={onlyNoFollowUp}
+          onClick={() => {
+            setOnlyNoFollowUp((v) => !v);
+            setOnlyDue(false);
+          }}
+          className={cx(
+            "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[13.5px] font-semibold transition",
+            onlyNoFollowUp
+              ? "bg-div-soft text-div-ink shadow-sm"
+              : "bg-surface text-ink-2 shadow-sm hover:bg-hover hover:text-ink"
+          )}
+        >
+          Sin seguimiento
+        </button>
+
         {hasFilters && (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setOwnerFilter("todos");
-                setOnlyDue(false);
-                setQuery("");
-              }}
-              className="inline-flex h-9 items-center rounded-[10px] px-3 text-[13.5px] font-medium text-ink-3 transition hover:bg-hover hover:text-ink"
-            >
-              Limpiar filtros
-            </button>
-            <span className="ml-auto text-[13px] tabular-nums text-ink-3">
-              {shown.length} {shown.length === 1 ? "oportunidad" : "oportunidades"}
-            </span>
-          </>
+          <button
+            type="button"
+            onClick={() => {
+              setOwnerFilter("todos");
+              setDivFilter("todas");
+              setOnlyDue(false);
+              setOnlyNoFollowUp(false);
+              setQuery("");
+            }}
+            className="inline-flex h-9 items-center rounded-[10px] px-3 text-[13.5px] font-medium text-ink-3 transition hover:bg-hover hover:text-ink"
+          >
+            Limpiar
+          </button>
         )}
+
+        <span className="ml-auto text-[13px] font-medium tabular-nums text-ink-3">
+          {shown.length} {shown.length === 1 ? "oportunidad" : "oportunidades"} ·{" "}
+          <span className="font-semibold text-ink-2">{formatCurrency(totalShownValue)}</span>
+        </span>
       </div>
 
       {board ? (

@@ -199,7 +199,7 @@ export function ProspeccionView() {
   const missingTables = /schema cache|does not exist|no existe/i.test(error);
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:overflow-y-auto max-md:overscroll-y-contain md:overflow-hidden">
       <ViewHeader
         scope={division?.name ?? "Todas las divisiones"}
         title="Prospección"
@@ -230,8 +230,8 @@ export function ProspeccionView() {
       {tab === "medicion" ? (
         <Medicion api={api} />
       ) : (
-        <div className="relative flex min-h-0 flex-1">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex md:min-h-0 md:flex-1">
+          <div className="flex min-w-0 flex-1 flex-col md:min-h-0">
             <div className="shrink-0 px-4 pb-2 md:px-8 md:pb-4">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="min-w-0 flex-1 sm:flex-none">
@@ -287,7 +287,7 @@ export function ProspeccionView() {
               )}
             </div>
 
-              <div ref={list} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
+              <div ref={list} className="@container min-w-0 px-4 pb-8 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8">
                 {error ? (
                   <Empty>
                     {missingTables
@@ -427,7 +427,7 @@ function Medicion({ api }: { api: ProspectsApi }) {
   const grid = "md:grid md:grid-cols-[minmax(0,1fr)_repeat(5,112px)] md:items-center md:gap-4";
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
+    <div className="px-4 pb-8 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8">
       <Tabs collapse={false} value={period} onChange={setPeriod} options={PERIODS.map((p) => ({ value: p.value, label: p.label }))} />
       {error ? (
         <Empty>{error}</Empty>

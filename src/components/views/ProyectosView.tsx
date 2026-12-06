@@ -145,7 +145,7 @@ function ProjectList() {
   const hasFilters = ownerFilter !== "todos" || (!division && divFilter !== "todas") || onlyOverdue || !!query.trim();
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:overflow-y-auto max-md:overscroll-y-contain md:overflow-hidden">
       <ViewHeader
         scope={division?.name ?? "Todas las divisiones"}
         title="Proyectos"

@@ -85,7 +85,7 @@ export function EquipoView() {
   };
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-canvas">
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain bg-canvas">
       <header className="px-4 pb-2 pt-4 md:px-8 md:pt-8">
         <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-ink md:text-[30px]">Equipo</h1>
         <p className="mt-0.5 text-[13.5px] text-ink-3">

@@ -189,7 +189,7 @@ function LeadList() {
   );
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:overflow-y-auto max-md:overscroll-y-contain md:overflow-hidden">
       <ViewHeader
         scope={division?.name ?? "Todas las divisiones"}
         title="Oportunidades"
@@ -343,7 +343,7 @@ function LeadList() {
       </div>
 
       {board ? (
-        <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-6 md:snap-none md:gap-4 md:px-8 md:pb-8">
+        <div className="flex min-h-[60dvh] flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-6 md:min-h-0 md:snap-none md:gap-4 md:px-8 md:pb-8">
           {groups.map((g) => (
             <div
               key={g.key}

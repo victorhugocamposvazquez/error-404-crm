@@ -154,7 +154,7 @@ function EmpresaList() {
   const hasFilters = ownerFilter !== "todos" || (!division && divFilter !== "todas") || !!query.trim();
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:overflow-y-auto max-md:overscroll-y-contain md:overflow-hidden">
       <ViewHeader
         scope={division?.name ?? "Todas las divisiones"}
         title="Empresas"
@@ -335,8 +335,8 @@ function EmpresaList() {
       )}
 
       {tab === "prospectos" && (
-        <div className="relative flex min-h-0 flex-1">
-          <div ref={list} className="@container min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8 md:pb-8">
+        <div className="relative flex md:min-h-0 md:flex-1">
+          <div ref={list} className="@container min-w-0 px-4 pb-6 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8 md:pb-8">
             {captured.error ? (
               <Empty>{captured.error}</Empty>
             ) : captured.total === 0 ? (

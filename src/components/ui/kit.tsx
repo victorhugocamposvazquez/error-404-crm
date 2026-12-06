@@ -555,7 +555,7 @@ export function GroupedList<T extends { id: string }>({
   if (!visible.length) return <>{empty}</>;
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-8 md:pb-8">
+    <div className="px-4 pb-6 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8 md:pb-8">
       <div className="overflow-hidden rounded-2xl bg-surface shadow-card">
       {visible.map((g) => {
         const isClosed = closed.has(g.key);
@@ -637,7 +637,7 @@ export function DetailPage({
   }, [inSlideOver]);
 
   return (
-    <div className="@container flex h-full min-w-0 flex-col bg-canvas">
+    <div className="@container flex min-h-0 flex-1 flex-col bg-canvas">
       <header className="relative z-10 flex h-[60px] shrink-0 items-center gap-1 bg-surface px-3 shadow-sm md:gap-2 md:px-5">
         <button
           type="button"
@@ -668,11 +668,11 @@ export function DetailPage({
       </header>
       <div
         className={cx(
-          "flex min-h-0 flex-1 flex-col overflow-y-auto",
+          "flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain",
           !inSlideOver && "lg:flex-row lg:overflow-hidden"
         )}
       >
-        <div className={cx("min-w-0 flex-1", !inSlideOver && "lg:overflow-y-auto")}>
+        <div className={cx("min-w-0 shrink-0 lg:shrink lg:flex-1", !inSlideOver && "lg:overflow-y-auto")}>
           <div className={cx("mx-auto w-full max-w-[880px]", inSlideOver ? "p-4 md:p-6" : "p-4 md:p-8")}>
             <div className={cx("rounded-2xl bg-surface shadow-card", inSlideOver ? "px-5 py-5 md:px-7 md:py-7" : "px-5 py-6 md:px-9 md:py-9")}>
               {children}
@@ -899,8 +899,8 @@ export function Dialog({
     };
   }, [open]);
 
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
     <div
       className="fixed inset-x-0 top-0 z-50 flex h-dvh items-end justify-center bg-scrim p-0 sm:inset-0 sm:h-auto sm:items-center sm:p-4"
       style={vpBox ? { top: vpBox.top, height: vpBox.height } : undefined}
@@ -910,12 +910,16 @@ export function Dialog({
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="flex max-h-[92%] w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop sm:max-h-[88dvh] sm:rounded-2xl"
-        style={{ maxWidth: width }}
+        className="flex w-full flex-col overflow-hidden rounded-t-2xl bg-surface shadow-pop sm:rounded-2xl"
+        style={{
+          maxWidth: width,
+          maxHeight: vpBox ? `${Math.round(vpBox.height * 0.9)}px` : "88dvh",
+        }}
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

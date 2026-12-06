@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Building2, Check, KeyRound, LogOut, Mail, Moon, Sun, User } from "lucide-react";
+import { Building2, Check, KeyRound, LogOut, Mail, Moon, RefreshCw, Sun, User } from "lucide-react";
 import { useCrm } from "@/context/CrmContext";
 import { Btn, Dialog, cx } from "@/components/ui/kit";
 import { MemberAvatar } from "@/components/ui/CalmPrimitives";
 import { Theme, applyTheme, currentTheme } from "@/lib/theme";
+import { APP_COMMIT, checkForUpdate, forceAppReload } from "@/components/layout/UpdateBanner";
 
 export type SettingsTab = "perfil" | "seguridad" | "espacio";
 
@@ -70,11 +71,30 @@ export function AccountSettingsDialog({
   const [wsName, setWsName] = useState(workspaceName || "Error 404");
   const [savingWs, setSavingWs] = useState(false);
   const [wsErr, setWsErr] = useState<string | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateNote, setUpdateNote] = useState<string | null>(null);
+
+  const handleCheckUpdate = async () => {
+    setCheckingUpdate(true);
+    setUpdateNote(null);
+    const next = await checkForUpdate();
+    if (next) {
+      await forceAppReload(next);
+      return;
+    }
+    setCheckingUpdate(false);
+    setUpdateNote(
+      APP_COMMIT && APP_COMMIT !== "dev"
+        ? `Ya estás en la última versión (${APP_COMMIT}).`
+        : "Ya estás en la última versión."
+    );
+  };
 
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
     setTheme(currentTheme());
+    setUpdateNote(null);
     setFullName(currentUser.name);
     setRoleLabel(currentUser.roleLabel);
     setAvatarBg(currentUser.avatarBg || AVATAR_SWATCHES[0]);
@@ -230,7 +250,7 @@ export function AccountSettingsDialog({
         </div>
 
         {/* Contenido */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 pb-[max(24px,env(safe-area-inset-bottom))]">
           {tab === "perfil" && (
             <form onSubmit={handleSaveProfile} className="space-y-4">
               <div className="flex items-center gap-3.5">
@@ -415,7 +435,6 @@ export function AccountSettingsDialog({
                   Se muestra en la esquina superior de la barra lateral para todo tu equipo.
                 </p>
                 <input
-                  autoFocus={tab === "espacio"}
                   value={wsName}
                   onChange={(e) => setWsName(e.target.value)}
                   disabled={isRemote && !isAdmin}
@@ -439,7 +458,7 @@ export function AccountSettingsDialog({
                 </div>
               </form>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2.5 border-b border-line-subtle pb-5">
                 <p className="text-[14px] font-medium text-ink">Apariencia</p>
                 <div className="flex gap-2">
                   <button
@@ -469,6 +488,26 @@ export function AccountSettingsDialog({
                     Oscuro
                   </button>
                 </div>
+              </div>
+
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[14px] font-medium text-ink">Versión de la app</p>
+                    <p className="text-[13px] text-ink-3">
+                      {APP_COMMIT && APP_COMMIT !== "dev" ? `Compilación ${APP_COMMIT}` : "Entorno local"}
+                    </p>
+                  </div>
+                  <Btn
+                    variant="outline"
+                    disabled={checkingUpdate}
+                    onClick={() => void handleCheckUpdate()}
+                  >
+                    <RefreshCw className={cx("h-3.5 w-3.5", checkingUpdate && "animate-spin")} />
+                    {checkingUpdate ? "Comprobando…" : "Buscar actualización"}
+                  </Btn>
+                </div>
+                {updateNote && <p className="text-[13px] text-ink-3">{updateNote}</p>}
               </div>
             </div>
           )}

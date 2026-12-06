@@ -145,7 +145,7 @@ export function InicioView() {
   const where = division ? ` en ${division.name}` : "";
 
   return (
-    <div className="flex h-full min-w-0 flex-col">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col max-md:overflow-y-auto max-md:overscroll-y-contain md:overflow-hidden">
       <ViewHeader
         scope={division?.name ?? "Todas las divisiones"}
         title="Hoy"
@@ -348,7 +348,7 @@ export function InicioView() {
           }
         />
       ) : tab === "semana" ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
+        <div className="px-4 pb-8 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {Array.from({ length: 7 }, (_, offset) => {
               const dayIso = isoDay(offset);
@@ -427,7 +427,7 @@ export function InicioView() {
           </div>
         </div>
       ) : tab === "metricas" ? (
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-8">
+        <div className="px-4 pb-8 md:min-h-0 md:flex-1 md:overflow-y-auto md:px-8">
           {(() => {
             const scopedAll = inScope(leads).filter((l) => !mine || l.ownerId === currentUser.id);
             const openAll = scopedAll.filter((l) => OPEN_LEAD_STAGES.includes(l.stage));

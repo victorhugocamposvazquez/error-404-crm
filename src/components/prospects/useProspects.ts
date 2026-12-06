@@ -97,8 +97,14 @@ export function useProspectList(api: ProspectsApi, filters: ProspectFilters, sco
 
   useEffect(() => {
     void load();
-    // Al cambiar algo (una llamada, un reparto) se vuelve a pedir la página que se veía.
-    return api.onChange(() => void load());
+    // Al cambiar algo (una llamada, un reparto) o al deslizar para actualizar se vuelve a pedir la página.
+    const off = api.onChange(() => void load());
+    const onRefresh = () => void load();
+    window.addEventListener("crm:refresh", onRefresh);
+    return () => {
+      off();
+      window.removeEventListener("crm:refresh", onRefresh);
+    };
   }, [api, load]);
 
   const pages = Math.max(1, Math.ceil(total / PAGE));
@@ -130,7 +136,13 @@ export function useCallQueue(api: ProspectsApi, memberId: string, scope: string[
   }, [api, memberId, key, ready]);
   useEffect(() => {
     void load();
-    return api.onChange(() => void load());
+    const off = api.onChange(() => void load());
+    const onRefresh = () => void load();
+    window.addEventListener("crm:refresh", onRefresh);
+    return () => {
+      off();
+      window.removeEventListener("crm:refresh", onRefresh);
+    };
   }, [api, load]);
   return { queue, loading };
 }

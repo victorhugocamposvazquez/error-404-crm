@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { UpdateBanner } from "@/components/layout/UpdateBanner";
 
 export const metadata: Metadata = {
   title: "Error 404 · CRM & Operativa",
@@ -48,6 +49,7 @@ export default function RootLayout({
       </head>
       <body className="h-dvh w-full overflow-hidden bg-canvas text-ink antialiased">
         {children}
+        <UpdateBanner />
       </body>
     </html>
   );

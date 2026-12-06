@@ -6,8 +6,8 @@ import { Check, RefreshCw } from "lucide-react";
 const CLIENT_VERSION = process.env.NEXT_PUBLIC_APP_VERSION || "";
 export const APP_COMMIT = process.env.NEXT_PUBLIC_APP_COMMIT || "";
 const SEEN_VERSION_KEY = "error404_seen_version";
-const POLL_MS = 30 * 1000;
-const NAV_THROTTLE_MS = 10 * 1000;
+const POLL_MS = 20 * 1000;
+const NAV_THROTTLE_MS = 8 * 1000;
 
 /** Devuelve la versión nueva del servidor si hay despliegue disponible, o null si ya estamos al día. */
 export async function checkForUpdate(): Promise<string | null> {
@@ -91,7 +91,7 @@ export function UpdateBanner() {
 
   useEffect(() => {
     if (!justUpdated) return;
-    const t = window.setTimeout(() => setJustUpdated(false), 12000);
+    const t = window.setTimeout(() => setJustUpdated(false), 15000);
     return () => window.clearTimeout(t);
   }, [justUpdated]);
 
@@ -145,17 +145,17 @@ export function UpdateBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-3 bottom-[max(64px,calc(env(safe-area-inset-bottom)+40px))] z-[80] flex items-center justify-between gap-2.5 rounded-2xl bg-surface px-3.5 py-2.5 text-[13.5px] text-ink shadow-pop md:inset-x-auto md:bottom-5 md:right-5 md:gap-4 md:px-4"
+      className="fixed inset-x-3 bottom-[max(64px,calc(env(safe-area-inset-bottom)+40px))] z-[80] flex items-center justify-between gap-2.5 rounded-2xl bg-btn px-3.5 py-2.5 text-[13.5px] text-btn-ink shadow-pop md:inset-x-auto md:bottom-5 md:right-5 md:gap-4 md:px-4"
     >
       {showPending ? (
         <>
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-info-soft text-info">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-btn-ink/12 text-btn-ink">
               <RefreshCw className={reloading ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
             </span>
             <div className="min-w-0">
-              <p className="truncate font-semibold text-ink">Nueva versión disponible</p>
-              <p className="hidden truncate text-[12.5px] text-ink-3 sm:block">
+              <p className="truncate font-semibold">Nueva versión disponible</p>
+              <p className="hidden truncate text-[12.5px] opacity-75 sm:block">
                 Actualiza para ver los últimos cambios del CRM.
               </p>
             </div>
@@ -164,7 +164,7 @@ export function UpdateBanner() {
             <button
               type="button"
               onClick={() => setDismissedVersion(serverVersion)}
-              className="inline-flex h-9 items-center rounded-[10px] px-2.5 text-[13px] font-medium text-ink-3 transition hover:bg-hover hover:text-ink"
+              className="inline-flex h-9 items-center rounded-[10px] px-2.5 text-[13px] font-medium text-btn-ink/75 transition hover:bg-btn-ink/10 hover:text-btn-ink"
             >
               Luego
             </button>
@@ -172,7 +172,7 @@ export function UpdateBanner() {
               type="button"
               disabled={reloading}
               onClick={() => void applyUpdate()}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-btn px-3.5 text-[13px] font-semibold text-btn-ink shadow-sm transition hover:bg-btn-hover disabled:opacity-60"
+              className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-action px-3.5 text-[13px] font-semibold text-action-ink shadow-sm transition hover:bg-action-hover disabled:opacity-60"
             >
               {reloading ? "Actualizando…" : "Actualizar"}
             </button>
@@ -181,20 +181,20 @@ export function UpdateBanner() {
       ) : (
         <>
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ok-soft text-ok">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-action text-action-ink">
               <Check className="h-4 w-4" />
             </span>
             <div className="min-w-0">
-              <p className="truncate font-semibold text-ink">
+              <p className="truncate font-semibold">
                 App actualizada{APP_COMMIT && APP_COMMIT !== "dev" ? ` · ${APP_COMMIT}` : ""}
               </p>
-              <p className="truncate text-[12.5px] text-ink-3">Ya tienes la última versión del CRM.</p>
+              <p className="truncate text-[12.5px] opacity-75">Ya tienes la última versión del CRM.</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => setJustUpdated(false)}
-            className="inline-flex h-9 shrink-0 items-center rounded-[10px] bg-hover px-3 text-[13px] font-semibold text-ink transition hover:bg-line"
+            className="inline-flex h-9 shrink-0 items-center rounded-[10px] bg-btn-ink/15 px-3 text-[13px] font-semibold text-btn-ink transition hover:bg-btn-ink/25"
           >
             Entendido
           </button>

@@ -407,7 +407,7 @@ export function MobileTabs() {
   return (
     <nav
       aria-label="Secciones"
-      className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(4px,calc(env(safe-area-inset-bottom)-24px))] pt-0.5 shadow-up md:hidden"
+      className="relative z-20 flex shrink-0 bg-rail px-1 pb-[max(8px,calc(env(safe-area-inset-bottom)-16px))] pt-1.5 shadow-up md:hidden"
     >
       {MAIN.filter((it) => it.mobile !== false).map((it) => {
         const isActive = activeView === it.id;
@@ -420,7 +420,7 @@ export function MobileTabs() {
             aria-current={isActive ? "page" : undefined}
             style={{ flexGrow: it.grow ?? 1 }}
             className={cx(
-              "flex h-[44px] basis-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px]",
+              "flex min-h-[46px] basis-0 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px]",
               isActive ? "font-bold text-div-ink" : "font-semibold text-ink-3"
             )}
           >

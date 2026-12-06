@@ -145,7 +145,7 @@ export function UpdateBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-x-3 bottom-[max(64px,calc(env(safe-area-inset-bottom)+40px))] z-[80] flex items-center justify-between gap-2.5 rounded-2xl bg-btn px-3.5 py-2.5 text-[13.5px] text-btn-ink shadow-pop md:inset-x-auto md:bottom-5 md:right-5 md:gap-4 md:px-4"
+      className="fixed inset-x-3 bottom-[max(72px,calc(env(safe-area-inset-bottom)+48px))] z-[80] flex items-center justify-between gap-2.5 rounded-2xl bg-btn px-3.5 py-2.5 text-[13.5px] text-btn-ink shadow-pop md:inset-x-auto md:bottom-5 md:right-5 md:gap-4 md:px-4"
     >
       {showPending ? (
         <>
